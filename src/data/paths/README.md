@@ -1,0 +1,39 @@
+# Paths of Growth
+
+Every Path is content in one shared format. The screens, the engine and the
+progression are the same for every Path; nothing in them names a Path.
+
+| File | What it holds |
+| --- | --- |
+| `framework.js` | What every Path shares: the four stages, the areas of life, practice and tool kinds, rhythm, the plan sentence, the journey, and the lines the framework speaks. Imports nothing. |
+| `calmMind.js`, `recovery.js`, `wisdom.js` | One Path each, as a default export in the shared format. Import nothing. |
+| `index.js` | The library: every Path, ordered by area of life. No Path is default or featured. |
+| `../../utils/pathSpec.js` | The format, checked: `validatePathSpec(spec)` returns a list of problems. |
+| `../../utils/paths.js` | The engine: state, focus, stages, milestones, when Forge asks. Reads content from the Path passed in. |
+
+## Adding a Path
+
+1. Write a module beside these, in the same shape (the Recovery and Wisdom
+   modules are the most complete examples). Set `contentStatus: 'draft'` and
+   `sourcesVerified: false` until the content is approved and its sources are
+   checked.
+2. Add it to `index.js`.
+3. Run `node tests/run.mjs paths-unit`. The format check runs on every Path in
+   the library; an empty list of problems means the Path needs no new code.
+
+A Path whose practices use a kind with no runner yet (`workout`, for Develop a
+Strong Body) passes the check as an outline (`validatePathSpec(spec, {
+runnable: false })`) but cannot be made available until that runner exists.
+`tests/fixtures/paths/strongBody.js` is such an outline, kept for the tests.
+
+## What every Path must keep
+
+- Enjoyment first; choice, never a schedule; one practice can be enough.
+- Nothing is unlocked, scored or lost: no XP, no streaks, no counts that gate.
+  Stages follow the abilities a person recognizes in themselves.
+- Honest claims, with the strength of the evidence named.
+- Everything optional; notes and moments stay on the phone.
+- A crisis line in "Is this for you?", and safety that says when to stop.
+
+The format check refuses the worst breaches of these (promised benefits, XP or
+streak language, a Path marked default or featured).
