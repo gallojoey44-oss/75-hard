@@ -20,13 +20,14 @@ export default function ChallengesHome({
   onOpenTemplate, onAddSupport, onManagePrimary, onManageSupport, onHistory, onBrowseHabits, setView,
 }) {
   const {
-    profile, getChallengeMeta, getDayNumber, getDayCompletion, isForgeDaily,
+    profile, getChallengeMeta, getDayNumber, getDayCompletion, isBaseline, isEveryday,
     isChallengeScheduled, getSupportMeta, getSupportDayNumber, getSupportStart,
     isSupportScheduled, supportEraCheck, archives, activeProfile, allDays,
   } = useApp();
 
   const meta = getChallengeMeta();
-  const baseline = isForgeDaily();
+  const baseline = isBaseline();
+  const everyday = isEveryday();
   const scheduled = isChallengeScheduled();
   const dayNum = getDayNumber();
   const supportMeta = getSupportMeta?.();
@@ -117,7 +118,7 @@ export default function ChallengesHome({
         <section className="f4c-empty no-active-challenge">
           <span className="f4c-empty-icon" aria-hidden="true">{baseline ? '🔥' : '🎯'}</span>
           <h3 className="f4c-empty-title">
-            {baseline ? 'You’re on Forge Daily' : 'No active challenge'}
+            {baseline ? (everyday ? 'You’re on Everyday' : 'You’re on Forge Daily') : 'No active challenge'}
           </h3>
           <p className="f4c-note">
             {baseline

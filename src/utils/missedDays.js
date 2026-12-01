@@ -1,6 +1,7 @@
 import { computeDayXP, hasAnyActivity, requiredTasksForDay } from './gamification';
 import { getDateForDayNumber } from './dateUtils';
 import { dayRules } from '../data/xpEconomy';
+import { isXPNeutral } from './baseline.js';
 
 /**
  * Missed days, as something a person can read.
@@ -62,6 +63,8 @@ function lastChargeableDay(rawDay, dayNum) {
  * out and days past the end of a finished challenge out too.
  */
 export function missedDayDetail({ days, tasks, meta, challengeStart, rawDay, dayNum, penaltiesEnabled = true, xpStartDay = 1 }) {
+  // Everyday has no missed days: nothing is expected, so nothing is missed.
+  if (isXPNeutral(meta)) return { missed: [], missedDays: 0, totalPenalty: 0 };
   const out = [];
   let totalPenalty = 0;
   const rules = dayRules(meta);
@@ -88,6 +91,8 @@ export function missedDayDetail({ days, tasks, meta, challengeStart, rawDay, day
  * Returns null when there is no qualifying gap.
  */
 export function recentGap({ days, tasks, meta, challengeStart, rawDay, dayNum, penaltiesEnabled = true, xpStartDay = 1 }) {
+  // No gap is ever announced in Everyday: there is nothing to come back to.
+  if (isXPNeutral(meta)) return null;
   const last = lastChargeableDay(rawDay, dayNum);  // never the current day
   const first = Math.max(1, xpStartDay);
   if (last < first) return null;

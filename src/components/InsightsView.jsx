@@ -7,6 +7,7 @@ import { buildTimeline, entriesInLastNDays, activeChallengeEntries } from '../ut
 import { detectSetback, computeDayXP } from '../utils/gamification';
 import { dayRules } from '../data/xpEconomy';
 import BuildBanner from './BuildBanner';
+import { isXPNeutral } from '../utils/baseline.js';
 
 // ────────────────────────────────────────────────────────────────────────────
 // Sub-components
@@ -506,7 +507,11 @@ export default function InsightsView() {
   const suggestions  = generateSuggestions(avg7, activeHabits, dismissedIds, sleepTarget);
   const coachMsg     = getCoachMessage(avg7, sleepTarget);
   const bottleneck   = getPriorityBottleneck(avg7, sleepTarget);
-  const setback      = dayNum
+  // Everyday's habits are optional and it has no XP, so neither the setback
+  // prompt nor the XP trend applies to it. Its Daily Log still feeds every
+  // other card here.
+  const everyday     = isXPNeutral(profile?.activeChallenge);
+  const setback      = dayNum && !everyday
     ? detectSetback(allDays, activeProfile, getDayCompletion, dayNum, getRawDayNumber())
     : { hasSetback: false };
   const comebackMode = profile?.comebackMode || {};
@@ -517,7 +522,7 @@ export default function InsightsView() {
   // penalties and the trend can read the wrong way.
   const penaltiesOn = profiles[activeProfile]?.xpPenalties !== false;
   const trendRules = dayRules(profile?.activeChallenge);
-  const xpTrend = dayNum ? Array.from({ length: Math.min(5, dayNum) }, (_, i) => {
+  const xpTrend = dayNum && !everyday ? Array.from({ length: Math.min(5, dayNum) }, (_, i) => {
     const n = dayNum - i;
     const { gained, lost } = computeDayXP(days[n], tasks, activeProfile, n, dayNum, penaltiesOn, dayNum, trendRules);
     return { day: n, net: gained - lost };

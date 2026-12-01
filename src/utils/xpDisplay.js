@@ -65,7 +65,8 @@ export function fmtXP(stored, scale) {
  */
 export function makeTaskXP(meta) {
   const rules = dayRules(meta);
-  const read = (task) => displayXP(getTaskXP(task, rules), rules.displayScale);
+  // Everyday: null, so a habit row shows no XP label at all rather than "0 XP".
+  const read = (task) => (rules.xpNeutral ? null : displayXP(getTaskXP(task, rules), rules.displayScale));
   read.rules = rules;
   read.scale = rules.displayScale;
   return read;

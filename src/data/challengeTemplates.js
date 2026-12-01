@@ -280,6 +280,23 @@ export const FORGE_DAILY_TASKS = [
   { ...DAILY_LOG_TASK },
 ];
 
+// Everyday — the XP-neutral baseline (see utils/baseline.js). This build only
+// READS it: nothing here can start one. Its habits are Forge Daily's, optional
+// and worth nothing, so even a build that predates Everyday earns nothing from
+// a tick. Same ids as Forge Daily, so per-habit history carries across.
+export const EVERYDAY_META = {
+  templateId: 'forge_everyday',
+  name: 'Everyday',
+  emoji: '🌿',
+  variant: null,
+  durationDays: null, // open-ended, never "completes"
+  isBaseline: true,
+  xpNeutral: true,
+  effort_tier: 'easy',
+};
+
+export const EVERYDAY_TASKS = FORGE_DAILY_TASKS.map(t => ({ ...t, xp: 0, keystone: 0 }));
+
 // The "what's your next goal?" menu shown after a challenge completes.
 // startableTemplateId maps to a real template when one exists; others open
 // the Challenges tab so the user can explore.

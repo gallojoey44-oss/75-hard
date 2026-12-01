@@ -18,7 +18,7 @@ function capitalize(s) {
  */
 export default function HomeChallengeCard({
   meta, dayNum, duration, baseline, habitsDone, habitsTotal, todayPct,
-  supportInfo = null, onOpenChallenge, onGoToday,
+  supportInfo = null, onOpenChallenge, onGoToday, baselineName = 'Forge Daily',
 }) {
   const pct = !baseline && duration && dayNum
     ? Math.min(100, Math.round((dayNum / duration) * 100))
@@ -44,7 +44,7 @@ export default function HomeChallengeCard({
           <span className="f41-chal-emoji" aria-hidden="true">{meta?.emoji || '🔥'}</span>
           <span className="f41-chal-id">
             <span className="f41-chal-name stack-name">
-              {baseline ? 'Forge Daily' : (meta?.name || 'Challenge')}
+              {baseline ? baselineName : (meta?.name || 'Challenge')}
             </span>
             {/* The day number alone lives in `hero-day-num`; the words around it
                 are siblings, so the figure stays machine-readable. */}

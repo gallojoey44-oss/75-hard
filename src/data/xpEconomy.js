@@ -37,6 +37,8 @@
  * meant when it was written.
  */
 
+import { isXPNeutral } from '../utils/baseline.js';
+
 // ── Versions ────────────────────────────────────────────────────────────────
 
 /** The era new attempts are stamped with. */
@@ -121,6 +123,9 @@ export const HIGH_VALUE_TASK_IDS = new Set([
  */
 export const TEMPLATE_TIER_FALLBACK = {
   forge_daily: 'easy',
+  // Everyday earns nothing at any tier (see dayRules); the tier only keeps its
+  // stamp the same shape as Forge Daily's.
+  forge_everyday: 'easy',
 };
 
 /** Difficulty ratings as shown to the user, per tier. */
@@ -365,6 +370,11 @@ export function allocateTaskXP(tasks, budget, economy = ECONOMY_V2) {
  * can see the other's rules.
  */
 export function dayRules(meta) {
+  // An XP-neutral segment (Everyday) earns and costs nothing. Its card keeps
+  // the era and display scale of an ordinary one, so every screen still reads
+  // it on the right ladder, but every award, penalty and streak step is zero.
+  if (isXPNeutral(meta)) return neutralRules(meta);
+
   const version = economyVersionOf(meta);
   const economy = economyFor(version);
 
@@ -426,6 +436,37 @@ export function dayRules(meta) {
       // accrues at the same per-day rate a finite attempt would get.
       : Infinity,
     legacyTaskFallback: false,
+  };
+}
+
+/**
+ * The rate card of a segment that earns and costs nothing.
+ *
+ * Built from the card the same descriptor would otherwise have, then every
+ * figure that can move XP is zeroed: day awards, penalties and their caps, the
+ * streak ladder, comeback XP and optional bonus XP. Task values are the one
+ * thing a card does not hold; the engine's own guards zero those.
+ */
+function neutralRules(meta) {
+  const base = dayRules({ ...meta, templateId: undefined, xpNeutral: false });
+  return {
+    ...base,
+    economy: { ...base.economy, comeback: { start: 0, complete: 0 } },
+    dailyBudget: 0,
+    perfectDay: 0,
+    allRatings: 0,
+    mentalSection: 0,
+    faith: 0,
+    recoveryDay: 0,
+    missedDay: 0,
+    taskMissRate: 0,
+    taskMissFlatCap: 0,
+    dayLossCap: 0,
+    bonusPerDayCap: 0,
+    streakLadder: [],
+    streakBreakPenalty: 0,
+    streakCap: 0,
+    xpNeutral: true,
   };
 }
 

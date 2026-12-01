@@ -5,6 +5,7 @@ import { computeWeeklyRequirements } from './weeklyRequirements';
 import { isScheduled } from './challengeSchedule';
 import { LANE, challengeOf, startOf, tasksForLane, recordKeyForLaneDay } from './challengeStack';
 import { dayRules, bonusCapForAttempt, RANKS as ECONOMY_RANKS, HIGH_VALUE_TASK_IDS as ECONOMY_HIGH_VALUE_IDS } from '../data/xpEconomy';
+import { isXPNeutral, isXPNeutralArchive } from './baseline.js';
 
 /**
  * The effective required-task list for a specific challenge day. The only
@@ -248,6 +249,8 @@ export const HIGH_VALUE_TASK_IDS = ECONOMY_HIGH_VALUE_IDS;
  * added later without an `xp` would land outside its challenge's budget.
  */
 export function getTaskXP(task, rules = ERA1_RULES) {
+  // Everyday: no habit is worth anything, whatever value it carries.
+  if (rules?.xpNeutral) return 0;
   if (task && typeof task.xp === 'number') return task.xp;
   if (!rules?.legacyTaskFallback) return 0;
   return HIGH_VALUE_TASK_IDS.has(task?.id) ? 15 : 10;
@@ -355,6 +358,8 @@ export function getBonusCount(dayData) {
  * only track a single "today" still get correct (penalty-free) current-day XP.
  */
 export function computeDayXP(dayData, tasks, profId, dayNum, currentDayNum, penaltiesEnabled, currentRawDay = currentDayNum, rules = ERA1_RULES) {
+  // An Everyday day earns nothing and costs nothing, logged or missed.
+  if (rules?.xpNeutral) return { gained: 0, lost: 0 };
   if (dayNum > currentDayNum) return { gained: 0, lost: 0 };
   const isPast = dayNum < currentRawDay;
 
@@ -431,6 +436,8 @@ const STREAK_MILESTONES = [
  * Break penalty (-30) fires once per streak break, only if streak was ≥ 3.
  */
 export function computeStreakEvents(allDays, profId, getDayCompletion, dayNum, penaltiesEnabled, currentRawDay = dayNum + 1, rules = ERA1_RULES) {
+  // Everyday has no streak ladder and no break penalty.
+  if (rules?.xpNeutral) return { gained: 0, lost: 0, events: [] };
   const profDays = allDays[profId] || {};
   let gained = 0;
   let lost   = 0;
@@ -916,6 +923,10 @@ export function computeTotalXP(allDays, profiles, profId, getDayCompletion, dayN
   // earned (no farming a Day 1 that has not arrived) nor lost (no miss
   // penalties, no streak penalties, no weekly-requirement shortfalls).
   if (isScheduled(profiles[profId])) return { total: 0, rawTotal: 0, gained: 0, lost: 0 };
+  // Everyday earns and costs nothing: no task XP, penalties, streaks, comeback
+  // XP, weekly requirements or completion bonus. Checked before anything is
+  // read, so no stored value can leak through.
+  if (isXPNeutral(profiles[profId]?.activeChallenge)) return { total: 0, rawTotal: 0, gained: 0, lost: 0 };
   const profDays       = allDays[profId] || {};
   const tasks          = profiles[profId]?.tasks || [];
   const penaltiesOn    = profiles[profId]?.xpPenalties !== false;
@@ -1007,7 +1018,8 @@ export function computeTotalXP(allDays, profiles, profId, getDayCompletion, dayN
  * Only the advanced delete-all-data option can clear it (by clearing archives).
  */
 export function computeLifetimeXP(archiveList, currentRawTotal = 0) {
-  const archivedXP = (archiveList || []).reduce((s, a) => s + (a.xpEarned || 0), 0);
+  // An Everyday archive is worth nothing, whatever figure an older build stored.
+  const archivedXP = (archiveList || []).reduce((s, a) => s + (isXPNeutralArchive(a) ? 0 : (a.xpEarned || 0)), 0);
   return archivedXP + Math.max(0, currentRawTotal);
 }
 
@@ -1023,6 +1035,7 @@ export function computeLifetimeXP(archiveList, currentRawTotal = 0) {
  */
 export function computeTodayXP(allDays, profiles, profId, getDayCompletion, dayNum) {
   if (!dayNum) return { gained: 0, lost: 0, streakBonus: 0 };
+  if (isXPNeutral(profiles[profId]?.activeChallenge)) return { gained: 0, lost: 0, streakBonus: 0 };
   const profDays    = allDays[profId] || {};
   const tasks       = profiles[profId]?.tasks || [];
   const meta        = profiles[profId]?.activeChallenge;
@@ -1047,6 +1060,8 @@ export function computeTodayXP(allDays, profiles, profId, getDayCompletion, dayN
 
 export function computeBadges(allDays, profiles, profId, getDayCompletion, dayNum) {
   if (!dayNum) return [];
+  // Everyday days don't count toward badges.
+  if (isXPNeutral(profiles[profId]?.activeChallenge)) return [];
   const profDays = allDays[profId] || {};
   const earned   = new Set();
 

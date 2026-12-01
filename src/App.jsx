@@ -20,6 +20,7 @@ import { buildPayload, isScheduledDay, PAST_SELF_TYPE, PAST_SELF_VIEW } from '..
 import { CATCH_UP_MINUTES } from '../api/_lib/schedule.js';
 import { setPastSelfStatus, onPastSelfSyncRequested } from './utils/pastSelfStatus';
 import { challengeOf, isSharedTask, LANE } from './utils/challengeStack';
+import { isBaselineMeta, isXPNeutral } from './utils/baseline.js';
 import { getTimezone } from './utils/installId';
 import { computeTotalXP, getMWDComplete } from './utils/gamification';
 import { displayXP, scaleOfMeta } from './utils/xpDisplay';
@@ -107,10 +108,12 @@ function NotificationScheduler() {
         dayData,
         dayNumber: dayNum,
         // A challenge contributes reminders only while it is genuinely
-        // running: not on Forge Daily, not before a scheduled start date, and
-        // not once it has finished. getDayNumber() returning a day is what
-        // "has begun" means here.
-        challengeActive: !!dayNum && !!meta?.templateId && meta.templateId !== 'forge_daily',
+        // running: not on a baseline (Forge Daily or Everyday), not before a
+        // scheduled start date, and not once it has finished. getDayNumber()
+        // returning a day is what "has begun" means here.
+        challengeActive: !!dayNum && !!meta?.templateId && !isBaselineMeta(meta),
+        // Everyday earns nothing, so its reminders never quote XP.
+        xpNeutral: isXPNeutral(meta),
         supportChallengeName: challengeOf(profile, LANE.SUPPORT)?.name || null,
         // Shared habits appear once in the merged task list, so this only
         // labels them — it is not what prevents duplicate reminders.
@@ -142,7 +145,8 @@ function NotificationScheduler() {
         // The reminder plan is derived from the task list, so a challenge
         // change has to re-sync even when the challenge name happens to match.
         tsig: (profile?.tasks || []).map(t => `${t.id}:${t.name}:${t.keystone || 0}`).join('|'),
-        act: !!dayNum && !!meta?.templateId && meta.templateId !== 'forge_daily',
+        act: !!dayNum && !!meta?.templateId && !isBaselineMeta(meta),
+        xn: ctx.xpNeutral,
         mwd: ctx.isMWD,
         cn: ctx.challengeName,
         cb: ctx.comebackActive,
@@ -330,8 +334,8 @@ function ChallengeLifecycle() {
 
       const meta = getChallengeMeta();
       const duration = meta.durationDays;
-      if (duration == null) return;                 // Forge Daily never completes
-      if (meta.templateId === 'forge_daily') return;
+      if (duration == null) return;                 // a baseline never completes
+      if (isBaselineMeta(meta)) return;
       const raw = getRawDayNumber();
       if (raw != null && raw > duration) completeChallenge();
     }
