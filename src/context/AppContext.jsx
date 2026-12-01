@@ -39,6 +39,7 @@ import { promotionBasis, promotedDescriptor } from '../utils/supportPromotion';
 import { recentGap, shouldShowComeback, missedDayDetail, buildXPHistory, unacknowledgedPart, acknowledgementKey } from '../utils/missedDays';
 import { resolveRankState, resolveHighestRank, rankFloorXP } from '../utils/rank';
 import { readPastSelf } from '../utils/pastSelf';
+import { readPaths } from '../utils/paths';
 
 export const MENTAL_OPTIONS = [
   { id: 'breathwork',    label: '5 min breathwork',             icon: '🫁' },
@@ -2310,6 +2311,22 @@ export function AppProvider({ children }) {
     });
   }, [activeProfile, setProfiles]);
 
+  /**
+   * Paths (see utils/paths.js) live on the profile, keyed by calendar date, so
+   * challenge transitions never archive or clear them and backups carry them.
+   * This writes `profile.paths` and nothing else: no habit, day record, XP
+   * figure or rank is touched by any Path action.
+   */
+  const updatePaths = useCallback((fn, profId = activeProfile) => {
+    if (!profId || typeof fn !== 'function') return;
+    setProfiles(prev => {
+      if (!prev[profId]) return prev;
+      const next = fn(readPaths(prev[profId]));
+      if (!next || next === prev[profId].paths) return prev;
+      return { ...prev, [profId]: { ...prev[profId], paths: next } };
+    });
+  }, [activeProfile, setProfiles]);
+
   const addTask = useCallback((taskData) => {
     if (!activeProfile) return;
     const tasks = profile?.tasks || [];
@@ -3420,7 +3437,7 @@ export function AppProvider({ children }) {
       completeChallenge, dismissCompletion, startForgeDaily,
       getDayCompletion, getStreak, getLongestStreak,
       updateDay, toggleTask,
-      startChallenge, setChallengeStart, updateProfile, updatePastSelf,
+      startChallenge, setChallengeStart, updateProfile, updatePastSelf, updatePaths,
       // Archives
       archives, restoreArchive, deleteArchive, deleteAllProfileData,
       // Template sync

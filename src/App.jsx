@@ -14,6 +14,7 @@ import {
   syncPastSelf, subscribeToPush, localSubscriptionState, alreadyFiredToday, inQuietHours,
 } from './utils/notificationUtils';
 import FutureSelfSpace from './components/pastself/FutureSelfSpace';
+import PathsSpace from './components/paths/PathsSpace';
 import PastSelfReveal from './components/pastself/PastSelfReveal';
 import { readPastSelf, buildSyncBody, deliveryActive, eligibleMessages, scheduledDays, todayLocalDate } from './utils/pastSelf';
 import { buildPayload, isScheduledDay, PAST_SELF_TYPE, PAST_SELF_VIEW } from '../api/_lib/pastSelf.js';
@@ -395,8 +396,16 @@ function AppContent() {
   }
 
   function openFutureSelf(tab) {
-    setSpace({ from: view === 'futureself' ? space.from : view, tab: tab || 'letters' });
+    setSpace({ from: view === 'futureself' || view === 'paths' ? space.from : view, tab: tab || 'letters' });
     setView('futureself');
+  }
+
+  // Paths open as a space of their own, like Letters: no new tab. `entry`
+  // may ask to start a practice straight away ({ start, minutes }) or to open
+  // a screen ({ screen }).
+  function openPaths(entry = null) {
+    setSpace({ from: view === 'futureself' || view === 'paths' ? space.from : view, tab: null, paths: entry, opened: Date.now() });
+    setView('paths');
   }
 
   return (
@@ -406,10 +415,11 @@ function AppContent() {
           <Dashboard
             setView={navigate}
             onOpenFutureSelf={openFutureSelf}
+            onOpenPaths={openPaths}
             onReadPastSelf={() => setReveal({ profile: activeProfile, date: null, msg: null })}
           />
         )}
-        {view === 'today' && <DailyView editDayNum={null} setView={navigate} />}
+        {view === 'today' && <DailyView editDayNum={null} setView={navigate} onOpenPaths={openPaths} />}
         {view === 'insights'   && <InsightsView />}
         {view === 'challenges' && <ChallengesView setView={navigate} />}
         {view === 'settings'   && <SettingsView setView={navigate} onOpenFutureSelf={openFutureSelf} />}
@@ -421,9 +431,17 @@ function AppContent() {
             onPreviewMessage={(id) => setReveal({ profile: activeProfile, msg: id, date: null })}
           />
         )}
+        {view === 'paths' && (
+          <PathsSpace
+            key={`${activeProfile}:${space.opened || 0}`}
+            entry={space.paths}
+            onBack={() => setView(space.from || 'home')}
+            onNavigate={(v) => navigate(v)}
+          />
+        )}
       </main>
-      {/* The bottom bar has no tab for it; the screen it was opened from stays lit. */}
-      <BottomNav view={view === 'futureself' ? (space.from || 'home') : view} setView={navigate} />
+      {/* The bottom bar has no tab for these spaces; the screen they were opened from stays lit. */}
+      <BottomNav view={view === 'futureself' || view === 'paths' ? (space.from || 'home') : view} setView={navigate} />
       {reveal && (
         <PastSelfReveal
           target={reveal}

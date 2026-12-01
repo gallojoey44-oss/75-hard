@@ -782,7 +782,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
             🗑 Delete All Data for {profile?.name}
           </button>
           <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6, textAlign: 'center' }}>
-            Wipes the active challenge, all archives, lifetime XP, badges, quotes, and experiments for this profile.
+            Wipes the active challenge, all archives, lifetime XP, badges, quotes, experiments and Paths for this profile.
           </p>
         </div>
       </details>
@@ -870,7 +870,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
             <h3>Wipe All Data for {profile?.name}?</h3>
             <p>
               This permanently deletes the active challenge, every archived challenge, lifetime XP, badges,
-              quotes, and experiments for this profile. This cannot be undone. Type <strong>DELETE</strong> to confirm.
+              quotes, experiments and Paths for this profile. This cannot be undone. Type <strong>DELETE</strong> to confirm.
             </p>
             <input
               className="inline-input"

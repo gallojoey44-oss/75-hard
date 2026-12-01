@@ -40,6 +40,7 @@ import TodayHeader from './today/TodayHeader';
 import QuickLog from './today/QuickLog';
 import Collapsible from './today/Collapsible';
 import MentalTrainingSpace, { TrainingLauncher } from './training/MentalTrainingSpace';
+import { TodayPathRow } from './paths/PathEntry';
 import {
   trainingFor, practiceOfDay, PRACTICE_FIELD, TRAINING_KEYSTONE_WHY,
 } from '../data/mentalPractices';
@@ -354,7 +355,7 @@ function TaskList({ tasks, profile, renderTask, hasKeystones, keystoneExplainer 
   );
 }
 
-export default function DailyView({ editDayNum, setView }) {
+export default function DailyView({ editDayNum, setView, onOpenPaths = null }) {
   const {
     activeProfile, profile, profiles, allDays, todayStr,
     getChallengeMeta, getDayNumber, getRawDayNumber, getDayData, isChallengeScheduled,
@@ -989,6 +990,9 @@ export default function DailyView({ editDayNum, setView }) {
           onUpdate={handleUpdate}
         />
       )}
+
+      {/* The Path in focus: an invitation, never a checkbox. Today only. */}
+      {onOpenPaths && isCurrentDay && <TodayPathRow onOpen={onOpenPaths} />}
 
       {/* Optional extras — never required, never part of the challenge score. */}
       <BonusMissions dayNumber={selectedDayNum} isEditable />

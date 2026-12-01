@@ -29,34 +29,24 @@ import {
   DEFAULT_PASSING_SCORE, DEFAULT_KEYSTONE_REQUIREMENT, computeChallengeChanges, computeWithinChallengeTrend,
 } from '../utils/gamification';
 import { displayXP, scaleOfMeta } from '../utils/xpDisplay';
-import { displayScaleFor, dayRules } from '../data/xpEconomy';
-import { stampAttempt } from '../utils/xpAttempt';
+import { displayScaleFor } from '../data/xpEconomy';
 import { buildTimeline, entriesInLastNDays } from '../utils/archiveUtils';
 import { computeAveragesFromEntries, getPriorityBottleneck } from '../utils/insightsUtils';
 import {
-  getTemplateById, getCompletionBonusForDuration, FORGE_DAILY_META, FORGE_DAILY_TASKS,
+  getTemplateById, getCompletionBonusForDuration,
 } from '../data/challengeTemplates';
 import { MENTAL_TRAINING_TEMPLATE, retryTrainingConfig, applyTrainingSetup } from '../data/mentalPractices';
 import { WEEKLY_REQUIREMENT_DEFS } from '../utils/weeklyRequirements';
 import { WEEKLY_REFLECTION_PROMPTS } from '../data/challengeContent';
 import { formatDateShort, dayNumberForDate } from '../utils/dateUtils';
 import ScheduledStartCard from './ScheduledStart';
+import { HomePathCard } from './paths/PathEntry';
+import { forgeDailyMissedDayXP } from '../utils/forgeDailyRate';
 
 // ── Forge Daily: what missed days cost ─────────────────────────────────────
 
-/**
- * What a fully missed Forge Daily day costs, in the XP the balance moves by —
- * read from the baseline's own rate card, never written into the copy. The
- * running baseline's stamp is used when there is one; otherwise a freshly
- * stamped baseline, which is what starting Forge Daily would run.
- */
-function forgeDailyMissedDayXP(meta) {
-  const baseline = meta?.templateId === 'forge_daily' && meta.xpEconomyVersion
-    ? meta
-    : stampAttempt({ meta: { ...FORGE_DAILY_META }, tasks: FORGE_DAILY_TASKS, template: null }).meta;
-  const rules = dayRules(baseline);
-  return displayXP(rules.missedDay, rules.displayScale);
-}
+// What a missed Forge Daily day costs: utils/forgeDailyRate.js, shared with
+// the Paths note so the two always quote the same figure.
 
 /**
  * The line under "No Active Challenge". Forge Daily is not a challenge, and
@@ -850,7 +840,7 @@ function ComebackCard({ dayNum, comebackMode, setback, onStart, onDismiss, onCom
   );
 }
 
-export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPastSelf = null }) {
+export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPastSelf = null, onOpenPaths = null }) {
   const {
     activeProfile, profile, profiles, days, allDays, archives, todayStr,
     getChallengeMeta, getDayNumber, getRawDayNumber, getDayCompletion, getStreak, getLongestStreak, getWeeklyRequirements,
@@ -1145,6 +1135,8 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         </div>
         <ScheduledStartCard onChangeChallenge={() => setView('challenges')} />
         <TrainingLengthChoice key={activeProfile} />
+        {/* A Path does not wait for a challenge to start. */}
+        {onOpenPaths && <HomePathCard onOpen={onOpenPaths} />}
         {/* The days before a challenge starts are when people most want to write. */}
         {onOpenFutureSelf && (
           <HomeFutureSelfCard onOpen={onOpenFutureSelf} onRead={onReadPastSelf} />
@@ -1222,6 +1214,9 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
             🔥 Start Forge Daily
           </button>
         </div>
+
+        {/* A Path needs no challenge, and earns or costs no XP. */}
+        {onOpenPaths && <HomePathCard onOpen={onOpenPaths} />}
 
         <ConsistencyCard
           consistency={consistency}
@@ -1355,6 +1350,9 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         onOpenChallenge={() => setView('challenges')}
         onGoToday={() => setView('today')}
       />
+
+      {/* 3b. The Path in focus, beside whatever challenge is running. */}
+      {onOpenPaths && <HomePathCard onOpen={onOpenPaths} />}
 
       {/* 4. Score, grading and projection — present in full, folded small */}
       <MuscleBuildingPanel />
