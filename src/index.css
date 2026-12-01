@@ -9327,7 +9327,12 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 .pth-evidence { margin: 18px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--pth-line); background: var(--pth-soft); }
 .pth-evidence .pth-small { margin-top: 4px; }
 .pth-sources { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text2); }
-.pth-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--text); font-weight: 600; }
+/* A flex summary loses the browser's disclosure marker, so the row carries
+   the Paths chevron, turned down while the sources are open. */
+.pth-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; list-style: none; user-select: none; -webkit-user-select: none; }
+.pth-sources summary::-webkit-details-marker { display: none; }
+.pth-sources summary::after { content: '›'; content: '›' / ''; margin-left: auto; color: var(--text2); font-size: 20px; font-weight: 400; line-height: 1; }
+.pth-sources[open] summary::after { transform: rotate(90deg); }
 .pth-sources ol { margin: 4px 0 0; padding-left: 20px; }
 .pth-sources li { margin: 0 0 8px; overflow-wrap: anywhere; }
 .pth-question { margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.45; letter-spacing: -0.1px; }

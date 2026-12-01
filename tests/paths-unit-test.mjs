@@ -103,6 +103,11 @@ const counts = (s) => [s.ways.length, s.practices.length, s.tools.length, s.abil
 check('Calm Mind: 5 ways, 7 practices, 6 tools, 10 abilities, 11 notes, 4 first sessions', counts(calmMind) === '5/7/6/10/11/4', counts(calmMind));
 check('Recovery: 4 ways, 8 practices, 6 tools, 10 abilities, 11 notes, 3 first sessions', counts(recovery) === '4/8/6/10/11/3', counts(recovery));
 check('Wisdom: 6 ways, 9 practices, 6 tools, 10 abilities, 9 notes, 5 first sessions', counts(wisdom) === '6/9/6/10/9/5', counts(wisdom));
+{
+  const night = recovery.tools.find(t => t.id === 'awake_at_night');
+  check('Recovery: Awake at Night is learned by day, so the phone stays away at night',
+    /^Best learned by day, so the phone can stay out of reach at night\./.test(night.how) && /^Leave the clock and the phone alone/.test(night.steps[0]));
+}
 check('content status: Calm Mind approved; Recovery and Wisdom are drafts for review',
   calmMind.contentStatus === 'approved' && recovery.contentStatus === 'draft' && wisdom.contentStatus === 'draft');
 check('Recovery uses guided practices and activities', [...new Set(recovery.practices.map(p => p.kind))].sort().join() === 'activity,guided');

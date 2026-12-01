@@ -358,7 +358,7 @@ const TOOLS = [
   {
     id: 'awake_at_night', name: 'Awake at Night', icon: '🌌', time: 'a few minutes', kind: 'steps',
     when: "you wake in the night and can't get back to sleep",
-    how: "Leave the clock and the phone alone, and breathe out slowly. If you're still wide awake after what feels like a while, get up, do something quiet in dim light, and go back to bed when you feel sleepy.",
+    how: "Best learned by day, so the phone can stay out of reach at night. Leave the clock alone and breathe out slowly. If you're still wide awake after what feels like a while, get up, do something quiet in dim light, and go back to bed when you feel sleepy.",
     steps: [
       "Leave the clock and the phone alone, so you're not counting the minutes.",
       'Let a few slow breaths out be longer than the breaths in.',

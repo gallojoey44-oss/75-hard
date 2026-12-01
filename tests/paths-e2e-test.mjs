@@ -432,7 +432,13 @@ await tap('[data-testid="note-distance"]');
 check('K: a note says how strong the evidence is', /How strong is the evidence\?/.test(await text('[data-testid="note-evidence"]')) && /Moderate, from three experiments/.test(await text('[data-testid="note-evidence"]')));
 check('K: …and lists its full sources, folded away', /Sources \(2\)/.test(await text('[data-testid="note-sources"] summary'))
   && (await page.locator('[data-testid="note-sources"]').getAttribute('open')) === null);
+const sourcesChevron = () => page.locator('[data-testid="note-sources"] summary').evaluate(s => ({
+  marker: getComputedStyle(s).listStyleType, content: getComputedStyle(s, '::after').content, turn: getComputedStyle(s, '::after').transform,
+}));
+const closedRow = await sourcesChevron();
+check('K: …on a row with the Paths chevron, not a missing browser marker', closedRow.marker === 'none' && closedRow.content.includes('›') && closedRow.turn === 'none', JSON.stringify(closedRow));
 await tap('[data-testid="note-sources"] summary');
+check('K: …which turns down when the sources are open', (await sourcesChevron()).turn !== 'none');
 check("K: …which open to the full references", /Exploring Solomon's paradox/.test(await text('[data-testid="note-sources"] ol')) && /Psychological Science, 25\(8\), 1571–1580/.test(await text('[data-testid="note-sources"] ol')));
 check('K: …and is marked read', !!(await ps('wisdom')).notesSeen.distance);
 await tap('.mtx-back');
