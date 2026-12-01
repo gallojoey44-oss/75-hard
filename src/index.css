@@ -9262,7 +9262,9 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 .pth-orb-wrap { position: relative; width: 168px; height: 168px; display: flex; align-items: center; justify-content: center; }
 .pth-orb {
   width: 168px; height: 168px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.55), var(--pth-accent) 34%, var(--pth-accent-strong) 62%, transparent 76%);
+  background:
+    radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 50% 50%, var(--pth-accent) 0%, var(--pth-accent) 30%, var(--pth-accent-strong) 62%, rgba(0, 0, 0, 0) 76%);
   box-shadow: 0 0 60px var(--pth-line);
   transition: transform 120ms linear;
 }
