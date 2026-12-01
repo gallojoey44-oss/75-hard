@@ -11,23 +11,23 @@
  * elapsed, which come from timestamps (utils/sessionTimer), so a locked phone
  * or a throttled tab can never put the words out of step with the clock.
  */
-import { getPractice, SESSION_END } from '../data/paths/calmMind.js';
+import { SESSION_END } from '../data/paths/framework.js';
 
 const RETURN_EVERY = 75;   // seconds between repeats of the return cue (Full)
 
 /**
- * The cue timeline for a session: [{ at, text, label?, orb?, returnCue? }],
- * sorted by `at` (seconds). The last minute always holds the closing step.
+ * The cue timeline for a guided session: [{ at, text, label?, orb?, returnCue? }],
+ * sorted by `at` (seconds). The last minute holds the closing step. Takes the
+ * practice itself (from any Path) or a first session's script.
  */
-export function buildTimeline({ firstSession = null, practiceId = null, minutes, guidance = 'full' }) {
+export function buildTimeline({ firstSession = null, practice = null, minutes, guidance = 'full' }) {
   const total = Math.max(60, Math.round((Number(minutes) || 1) * 60));
 
   if (firstSession) {
     return firstSession.phases.map(p => ({ at: p.at, label: p.label, text: p.text, sub: p.sub || null, orb: p.orb || null }));
   }
 
-  const practice = getPractice(practiceId);
-  if (!practice) return [];
+  if (!practice?.steps?.length) return [];
   const steps = practice.steps;
   const last = steps.length - 1;
   const rc = practice.returnCue;                       // the step that returns attention, if any
@@ -76,8 +76,8 @@ export function cueAt(timeline, elapsedSec) {
   return idx >= 0 ? { ...timeline[idx], index: idx } : null;
 }
 
-/** The closing line, once the chosen length is reached. */
-export const endLine = () => SESSION_END;
+/** The closing line, once the chosen length is reached: the practice's own, or the framework's. */
+export const endLine = (practice = null) => practice?.sessionEnd || SESSION_END;
 
 /**
  * Where a paced breath is, `t` seconds into a cycle of `inS` in and `outS`

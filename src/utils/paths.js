@@ -1,35 +1,42 @@
 /**
- * Paths: what a person has done and chosen, as plain functions.
+ * Paths of Growth: what a person has done and chosen, as plain functions.
  *
- * A Path lives on the PROFILE, keyed by calendar date, never on a challenge's
- * day records. Challenges start, finish and are archived; a Path carries on
- * through all of it untouched, and a backup carries it because backups carry
- * the profile.
+ * The engine is the same for every Path. Anything that depends on content —
+ * practices, abilities, the reasons Forge may ask about an ability — comes
+ * from the Path's own definition (`spec`), passed in. Nothing here favours
+ * any Path, and nothing names one.
  *
- * Nothing here reads or writes XP, ranks, streaks or habits. The module imports
- * only the Path's own content, so no Path action can reach the XP engine, and
- * no count of sessions, minutes or weeks ever unlocks, gates or scores
- * anything. Counts are used for exactly two things: leading with what the
- * person chooses most, and pacing how often Forge asks a question.
+ * Paths live on the PROFILE, keyed by Path id and by calendar date, never on a
+ * challenge's day records: challenges start, finish and are archived, and a
+ * Path carries on through all of it untouched. Backups carry it because they
+ * carry the profile.
+ *
+ * Nothing here reads or writes XP, ranks, streaks or habits. No count of
+ * sessions, minutes or weeks unlocks, gates or scores anything. Counts are used
+ * for two things only: leading with what a person chooses most, and pacing how
+ * often Forge asks a question.
  *
  *   profile.paths = {
  *     version: 1,
- *     focus: 'calm_mind' | null,          // the one Path in focus
- *     calm_mind: { …one Path's state… },
+ *     focus: '<path id>' | null,          // the one Path Home and Today show
+ *     disclosureSeen: true?,              // the Forge Daily note, once
+ *     '<path id>': { …that Path's state… },
  *   }
  */
-import {
-  CALM_MIND_ID, ABILITIES, STAGES, getWay, getPractice, getFirstSession, visiblePractices,
-} from '../data/paths/calmMind.js';
+import { STAGES } from '../data/paths/framework.js';
 
 export const PATHS_VERSION = 1;
 export const WELCOME_BACK_GAP_DAYS = 14;
 export const ABILITY_ASK_GAP_DAYS = 7;
+export const ABILITY_REASK_DAYS = 14;
 export const SUGGESTION_GAP_DAYS = 7;
+const META_KEYS = new Set(['version', 'focus', 'disclosureSeen']);
 const MAX_SESSIONS = 500;
 const MAX_TOOLS = 500;
 const MAX_MOMENTS = 100;
+const MAX_REFLECTIONS = 300;
 const MOMENT_CHARS = 280;
+const REFLECTION_CHARS = 1200;
 
 // ── Dates ───────────────────────────────────────────────────────────────────
 
@@ -43,6 +50,12 @@ export function daysBetween(a, b) {
   return Math.round((toUTC(b) - toUTC(a)) / 86400000);
 }
 
+/** Day of the week for a YYYY-MM-DD date: 0 Sunday … 6 Saturday. */
+export function weekdayOf(iso) {
+  const t = toUTC(iso);
+  return Number.isFinite(t) ? new Date(t).getUTCDay() : null;
+}
+
 // ── Shape ───────────────────────────────────────────────────────────────────
 
 /** A fresh Path state. */
@@ -53,23 +66,26 @@ export function freshPathState(wayId, today) {
     firstSessionDone: false,
     setupDone: false,
     reasons: [],
-    frequency: null,
+    rhythm: null,
     plan: null,
     guidance: 'full',
     minutesOverride: null,
     keepSimple: false,
+    bell: true,
     sessions: [],
     tools: [],
     abilities: {},
     abilityAsks: [],
     notesSeen: {},
+    passagesRead: {},
     moments: [],
+    reflections: [],
     lastSuggestionOn: null,
     welcomeBackSeenFor: null,
     paused: false,
     pausedOn: null,
-    disclosureSeen: false,
     ownPractice: false,
+    ownPracticeOn: null,
   };
 }
 
@@ -81,20 +97,25 @@ export function readPaths(profile) {
 }
 
 /** One Path's state, filled out so every field reads safely, or null. */
-export function pathState(paths, id = CALM_MIND_ID) {
-  const s = paths?.[id];
-  if (!s || typeof s !== 'object') return null;
+export function pathState(paths, id) {
+  const s = id ? paths?.[id] : null;
+  if (!s || typeof s !== 'object' || META_KEYS.has(id)) return null;
   const base = freshPathState(s.way, s.startedOn || null);
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   return {
     ...base, ...s,
-    sessions: Array.isArray(s.sessions) ? s.sessions : [],
-    tools: Array.isArray(s.tools) ? s.tools : [],
-    moments: Array.isArray(s.moments) ? s.moments : [],
-    abilityAsks: Array.isArray(s.abilityAsks) ? s.abilityAsks : [],
-    reasons: Array.isArray(s.reasons) ? s.reasons : [],
-    abilities: s.abilities && typeof s.abilities === 'object' ? s.abilities : {},
-    notesSeen: s.notesSeen && typeof s.notesSeen === 'object' ? s.notesSeen : {},
+    sessions: arr(s.sessions), tools: arr(s.tools), moments: arr(s.moments),
+    reflections: arr(s.reflections), abilityAsks: arr(s.abilityAsks), reasons: arr(s.reasons),
+    abilities: obj(s.abilities), notesSeen: obj(s.notesSeen), passagesRead: obj(s.passagesRead),
   };
+}
+
+/** Every Path this profile has started, in the order first started. */
+export function startedPathIds(paths) {
+  return Object.keys(paths || {})
+    .filter(k => !META_KEYS.has(k) && paths[k] && typeof paths[k] === 'object')
+    .sort((a, b) => String(paths[a].startedOn || '').localeCompare(String(paths[b].startedOn || '')));
 }
 
 /** `paths` with one Path's state replaced by `fn(state)`. */
@@ -104,21 +125,29 @@ export function withPath(paths, id, fn) {
   return { ...paths, version: PATHS_VERSION, [id]: next };
 }
 
-// ── Starting, pausing, leaving ──────────────────────────────────────────────
+// ── Focus, pausing, stepping away ───────────────────────────────────────────
+// Changing or pausing a Path never costs anything: every Path keeps all it has,
+// and coming back picks up exactly where it was.
 
 /**
  * Put a Path in focus. A Path started before keeps everything it had; one
- * started for the first time begins empty. Paused Paths resume.
+ * started for the first time begins empty. A paused Path resumes. Any other
+ * Path keeps everything, and simply isn't the focus.
  */
-export function beginPath(paths, id, wayId, today) {
+export function beginPath(paths, id, wayId, today, { focus = true } = {}) {
   const existing = pathState(paths, id);
   const state = existing
     ? { ...existing, way: wayId || existing.way, paused: false, pausedOn: null }
     : freshPathState(wayId, today);
-  return { ...paths, version: PATHS_VERSION, focus: id, [id]: state };
+  return { ...paths, version: PATHS_VERSION, focus: focus ? id : (paths?.focus || null), [id]: state };
 }
 
-/** Pause the Path in focus. Nothing is deleted, and it resumes exactly as it was. */
+/** Make a started Path the focus. Every other Path keeps everything. */
+export function setFocus(paths, id) {
+  if (!pathState(paths, id)) return paths;
+  return { ...paths, version: PATHS_VERSION, focus: id };
+}
+
 export function pausePath(paths, id, today) {
   if (!pathState(paths, id)) return paths;
   return withPath(paths, id, s => ({ ...s, paused: true, pausedOn: today }));
@@ -129,7 +158,7 @@ export function resumePath(paths, id) {
   return { ...withPath(paths, id, s => ({ ...s, paused: false, pausedOn: null })), focus: id };
 }
 
-/** Step away: no Path in focus. Every Path keeps its history. */
+/** No Path in focus. Every Path keeps its history. */
 export function clearFocus(paths) {
   return { ...paths, version: PATHS_VERSION, focus: null };
 }
@@ -140,14 +169,15 @@ let seq = 0;
 const newId = (prefix) => `${prefix}_${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 /**
- * One session, as recorded. `seconds` is what the timer actually ran; nothing
- * judges it. `completed` only says whether the chosen length was reached.
+ * One practice, as recorded. `seconds` is what the timer actually ran;
+ * nothing judges it. `completed` only says whether a chosen length was reached.
  */
-export function sessionRecord({ practiceId, way = null, minutes, seconds = 0, completed = false, first = false, offApp = false, stayedPast = false, today, id = null }) {
+export function sessionRecord({ practiceId, kind = 'guided', way = null, minutes = 0, seconds = 0, completed = false, first = false, offApp = false, stayedPast = false, passageId = null, today, id = null }) {
   return {
     id: id || newId('ses'),
     date: today,
     practiceId,
+    kind,
     way,
     minutes: Number(minutes) || 0,
     seconds: Math.max(0, Math.round(Number(seconds) || 0)),
@@ -155,6 +185,7 @@ export function sessionRecord({ practiceId, way = null, minutes, seconds = 0, co
     first: !!first,
     offApp: !!offApp,
     stayedPast: !!stayedPast,
+    passageId: passageId || null,
     liked: false,
     feeling: null,
     asked: false,
@@ -162,20 +193,23 @@ export function sessionRecord({ practiceId, way = null, minutes, seconds = 0, co
 }
 
 export function addSession(state, rec) {
+  const passagesRead = rec.passageId && !state.passagesRead?.[rec.passageId]
+    ? { ...(state.passagesRead || {}), [rec.passageId]: rec.date }
+    : (state.passagesRead || {});
   return {
     ...state,
     firstSessionDone: state.firstSessionDone || !!rec.first,
+    passagesRead,
     sessions: [...state.sessions, rec].slice(-MAX_SESSIONS),
   };
 }
 
-/** Feedback on a recorded session: "I liked this", and the optional "How was that?". */
+/** Feedback on a recorded session: "I liked this", and the optional after-practice question. */
 export function updateSession(state, sessionId, patch) {
   const allowed = {};
   if ('liked' in patch) allowed.liked = !!patch.liked;
   if ('feeling' in patch) allowed.feeling = patch.feeling || null;
   if ('asked' in patch) allowed.asked = !!patch.asked;
-  if ('stayedPast' in patch) allowed.stayedPast = !!patch.stayedPast;
   return { ...state, sessions: state.sessions.map(s => (s.id === sessionId ? { ...s, ...allowed } : s)) };
 }
 
@@ -194,8 +228,25 @@ export function removeMoment(state, momentId) {
   return { ...state, moments: state.moments.filter(m => m.id !== momentId) };
 }
 
-export function setAbility(state, abilityId, status, today) {
-  if (!ABILITIES.some(a => a.id === abilityId)) return state;
+/**
+ * A reflection: a private note in the person's own words, on a milestone, a
+ * practice or simply a look back. Kept on the phone; empty text saves nothing.
+ */
+export function addReflection(state, { key, prompt = null, text, today }) {
+  const t = String(text || '').trim().slice(0, REFLECTION_CHARS);
+  if (!t) return state;
+  return {
+    ...state,
+    reflections: [...state.reflections, { id: newId('ref'), date: today, key: key || 'lookback', prompt, text: t }].slice(-MAX_REFLECTIONS),
+  };
+}
+
+export function removeReflection(state, reflectionId) {
+  return { ...state, reflections: state.reflections.filter(r => r.id !== reflectionId) };
+}
+
+export function setAbility(spec, state, abilityId, status, today) {
+  if (!spec?.abilities?.some(a => a.id === abilityId)) return state;
   if (status !== 'yes' && status !== 'not_yet' && status !== null) return state;
   const abilities = { ...state.abilities };
   if (status === null) delete abilities[abilityId];
@@ -212,31 +263,67 @@ export function markNoteSeen(state, noteId, today) {
   return { ...state, notesSeen: { ...state.notesSeen, [noteId]: today } };
 }
 
-// ── Reading ─────────────────────────────────────────────────────────────────
+// ── Stages ──────────────────────────────────────────────────────────────────
 
-export function recognizedAbilities(state) {
-  return ABILITIES.filter(a => state?.abilities?.[a.id]?.status === 'yes').map(a => a.id);
+export function recognizedAbilities(spec, state) {
+  return (spec?.abilities || []).filter(a => state?.abilities?.[a.id]?.status === 'yes').map(a => a.id);
+}
+
+/**
+ * The thresholds into each stage, from the Path's own abilities: a stage
+ * begins once as many abilities are recognized as all the stages before it
+ * hold. A Path with 2, 3, 3 and 2 abilities per stage moves at 2, 5 and 8.
+ * The order of abilities is loose: any ability counts toward any stage.
+ */
+export function stageThresholds(spec) {
+  let sum = 0;
+  return STAGES.map((st) => {
+    const at = sum;
+    sum += (spec?.abilities || []).filter(a => a.stage === st.id).length;
+    return at;
+  });
 }
 
 /**
  * Where someone is, from the abilities they recognize in themselves — never
- * from time, sessions or minutes. The order of abilities is loose and no stage
- * locks anything; this only names the season they are in.
+ * from time, sessions or minutes. Choosing your own practice is Embrace.
  */
-export function stageOf(state) {
+export function stageOf(spec, state) {
   if (!state) return STAGES[0];
-  if (state.ownPractice) return STAGES[3];
-  const n = recognizedAbilities(state).length;
-  if (n >= 8) return STAGES[3];
-  if (n >= 5) return STAGES[2];
-  if (n >= 2) return STAGES[1];
-  return STAGES[0];
+  if (state.ownPractice) return STAGES[STAGES.length - 1];
+  const n = recognizedAbilities(spec, state).length;
+  const th = stageThresholds(spec);
+  let idx = 0;
+  th.forEach((t, i) => { if (i > 0 && n >= t && t > 0) idx = i; });
+  return STAGES[idx];
 }
+
+/** The stages reached so far, with the date each was reached, read from when abilities were recognized. */
+export function stageHistory(spec, state) {
+  const th = stageThresholds(spec);
+  const dates = recognizedAbilities(spec, state).map(id => state.abilities[id].on).filter(Boolean).sort();
+  const out = [];
+  th.forEach((t, i) => {
+    if (i === 0 || t <= 0) return;
+    if (dates.length >= t) out.push({ stageId: STAGES[i].id, on: dates[t - 1] });
+  });
+  if (state?.ownPractice) {
+    const last = STAGES[STAGES.length - 1].id;
+    if (!out.some(s => s.stageId === last)) out.push({ stageId: last, on: state.ownPracticeOn || null });
+  }
+  return out;
+}
+
+// ── Reading ─────────────────────────────────────────────────────────────────
 
 /** The most recent date anything was practised: a session or a tool. */
 export function lastActivity(state) {
-  const dates = [...(state?.sessions || []).map(s => s.date), ...(state?.tools || []).map(t => t.date)].filter(Boolean);
-  return dates.length ? dates.sort().at(-1) : null;
+  const dates = activityDates(state);
+  return dates.length ? dates.at(-1) : null;
+}
+
+function activityDates(state) {
+  return [...(state?.sessions || []).map(s => s.date), ...(state?.tools || []).map(t => t.date)].filter(Boolean).sort();
 }
 
 /** Practised (a session or a tool) on this date. */
@@ -256,13 +343,29 @@ export function welcomeBackDue(state, today, gapDays = WELCOME_BACK_GAP_DAYS) {
   return daysBetween(last, today) >= gapDays;
 }
 
+export function visibleWays(spec, faithOn) { return (spec?.ways || []).filter(w => !w.faithOnly || faithOn); }
+export function visiblePractices(spec, faithOn) { return (spec?.practices || []).filter(p => !p.faithOnly || faithOn); }
+export function visibleReasons(spec, faithOn) { return (spec?.reasons || []).filter(r => !r.faithOnly || faithOn); }
+export function visiblePassages(spec, faithOn, faithOnly = false) {
+  return (spec?.passages || []).filter(p => (faithOnly ? p.faith : (!p.faith || false)) && (!p.faith || faithOn));
+}
+
+export const getWay = (spec, id) => spec?.ways?.find(w => w.id === id) || null;
+export const getPractice = (spec, id) => spec?.practices?.find(p => p.id === id) || null;
+export const getFirstSession = (spec, id) => spec?.firstSessions?.find(s => s.id === id) || null;
+export const getTool = (spec, id) => spec?.tools?.find(t => t.id === id) || null;
+export const getAbility = (spec, id) => spec?.abilities?.find(a => a.id === id) || null;
+export const getNote = (spec, id) => spec?.notes?.find(n => n.id === id) || null;
+export const getFeeling = (spec, id) => spec?.feelings?.find(f => f.id === id) || null;
+export const getPassage = (spec, id) => spec?.passages?.find(p => p.id === id) || null;
+
 /**
  * The practice to lead with: what the person chooses most, with any session
- * they marked "I liked this" counting double, ties going to the most recent.
- * Falls back to the first practice of their way.
+ * marked "I liked this" counting double and ties going to the most recent.
+ * Falls back to the first practice of their way, then the Path's first.
  */
-export function preferredPractice(state, faithOn = false) {
-  const allowed = new Set(visiblePractices(faithOn).map(p => p.id));
+export function preferredPractice(spec, state, faithOn = false) {
+  const allowed = new Set(visiblePractices(spec, faithOn).map(p => p.id));
   const recent = (state?.sessions || []).filter(s => allowed.has(s.practiceId)).slice(-20);
   if (recent.length) {
     const score = new Map();
@@ -272,22 +375,22 @@ export function preferredPractice(state, faithOn = false) {
       lastSeen.set(s.practiceId, i);
     });
     const best = [...score.entries()].sort((a, b) => (b[1] - a[1]) || (lastSeen.get(b[0]) - lastSeen.get(a[0])))[0];
-    if (best) return getPractice(best[0]);
+    if (best) return getPractice(spec, best[0]);
   }
-  const way = getWay(state?.way);
+  const way = getWay(spec, state?.way);
   const fromWay = way?.practices?.find(id => allowed.has(id));
-  return getPractice(fromWay || 'breath_focus');
+  return getPractice(spec, fromWay) || visiblePractices(spec, faithOn)[0] || null;
 }
 
 /**
  * The length to offer. "Make it lighter for a while" wins until a different
- * length is chosen; then the one they pick most for this practice, else their
- * plan's, else the practice's default.
+ * length is chosen; then the one picked most for this practice, else the plan's
+ * length, else the practice's default.
  */
-export function preferredMinutes(state, practiceId) {
+export function preferredMinutes(spec, state, practiceId) {
   const override = Number(state?.minutesOverride);
   if (override > 0) return override;
-  const practice = getPractice(practiceId);
+  const practice = getPractice(spec, practiceId);
   const picks = (state?.sessions || []).filter(s => s.practiceId === practiceId && !s.first && s.minutes > 0).slice(-12);
   if (picks.length) {
     const count = new Map();
@@ -299,26 +402,43 @@ export function preferredMinutes(state, practiceId) {
   return practice?.defaultMinutes || 5;
 }
 
+/** The next passage to read, in the Path's order, skipping ones already read; then from the top. */
+export function nextPassage(spec, state, faithOn = false, faithOnly = false) {
+  const list = visiblePassages(spec, faithOn, faithOnly);
+  if (!list.length) return null;
+  const read = state?.passagesRead || {};
+  return list.find(p => !read[p.id]) || list[0];
+}
+
 /**
  * "Breath Focus has become your practice." Said when one practice is clearly
- * the one they keep coming back to. A statement of preference, not an award:
- * nothing depends on it.
+ * the one a person keeps coming back to. A statement of preference, not an
+ * award: nothing depends on it.
  */
-export function settledPractice(state) {
+export function settledPractice(spec, state) {
   const recent = (state?.sessions || []).filter(s => !s.first).slice(-6);
   if (recent.length < 5) return null;
   const count = new Map();
   for (const s of recent) count.set(s.practiceId, (count.get(s.practiceId) || 0) + 1);
   const [id, n] = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
-  return n >= 4 ? getPractice(id) : null;
+  return n >= 4 ? getPractice(spec, id) : null;
+}
+
+// ── Rhythm ──────────────────────────────────────────────────────────────────
+
+/** True when the person chose particular days and this date is one of them. */
+export function isRhythmDay(rhythm, date) {
+  const days = Array.isArray(rhythm?.days) ? rhythm.days : [];
+  if (!days.length) return false;
+  return days.includes(weekdayOf(date));
 }
 
 // ── When Forge asks ─────────────────────────────────────────────────────────
 
 /**
- * Whether to ask "How was that?" after the session just recorded (the last
- * in the list). Always after the very first, so a person who found it
- * restless is offered another way. After that: every few sessions, and never
+ * Whether to ask the after-practice question for the session just recorded
+ * (the last in the list). Always after the very first, so someone who found it
+ * restless is offered another way; after that, every few sessions and never
  * twice in a row.
  */
 export function shouldAskFeeling(state) {
@@ -333,53 +453,38 @@ export function shouldAskFeeling(state) {
 }
 
 /**
- * Which ability, if any, to ask about now. Only when there is a reason — a
- * tool just used, a saved moment, sessions that often feel calmer, sessions
- * they liked — and at most one question a week. An ability already
- * recognized is never asked again; one answered "Not yet" can come up again
+ * Which ability, if any, to ask about now. Only with a reason the Path
+ * declares (`spec.triggers`: a tool just used, a saved moment, sessions that
+ * often feel a particular way, sessions they liked) and at most one question a
+ * week. A recognized ability is never asked again; "Not yet" can come up again
  * after a fortnight.
  */
-const TRIGGER_ABILITY = {
-  'tool:pause': 'pause',
-  'tool:name_it': 'name_feeling',
-  'tool:check_in': 'notice_early',
-  'tool:settling_breath': 'settle',
-  'tool:slow_breathing': 'settle',
-  'tool:one_thing': 'stay_with',
-  'session:calmer': 'settle',
-  'session:liked': 'find_practice',
-  'session:offApp': 'on_your_own',
-  moment: 'notice_early',
-};
-
-export function abilityToAsk(state, trigger, today) {
-  if (!state) return null;
-  const id = TRIGGER_ABILITY[trigger];
-  if (!id) return null;
+export function abilityToAsk(spec, state, trigger, today) {
+  if (!state || !trigger) return null;
+  const id = spec?.triggers?.[trigger];
+  if (!id || !getAbility(spec, id)) return null;
   if (state.abilities?.[id]?.status === 'yes') return null;
   const asks = state.abilityAsks || [];
   const lastAny = asks.map(a => a.on).filter(Boolean).sort().at(-1);
   if (lastAny && daysBetween(lastAny, today) < ABILITY_ASK_GAP_DAYS) return null;
   const lastThis = asks.filter(a => a.id === id).map(a => a.on).sort().at(-1);
-  if (lastThis && daysBetween(lastThis, today) < 14) return null;
+  if (lastThis && daysBetween(lastThis, today) < ABILITY_REASK_DAYS) return null;
   const sessions = state.sessions || [];
-  if (trigger === 'session:calmer') {
-    const calmer = sessions.slice(-5).filter(s => s.feeling === 'calmer').length;
-    if (calmer < 2) return null;
+  if (trigger.startsWith('feeling:')) {
+    const f = trigger.slice('feeling:'.length);
+    if (sessions.slice(-5).filter(s => s.feeling === f).length < 2) return null;
   }
-  if (trigger === 'session:liked') {
-    if (sessions.filter(s => s.liked).length < 2) return null;
-  }
+  if (trigger === 'session:liked' && sessions.filter(s => s.liked).length < 2) return null;
   return id;
 }
 
 /**
- * Whether Forge may suggest something new right now. Only with a reason (the
- * caller passes one), never while "Keep it simple" is on, and at most once a
- * week.
+ * Whether Forge may suggest something new right now: only with a reason (the
+ * caller has one), never while "Keep it simple" or your own practice is on,
+ * and at most once a week.
  */
 export function maySuggest(state, today) {
-  if (!state || state.keepSimple) return false;
+  if (!state || state.keepSimple || state.ownPractice) return false;
   if (!state.lastSuggestionOn) return true;
   return daysBetween(state.lastSuggestionOn, today) >= SUGGESTION_GAP_DAYS;
 }
@@ -388,14 +493,62 @@ export function markSuggested(state, today) {
   return { ...state, lastSuggestionOn: today };
 }
 
-// ── Lookups for the screens ─────────────────────────────────────────────────
+// ── Milestones ──────────────────────────────────────────────────────────────
 
-export function firstSessionFor(wayId) {
-  const way = getWay(wayId);
-  return way?.first ? getFirstSession(way.first) : null;
+/**
+ * The person's journey, newest first, read entirely from what they have done
+ * and chosen: starting, a first practice, each ability recognized, each stage
+ * reached, a practice becoming theirs, coming back after a break, choosing
+ * their own practice. None is a count, and none is ever taken away for
+ * absence. Each carries a stable key so a reflection can be attached to it.
+ */
+export function milestones(spec, state) {
+  if (!state) return [];
+  const out = [];
+  if (state.startedOn) out.push({ key: 'started', kind: 'started', date: state.startedOn });
+
+  const acts = [
+    ...(state.sessions || []).map(s => ({ date: s.date, ref: s.practiceId, type: 'practice' })),
+    ...(state.tools || []).map(t => ({ date: t.date, ref: t.toolId, type: 'tool' })),
+  ].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (acts.length) out.push({ key: 'first', kind: 'first', date: acts[0].date, ref: acts[0].ref, refType: acts[0].type });
+
+  for (const id of recognizedAbilities(spec, state)) {
+    out.push({ key: `ability:${id}`, kind: 'ability', date: state.abilities[id].on, ref: id });
+  }
+  for (const st of stageHistory(spec, state)) {
+    out.push({ key: `stage:${st.stageId}`, kind: 'stage', date: st.on, ref: st.stageId });
+  }
+
+  // A practice becoming theirs: the first session after which it was settled.
+  const sessions = state.sessions || [];
+  for (let i = 0; i < sessions.length; i++) {
+    const p = settledPractice(spec, { sessions: sessions.slice(0, i + 1) });
+    if (p) { out.push({ key: `settled:${p.id}`, kind: 'settled', date: sessions[i].date, ref: p.id }); break; }
+  }
+
+  // Coming back after a break of two weeks or more.
+  const dates = [...new Set(acts.map(a => a.date))];
+  for (let i = 1; i < dates.length; i++) {
+    if (daysBetween(dates[i - 1], dates[i]) >= WELCOME_BACK_GAP_DAYS) {
+      out.push({ key: `returned:${dates[i]}`, kind: 'returned', date: dates[i] });
+    }
+  }
+  if (state.ownPractice) out.push({ key: 'own', kind: 'own', date: state.ownPracticeOn || null });
+
+  return out
+    .filter(m => m.date)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.kind === 'stage') - (a.kind === 'stage'));
 }
 
-/** The verb a plan uses, from the way they practise: sit, stretch or walk. */
-export function planVerb(wayId) {
-  return getWay(wayId)?.verb || 'sit';
+// ── Lookups for the screens ─────────────────────────────────────────────────
+
+export function firstSessionFor(spec, wayId) {
+  const way = getWay(spec, wayId);
+  return way?.first ? getFirstSession(spec, way.first) : null;
+}
+
+/** The verb a plan uses, from the way someone practises: "sit", "wind down", "read". */
+export function planVerb(spec, wayId) {
+  return getWay(spec, wayId)?.verb || spec?.planVerb || 'practice';
 }

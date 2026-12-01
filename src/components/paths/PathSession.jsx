@@ -3,8 +3,8 @@ import TrainingScene from '../training/TrainingScene';
 import {
   IDLE_TIMER, startTimer, pauseTimer, elapsedMs, remainingMs, timerFinished, formatClock,
 } from '../../utils/sessionTimer';
-import { buildTimeline, cueAt, breathPhase, STAYED_PAST_SECONDS } from '../../utils/pathSession';
-import { GUIDANCE, SESSION_END } from '../../data/paths/calmMind';
+import { buildTimeline, cueAt, breathPhase, endLine, STAYED_PAST_SECONDS } from '../../utils/pathSession';
+import { GUIDANCE } from '../../data/paths/framework';
 
 // ── A soft bell ─────────────────────────────────────────────────────────────
 // Web Audio, started from a tap so iPhone allows it. Silent wherever audio is
@@ -33,7 +33,7 @@ export function ringBell() {
 }
 
 /** Keep the screen on while a session runs, where the browser allows it. */
-function useWakeLock(active) {
+export function useWakeLock(active) {
   useEffect(() => {
     if (!active || !navigator.wakeLock?.request) return undefined;
     let lock = null;
@@ -79,18 +79,17 @@ function Chips({ options, value, onChange, label }) {
 }
 
 /**
- * One session, from the ready screen to its end.
+ * One guided session, from the ready screen to its end, for any Path.
  *
- * `spec` is either a first session ({ firstSession }) or a practice
- * ({ practice }). The parent records nothing until `onFinish`, which reports
- * what actually happened: the seconds run, whether the chosen length was
- * reached, and whether the person stayed with it past the timer. Ending in
- * the first few seconds is treated as not having started, and records
- * nothing.
+ * `practice` is the guided practice; `first` is set when this is someone's
+ * first experience of it, which follows its own written script. The parent
+ * records nothing until `onFinish`, which reports what actually happened: the
+ * seconds run, whether the chosen length was reached, and whether the person
+ * stayed with it past the timer. Ending in the first few seconds is treated as
+ * not having started, and records nothing.
  */
-export default function PathSession({ spec, defaults, onFinish, onCancel, onPrefs }) {
-  const first = spec.firstSession || null;
-  const practice = spec.practice || null;
+export default function PathSession({ practice: pr, first = null, autostart = false, defaults, onFinish, onCancel, onPrefs }) {
+  const practice = first ? null : pr;
   // A length chosen elsewhere ("Start with two minutes", a plan) joins the list.
   const lengths = first ? [first.minutes] : [...new Set([...(practice?.minutes || [5]), Number(defaults?.minutes) || 0])]
     .filter(m => m > 0).sort((a, b) => a - b);
@@ -100,8 +99,8 @@ export default function PathSession({ spec, defaults, onFinish, onCancel, onPref
   });
   const [guidance, setGuidance] = useState(defaults?.guidance || 'full');
   const [bell, setBell] = useState(defaults?.bell !== false);
-  const [stage, setStage] = useState(spec.autostart ? 'running' : 'ready');
-  const [timer, setTimer] = useState(() => (spec.autostart ? startTimer(IDLE_TIMER) : IDLE_TIMER));
+  const [stage, setStage] = useState(autostart ? 'running' : 'ready');
+  const [timer, setTimer] = useState(() => (autostart ? startTimer(IDLE_TIMER) : IDLE_TIMER));
   const [now, setNow] = useState(() => Date.now());
   const rangRef = useRef({ end: false, mid: false });
   const rootRef = useRef(null);
@@ -112,11 +111,15 @@ export default function PathSession({ spec, defaults, onFinish, onCancel, onPref
   const finished = timerFinished(timer, targetMs, now);
   const deviceFree = !!(first?.deviceFree || practice?.deviceFree);
   const timeline = useMemo(
-    () => buildTimeline({ firstSession: first, practiceId: practice?.id, minutes, guidance }),
+    () => buildTimeline({ firstSession: first, practice, minutes, guidance }),
     [first, practice, minutes, guidance],
   );
   const cue = finished ? null : cueAt(timeline, elapsedSec);
-  const scene = first?.scene || practice?.scene || 'lake';
+  // A paced practice (slow breathing) keeps its orb throughout; a first
+  // session's script brings the orb in only where it says so.
+  const orb = cue?.orb || (!first && guidance !== 'bells' ? practice?.orb : null) || null;
+  const orbFrom = cue?.orb ? cue.at : 0;
+  const scene = first?.scene || pr?.scene || 'lake';
   const name = first?.name || practice?.name;
 
   useWakeLock(stage === 'running' && timer.running);
@@ -125,7 +128,7 @@ export default function PathSession({ spec, defaults, onFinish, onCancel, onPref
   useEffect(() => {
     if (!timer.running) return undefined;
     const tick = () => setNow(Date.now());
-    const fast = timeline.some(c => c.orb);
+    const fast = timeline.some(c => c.orb) || !!practice?.orb;
     const iv = setInterval(tick, fast ? 100 : 500);
     document.addEventListener('visibilitychange', tick);
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', tick); };
@@ -247,11 +250,11 @@ export default function PathSession({ spec, defaults, onFinish, onCancel, onPref
       <div className="pth-run">
         <div className="pth-run-name">{name}</div>
 
-        {cue?.orb && timer.running && <BreathOrb pace={cue.orb} elapsedSec={elapsedSec - cue.at} />}
+        {orb && timer.running && !finished && <BreathOrb pace={orb} elapsedSec={elapsedSec - orbFrom} />}
 
         <div className="pth-cue" aria-live="polite" data-testid="session-cue">
           {finished ? (
-            <p key="end" className="pth-cue-text end">{SESSION_END}</p>
+            <p key="end" className="pth-cue-text end">{endLine(pr)}</p>
           ) : deviceFree ? (
             <p className="pth-cue-text">{first ? first.intro : practice.inApp}</p>
           ) : cue ? (

@@ -1,31 +1,22 @@
 /**
- * Cultivate a Calm Mind — the Path's content.
+ * Cultivate a Calm Mind — one Path of Growth.
  *
- * Everything a person reads in this Path comes from here, worded exactly as
- * approved in "Cultivate a Calm Mind: Path Content" (December 2026). The
- * components only arrange it. Seven rules shaped every line:
- *
- *   Enjoyment first · Choice, never a schedule · One technique can be enough ·
- *   Skills for real life · Honest claims · Independence · Safe and kind.
- *
- * Nothing here unlocks after a number of weeks, sessions or minutes, and
- * nothing here earns or costs XP. This module imports nothing, so it cannot
- * reach the XP engine even by accident.
+ * Content only, in the shared Path format (utils/pathSpec.js checks it), worded
+ * exactly as approved in "Cultivate a Calm Mind: Path Content" (December 2026).
+ * The framework supplies everything Paths share: stages, guidance levels, the
+ * after-practice and ability questions, rhythm, welcome back, "This isn't
+ * working", your own practice, the crisis line and privacy. This module
+ * imports nothing, so it cannot reach the XP engine even by accident.
  *
  * SOURCES. The research notes' references were cited from memory: PubMed and
  * doi.org were unreachable when the content was written. Each claim must be
- * checked against its abstract before this Path ships to production, and the
- * figures in the notes are approximate until then. `SOURCES_VERIFIED` records
- * that state so a release check can refuse to ship it.
+ * checked against its abstract before this Path ships; `sourcesVerified` says so.
  */
-
-export const CALM_MIND_ID = 'calm_mind';
-export const SOURCES_VERIFIED = false;
 
 // ── The Path page ───────────────────────────────────────────────────────────
 
-export const CALM_MIND = {
-  id: CALM_MIND_ID,
+const CALM_MIND = {
+  id: 'calm_mind',
   name: 'Cultivate a Calm Mind',
   shortName: 'Calm Mind',
   emoji: '🍃',
@@ -42,11 +33,12 @@ export const CALM_MIND = {
   forYou: "For anyone who wants more steadiness under stress. If you live with anxiety, panic, depression or trauma, practice alongside professional support. If you're in crisis, contact emergency services or a crisis line; in the US, call or text 988.",
 };
 
+
 // ── Ways to practice ────────────────────────────────────────────────────────
 // No way ranks above another. Someone who only ever walks, or only uses the
 // everyday tools, can develop every ability in this Path.
 
-export const WAYS = [
+const WAYS = [
   {
     id: 'sitting', name: 'Sitting', icon: '🪑',
     suits: 'like stillness, or want the classic form',
@@ -80,19 +72,13 @@ export const WAYS = [
   },
 ];
 
+
 // ── Session practices ───────────────────────────────────────────────────────
-// Every session offers three guidance levels: Full (a cue every minute or so),
-// Light (cues at the start, middle and end) and Bells only.
+// Every Calm Mind practice is a guided session: Full, Light or Bells-only guidance.
 
-export const GUIDANCE = [
-  { id: 'full', name: 'Full', hint: 'a cue every minute or so' },
-  { id: 'light', name: 'Light', hint: 'cues at the start, middle and end' },
-  { id: 'bells', name: 'Bells only', hint: 'a bell to start and finish' },
-];
-
-export const PRACTICES = [
+const PRACTICES = [
   {
-    id: 'breath_focus', name: 'Breath Focus', scene: 'lake',
+    id: 'breath_focus', kind: 'guided', name: 'Breath Focus', scene: 'lake',
     tag: 'Sitting · 3 to 20 minutes · the core practice',
     ways: ['sitting'], minutes: [3, 5, 10, 15, 20], defaultMinutes: 5,
     inApp: 'Rest your attention on your breathing. When it wanders, come back.',
@@ -123,7 +109,7 @@ export const PRACTICES = [
     notes: ['wander', 'slow_breathing'],
   },
   {
-    id: 'body_scan', name: 'Body Scan', scene: 'pool',
+    id: 'body_scan', kind: 'guided', name: 'Body Scan', scene: 'pool',
     tag: 'Sitting or lying down · 5 to 20 minutes',
     ways: ['sitting'], minutes: [5, 10, 15, 20], defaultMinutes: 10,
     inApp: "Move your attention slowly through your body and notice what's there.",
@@ -151,7 +137,7 @@ export const PRACTICES = [
     notes: ['sleep'],
   },
   {
-    id: 'listening', name: 'Listening', scene: 'sky',
+    id: 'listening', kind: 'guided', name: 'Listening', scene: 'sky',
     tag: 'Sitting, or outside · 3 to 15 minutes',
     ways: ['sitting', 'outside'], minutes: [3, 5, 10, 15], defaultMinutes: 5,
     inApp: 'Let sounds come to you: near and far, starting and stopping.',
@@ -176,7 +162,7 @@ export const PRACTICES = [
     notes: ['wander'],
   },
   {
-    id: 'composure', name: 'Composure Rehearsal', scene: 'peak',
+    id: 'composure', kind: 'guided', name: 'Composure Rehearsal', scene: 'peak',
     tag: "Sitting · 5 to 10 minutes · Forge's Inner Vision, applied to real life",
     ways: ['sitting'], minutes: [2, 5, 10], defaultMinutes: 5,
     inApp: 'Rehearse a hard moment calmly, including how you recover if it goes wrong.',
@@ -203,7 +189,7 @@ export const PRACTICES = [
     notes: ['rehearsing'],
   },
   {
-    id: 'moving_stillness', name: 'Moving Stillness', scene: 'bamboo',
+    id: 'moving_stillness', kind: 'guided', name: 'Moving Stillness', scene: 'bamboo',
     tag: "Moving · 5 to 20 minutes · Forge's existing practice",
     ways: ['moving'], minutes: [3, 5, 10, 15, 20], defaultMinutes: 5,
     inApp: 'Slow, deliberate stretching with your full attention on breath and body.',
@@ -234,7 +220,7 @@ export const PRACTICES = [
     notes: [],
   },
   {
-    id: 'walking', name: 'Walking with Attention', scene: 'sky',
+    id: 'walking', kind: 'guided', name: 'Walking with Attention', scene: 'sky',
     tag: "Moving or outside · 5 to 30 minutes · includes Forge's Open Sky",
     ways: ['moving', 'outside'], minutes: [5, 10, 15, 20, 30], defaultMinutes: 10,
     inApp: 'Walk a little slower than usual and pay attention to walking.',
@@ -264,7 +250,7 @@ export const PRACTICES = [
     notes: ['outside'],
   },
   {
-    id: 'prayerful_stillness', name: 'Prayerful Stillness', scene: 'lantern',
+    id: 'prayerful_stillness', kind: 'guided', name: 'Prayerful Stillness', scene: 'lantern',
     tag: 'Sitting · 5 to 20 minutes',
     ways: ['prayer'], minutes: [5, 10, 15, 20], defaultMinutes: 5, faithOnly: true,
     inApp: 'Rest in silence with a word or a short verse from your faith.',
@@ -288,14 +274,12 @@ export const PRACTICES = [
   },
 ];
 
-/** The closing line every session ends on. */
-export const SESSION_END = "Notice how you feel now. Whatever it is, that's fine.";
 
 // ── First sessions ──────────────────────────────────────────────────────────
 // Each way's first session. Phases start at `at` seconds; an `orb` paces the
 // breath (seconds in, seconds out).
 
-export const FIRST_SESSIONS = [
+const FIRST_SESSIONS = [
   {
     id: 'first_breath', name: 'First Breath', way: 'sitting', practiceId: 'breath_focus', minutes: 6, scene: 'lake',
     intro: "Find a comfortable seat. Eyes open or closed. There's nothing to get right.",
@@ -335,11 +319,12 @@ export const FIRST_SESSIONS = [
   },
 ];
 
+
 // ── Everyday tools ──────────────────────────────────────────────────────────
 // Used in real moments, not sessions. Someone can use only these and still
 // follow the whole Path.
 
-export const TOOLS = [
+const TOOLS = [
   {
     id: 'settling_breath', name: 'Settling Breath', icon: '🌬️', time: '15 s to 1 min',
     when: 'keyed up, after a shock, before sleep',
@@ -356,7 +341,7 @@ export const TOOLS = [
     id: 'pause', name: 'Pause', icon: '⏸️', time: '10 s',
     when: 'before replying to something tense, or when rushed',
     how: "Notice what's happening in your body and mood. Take one slow breath. Then choose your next word or action.",
-    kind: 'steps', builds: ['pause'],
+    kind: 'steps', builds: ['pause'], lastStep: 'Chosen',
     steps: ["Notice what's happening in your body and mood.", 'Take one slow breath.', 'Then choose your next word or action.'],
   },
   {
@@ -364,6 +349,9 @@ export const TOOLS = [
     when: 'a strong feeling is rising',
     how: 'Quietly name it: "this is frustration", "anxious", "hurt". If you like, notice where you feel it in your body.',
     kind: 'name', builds: ['name_feeling'], note: 'naming',
+    pickLabel: 'Name what you feel',
+    picked: '"This is {word}." If you like, notice where you feel it in your body.',
+    pickHint: 'Or name it in your own words, quietly.',
     words: ['frustration', 'anxious', 'hurt', 'angry', 'sad', 'restless', 'tired', 'overwhelmed', 'nervous', 'calm'],
   },
   {
@@ -379,18 +367,21 @@ export const TOOLS = [
     when: 'anything you do every day',
     how: 'Pick one routine, such as coffee, a shower, the dishes or a commute. Do it with your attention on your senses, and return when you drift.',
     kind: 'routine', builds: ['stay_with'],
+    pickLabel: 'A routine',
+    picked: 'Next time: {word}, with your attention on your senses. When you drift, return.',
     routines: ['coffee', 'a shower', 'the dishes', 'a commute'],
   },
 ];
 
-export const TOOL_CARE = 'If any breathing pattern makes you light-headed, stop and breathe normally. With a heart or lung condition, or during pregnancy, keep breathing gentle and skip breath holds unless a clinician advises otherwise.';
+
+const TOOL_CARE = 'If any breathing pattern makes you light-headed, stop and breathe normally. With a heart or lung condition, or during pregnancy, keep breathing gentle and skip breath holds unless a clinician advises otherwise.';
+
 
 // ── Abilities ───────────────────────────────────────────────────────────────
 // What actually changes in someone's life. The person recognizes each one for
-// themselves; none depends on a count of sessions, minutes or techniques, and
-// no stage locks any of them.
+// themselves; none depends on a count of sessions, minutes or techniques.
 
-export const ABILITIES = [
+const ABILITIES = [
   {
     id: 'find_practice', name: 'Find a practice you like', stage: 'discover',
     daily: 'You have a way of practicing you look forward to, or come back to willingly.',
@@ -453,29 +444,12 @@ export const ABILITIES = [
   },
 ];
 
-export const ABILITY_CHECK = {
-  question: 'Has this changed for you?',
-  yes: 'Yes, I can do this now',
-  notYet: 'Not yet',
-  footnote: 'Not yet is a fine answer. Nothing resets.',
-};
-
-// ── Stages ──────────────────────────────────────────────────────────────────
-// Where someone is, read from what they recognize in themselves. Never from
-// time, sessions or minutes, and never a gate.
-
-export const STAGES = [
-  { id: 'discover', name: 'Discover', line: 'Finding a way to practice that you enjoy.' },
-  { id: 'establish', name: 'Establish', line: 'Making it part of ordinary days.' },
-  { id: 'deepen', name: 'Deepen', line: 'Bringing it into the moments that matter.' },
-  { id: 'embrace', name: 'Embrace', line: 'Your own practice, with Forge in the background.' },
-];
 
 // ── Understanding ───────────────────────────────────────────────────────────
 // The text under each title is the in-app copy. `evidence` and `sources` are
-// for review, and the sources are not yet verified (see SOURCES_VERIFIED).
+// for review, and the sources are not yet verified.
 
-export const NOTES = [
+const NOTES = [
   {
     id: 'wander', title: "Your mind will wander, and that's the practice",
     body: "Minds wander constantly. In one large study that checked in with people through their phones, their minds were wandering in nearly half of the moments sampled. Meditation doesn't stop this. It trains the moment you notice and come back. Researchers describe focused practice as a repeating cycle: drifting, noticing, returning, staying. Each return is a repetition of the skill.",
@@ -544,38 +518,10 @@ export const NOTES = [
   },
 ];
 
-// ── Enjoyment and preference ────────────────────────────────────────────────
-// "How was that?" — optional, every few sessions, never twice in a row.
-
-export const FEELINGS = [
-  { id: 'calmer', label: 'Calmer', reply: 'Good to notice. A few slow breaths out can bring you back toward that, wherever you are.', offer: null },
-  { id: 'same', label: 'About the same', reply: 'Common, especially early on. The skill is noticing, not feeling a particular way.', offer: 'another_way' },
-  { id: 'restless', label: 'Restless', reply: "Sitting still isn't for everyone, or for every day.", offer: 'moving' },
-  { id: 'sleepy', label: 'Sleepy', reply: "That happens, especially when you're tired.", offer: 'sleepy' },
-  { id: 'bored', label: 'Bored', reply: 'Boredom is worth noticing too.', offer: 'variation' },
-  { id: 'uncomfortable', label: 'Uncomfortable', reply: 'Thanks for saying so. You can stop any time.', offer: 'gentler', note: 'not_good' },
-];
-
-export const OFFERS = {
-  another_way: 'Keep going, or try another way to practice.',
-  moving: 'Moving Stillness or Walking with Attention might suit you better.',
-  sleepy: 'Eyes open, sitting upright, an earlier time. Or take it as a sign to rest.',
-  variation: 'One variation or refinement of the same practice, or another way to practice.',
-  gentler: 'A shorter session, eyes open, sounds instead of breath, or movement.',
-};
-
-export const LIKED_LABEL = 'I liked this';
-export const KEEP_SIMPLE = {
-  label: 'Keep it simple',
-  hint: 'No suggestions of new techniques. Your practice stays exactly as you set it, and refinements appear only if you ask.',
-};
-
-/** Staying with one practice is success, and Forge says so. */
-export const ownPracticeLine = (practiceName) => `${practiceName} has become your practice.`;
 
 // ── Make it yours ───────────────────────────────────────────────────────────
 
-export const REASONS = [
+const REASONS = [
   { id: 'sleep', label: 'Sleep' },
   { id: 'work', label: 'Work' },
   { id: 'family', label: 'Family' },
@@ -585,97 +531,10 @@ export const REASONS = [
   { id: 'faith', label: 'Faith and prayer', faithOnly: true },
 ];
 
-export const FREQUENCIES = [
-  { id: '2', label: '2' },
-  { id: '3', label: '3' },
-  { id: '4', label: '4' },
-  { id: 'most', label: 'Most days' },
-];
-
-export const MAKE_IT_YOURS = {
-  reasonsQ: 'What would you like more calm for?',
-  frequencyQ: 'How often feels sustainable?',
-  frequencyHint: 'Three a week is plenty to build on.',
-  planQ: 'Your plan',
-  anchors: ['morning coffee', 'lunch', 'getting home', 'brushing my teeth at night'],
-  places: ['the kitchen table', 'my desk', 'the bedroom', 'the park'],
-  minutes: [2, 5, 10, 15, 20],
-  reminder: 'Reminder: Off.',
-  reminderHint: 'Optional. Your plan usually does the reminding.',
-};
-
-/** "After my morning coffee, at the kitchen table, I'll sit for 5 minutes." */
-export function planSentence(plan) {
-  if (!plan) return null;
-  const anchor = String(plan.anchor || '').trim();
-  const place = String(plan.place || '').trim();
-  const verb = plan.verb || 'sit';
-  const mins = Number(plan.minutes) || 5;
-  const parts = [];
-  if (anchor) parts.push(`After my ${anchor}`);
-  if (place) parts.push(`at ${place}`);
-  const lead = parts.length ? `${parts.join(', ')}, I'll` : "I'll";
-  return `${lead} ${verb} for ${mins} minute${mins === 1 ? '' : 's'}.`;
-}
-
-// ── Coming back, and when it isn't working ──────────────────────────────────
-
-export const WELCOME_BACK = {
-  title: 'Welcome back.',
-  body: "Your practice is right where you left it. There's nothing to catch up on.",
-  main: 'Start with two minutes',
-  options: [
-    { id: 'lighter', label: 'Make it lighter for a while' },
-    { id: 'time', label: 'Practice at a different time' },
-    { id: 'another_way', label: 'Try another way to practice' },
-    { id: 'pause', label: 'Pause this Path' },
-  ],
-  onYourOwn: "Been practicing on your own? That's the goal. You can switch to your own practice whenever you like.",
-};
-
-export const STUCK = {
-  question: "What's getting in the way?",
-  answers: [
-    { id: 'bored', label: "I'm bored", reply: 'Want to try a variation, or a different way to practice?' },
-    { id: 'time', label: "I don't have time", reply: 'Two minutes counts. Want a shorter default?' },
-    { id: 'nothing', label: "I'm not feeling anything", reply: "That's common. Your reasons and your moments are here if they help. Or try another way." },
-    { id: 'heavy', label: 'Life is heavy right now', reply: 'Thank you for saying so. Gentle practice or a pause are both fine.', crisis: true },
-    { id: 'else', label: "I'd rather do something else", reply: 'Explore another Path. Calm Mind will be here, exactly as you left it.' },
-  ],
-};
-
-export const OWN_PRACTICE = {
-  body: 'You know how to do this. Calm Mind is part of your life now. Forge will step back, and stay here whenever you want it.',
-};
-
-// ── Safety and honesty ──────────────────────────────────────────────────────
-
-export const CRISIS_LINE = "If you're in crisis or thinking about harming yourself, contact emergency services or a crisis line now. In the US, call or text 988.";
-
-export const SAFETY = {
-  practice: 'Calm Mind is a practice, not treatment.',
-  support: 'Practice alongside professional support if you live with an anxiety disorder, panic attacks, depression, trauma or PTSD, dissociation or psychosis. Start with short sessions, eyes open, and an outward focus such as sounds or walking.',
-  stop: 'Stop if you feel dizzy, panicky, detached or unreal, or if distressing memories come up, or if your mood keeps dropping. Open your eyes, feel your feet, notice the sounds around you, and talk to someone if it stays with you.',
-  breathing: [
-    'Light-headed means back to normal breathing.',
-    'Breath holds are always optional.',
-    'With a heart or lung condition, or during pregnancy, keep breathing gentle and skip the holds unless a clinician advises otherwise.',
-    'Stretching never goes into pain.',
-  ],
-  privacy: "Your moments, notes and answers stay on this phone. Paths never send them anywhere, and they're included in Forge's backups.",
-};
-
-/**
- * The Forge Daily note. Paths never earn or cost XP; Forge Daily is a separate
- * thing that may be running beside a Path, and with XP Penalties on its missed
- * days cost XP. Said once, plainly, before the first session.
- */
-export const forgeDailyDisclosure = (rate) =>
-  `Your Path never earns or costs XP. Forge Daily is separate: it's running, and with XP Penalties on, a missed day there costs ${Number(rate).toLocaleString()} XP.`;
 
 // ── Field practices (data for a later phase) ────────────────────────────────
 
-export const FIELD_PRACTICES = [
+const FIELD_PRACTICES = [
   { id: 'before_reply', name: 'Before you reply', week: 'Use Pause before answering a tense message or comment.', reasons: ['work', 'family', 'hard_conversations'], builds: ['pause'] },
   { id: 'doorway', name: 'Doorway breath', week: 'Take one settling breath before you walk in the door at home or into a meeting.', reasons: ['family', 'work'], builds: ['settle'] },
   { id: 'waiting', name: 'Waiting, phone away', week: 'In queues, at red lights or during loading screens, breathe or look around instead of reaching for the phone.', reasons: ['just_me'], builds: ['come_back'] },
@@ -689,17 +548,105 @@ export const FIELD_PRACTICES = [
   { id: 'savor', name: 'Savor one thing', week: 'The first sips of coffee or the first bites of a meal, with full attention.', reasons: ['just_me'], builds: ['find_practice'] },
 ];
 
-// ── Lookups ─────────────────────────────────────────────────────────────────
 
-export const getWay = (id) => WAYS.find(w => w.id === id) || null;
-export const getPractice = (id) => PRACTICES.find(p => p.id === id) || null;
-export const getFirstSession = (id) => FIRST_SESSIONS.find(s => s.id === id) || null;
-export const getTool = (id) => TOOLS.find(t => t.id === id) || null;
-export const getAbility = (id) => ABILITIES.find(a => a.id === id) || null;
-export const getNote = (id) => NOTES.find(n => n.id === id) || null;
-export const getFeeling = (id) => FEELINGS.find(f => f.id === id) || null;
+// ── After a practice ────────────────────────────────────────────────────────
+// "How was that?" — optional, every few sessions, never twice in a row. An
+// offer is shown only when Forge may suggest something (at most weekly, never
+// with Keep it simple on); `firstActions` apply after a first session.
 
-/** What a person can see, given their faith setting. */
-export function visibleWays(faithOn) { return WAYS.filter(w => !w.faithOnly || faithOn); }
-export function visiblePractices(faithOn) { return PRACTICES.filter(p => !p.faithOnly || faithOn); }
-export function visibleReasons(faithOn) { return REASONS.filter(r => !r.faithOnly || faithOn); }
+const FEELINGS = [
+  { id: 'calmer', label: 'Calmer', reply: 'Good to notice. A few slow breaths out can bring you back toward that, wherever you are.' },
+  {
+    id: 'same', label: 'About the same', reply: 'Common, especially early on. The skill is noticing, not feeling a particular way.',
+    offerText: 'Keep going, or try another way to practice.',
+    actions: [{ label: 'Try another way to practice', to: 'ways' }],
+  },
+  {
+    id: 'restless', label: 'Restless', reply: "Sitting still isn't for everyone, or for every day.",
+    offerText: 'Moving Stillness or Walking with Attention might suit you better.',
+    actions: [
+      { label: 'Try moving · 6 min', to: 'way:moving', unlessWay: 'moving' },
+      { label: 'Walking with Attention', to: 'practice:walking', onlyWay: 'moving' },
+    ],
+  },
+  {
+    id: 'sleepy', label: 'Sleepy', reply: "That happens, especially when you're tired.",
+    offerText: 'Eyes open, sitting upright, an earlier time. Or take it as a sign to rest.',
+  },
+  {
+    id: 'bored', label: 'Bored', reply: 'Boredom is worth noticing too.',
+    offerText: 'One variation or refinement of the same practice, or another way to practice.',
+    actions: [{ label: 'See variations', to: 'variations' }, { label: 'Another way to practice', to: 'ways' }],
+  },
+  {
+    id: 'uncomfortable', label: 'Uncomfortable', reply: 'Thanks for saying so. You can stop any time.',
+    offerText: 'A shorter session, eyes open, sounds instead of breath, or movement.',
+    firstActions: [{ label: 'Try outside · 10 min', to: 'way:outside' }, { label: 'Just the everyday tools', to: 'tools' }],
+    actions: [{ label: 'Listening', to: 'practice:listening' }, { label: 'Another way to practice', to: 'ways' }],
+    note: 'not_good',
+  },
+];
+
+/** The reasons Forge may ask about an ability: what was just done, mapped to the ability it builds. */
+const TRIGGERS = {
+  'tool:pause': 'pause',
+  'tool:name_it': 'name_feeling',
+  'tool:check_in': 'notice_early',
+  'tool:settling_breath': 'settle',
+  'tool:slow_breathing': 'settle',
+  'tool:one_thing': 'stay_with',
+  'feeling:calmer': 'settle',
+  'session:liked': 'find_practice',
+  'session:offApp': 'on_your_own',
+  moment: 'notice_early',
+};
+
+// ── Safety and honesty ──────────────────────────────────────────────────────
+
+const SAFETY = {
+  practice: 'Calm Mind is a practice, not treatment.',
+  support: 'Practice alongside professional support if you live with an anxiety disorder, panic attacks, depression, trauma or PTSD, dissociation or psychosis. Start with short sessions, eyes open, and an outward focus such as sounds or walking.',
+  stop: 'Stop if you feel dizzy, panicky, detached or unreal, or if distressing memories come up, or if your mood keeps dropping. Open your eyes, feel your feet, notice the sounds around you, and talk to someone if it stays with you.',
+  specificTitle: 'Breathing and movement',
+  specific: [
+    'Light-headed means back to normal breathing.',
+    'Breath holds are always optional.',
+    'With a heart or lung condition, or during pregnancy, keep breathing gentle and skip the holds unless a clinician advises otherwise.',
+    'Stretching never goes into pain.',
+  ],
+};
+
+export default {
+  ...CALM_MIND,
+  area: 'mind',
+  accent: '#6FD3BE',
+  accentStrong: '#3FB79F',
+  scene: 'lake',
+  time: 'A few short sessions a week',
+  contentStatus: 'approved',
+  sourcesVerified: false,
+  available: true,
+  reasonsWord: 'calm',
+  ways: WAYS,
+  practices: PRACTICES,
+  firstSessions: FIRST_SESSIONS,
+  tools: TOOLS,
+  toolCare: TOOL_CARE,
+  abilities: ABILITIES,
+  triggers: TRIGGERS,
+  notes: NOTES,
+  feelings: FEELINGS,
+  reasons: REASONS,
+  rhythm: {
+    question: 'How often feels sustainable?',
+    hint: 'Three a week is plenty to build on.',
+    options: [{ id: '2', label: '2' }, { id: '3', label: '3' }, { id: '4', label: '4' }, { id: 'most', label: 'Most days' }],
+  },
+  plan: {
+    anchors: ['morning coffee', 'lunch', 'getting home', 'brushing my teeth at night'],
+    places: ['at the kitchen table', 'at my desk', 'in the bedroom', 'in the park'],
+    minutes: [2, 5, 10, 15, 20],
+  },
+  safety: SAFETY,
+  fieldPractices: FIELD_PRACTICES,
+};

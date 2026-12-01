@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { BreathOrb } from './PathSession';
 import { breathPhase } from '../../utils/pathSession';
-import { TOOL_CARE } from '../../data/paths/calmMind';
 
 /**
- * One everyday tool, done in the moment.
+ * One everyday tool, done in the moment, from any Path.
  *
  * Tools take between ten seconds and a few minutes, and they are used in real
- * moments rather than sessions. Using one records only that it was used (the
- * parent does that on Done). Nothing tapped or chosen inside a tool is kept:
- * the feeling named, the tension noticed, the routine picked all stay here.
+ * moments rather than sessions. Each kind has one simple form; the words come
+ * from the tool itself. Using one records only that it was used (the parent
+ * does that on Done). Nothing tapped or chosen inside a tool is kept.
  */
 
 const BREATHING = new Set(['sigh', 'pace']);
+const fill = (template, word) => String(template || '').replace('{word}', word);
 
 function useClock(running) {
   const [now, setNow] = useState(() => Date.now());
@@ -24,22 +24,18 @@ function useClock(running) {
   return now;
 }
 
-/** Settling Breath: a double breath in, then one long breath out. */
+/** A double breath in, then one long breath out. */
 function SettlingBreath() {
   const [start, setStart] = useState(null);
   const now = useClock(start != null);
-  const cycle = 2 + 1 + 6;        // in, top-up, long out
+  const cycle = 2 + 1 + 6;
   const t = start == null ? 0 : (now - start) / 1000;
   const n = Math.floor(t / cycle);
   const x = t % cycle;
   const step = x < 2 ? 'Breathe in through your nose' : x < 3 ? 'A short top-up' : 'One long, slow breath out';
   const scale = x < 2 ? 0.62 + 0.3 * (x / 2) : x < 3 ? 0.92 + 0.08 * (x - 2) : 1 - 0.38 * ((x - 3) / 6);
   if (start == null) {
-    return (
-      <button type="button" className="pth-btn primary wide" onClick={() => setStart(Date.now())} data-testid="tool-start">
-        Breathe with me
-      </button>
-    );
+    return <button type="button" className="pth-btn primary wide" onClick={() => setStart(Date.now())} data-testid="tool-start">Breathe with me</button>;
   }
   return (
     <div className="pth-tool-live">
@@ -50,7 +46,7 @@ function SettlingBreath() {
   );
 }
 
-/** Slow Breathing: in for about four, out for about six, or the optional box. */
+/** Slow breathing: in for about four, out for about six, or the optional box. */
 function SlowBreathing() {
   const [start, setStart] = useState(null);
   const [box, setBox] = useState(false);
@@ -65,9 +61,7 @@ function SlowBreathing() {
         <span>Box pattern before pressure: in 4, hold 4, out 4, hold 4. The holds are optional.</span>
       </label>
       {start == null ? (
-        <button type="button" className="pth-btn primary wide" onClick={() => setStart(Date.now())} data-testid="tool-start">
-          Start pacing
-        </button>
+        <button type="button" className="pth-btn primary wide" onClick={() => setStart(Date.now())} data-testid="tool-start">Start pacing</button>
       ) : (
         <div className="pth-tool-live">
           <BreathOrb pace={pace} elapsedSec={t} />
@@ -81,8 +75,8 @@ function SlowBreathing() {
   );
 }
 
-/** Pause: notice, one slow breath, then choose. Ten seconds. */
-function PauseTool({ steps }) {
+/** Steps, one at a time. */
+function Steps({ steps, lastStep }) {
   const [i, setI] = useState(0);
   return (
     <div className="pth-tool-steps">
@@ -91,41 +85,39 @@ function PauseTool({ steps }) {
       ))}
       {i < steps.length && (
         <button type="button" className="pth-btn ghost wide" onClick={() => setI(v => v + 1)} data-testid="tool-next">
-          {i < steps.length - 1 ? 'Next' : 'Chosen'}
+          {i < steps.length - 1 ? 'Next' : (lastStep || 'Got it')}
         </button>
       )}
     </div>
   );
 }
 
-/** Name It: a word for what's rising. Tapping a word is for you; nothing is saved. */
-function NameIt({ words }) {
+/** Pick a word (a feeling, a value, a routine, a question). Tapping is for you; nothing is saved. */
+function Pick({ items, label, picked: template, hint }) {
   const [picked, setPicked] = useState(null);
   return (
     <>
-      <div className="pth-chips wrap" role="group" aria-label="Name what you feel">
-        {words.map(w => (
-          <button key={w} type="button" className={`pth-chip${picked === w ? ' on' : ''}`} onClick={() => setPicked(w)}>
+      <div className="pth-chips wrap" role="radiogroup" aria-label={label || 'Choose one'}>
+        {items.map(w => (
+          <button key={w} type="button" role="radio" aria-checked={picked === w} className={`pth-chip${picked === w ? ' on' : ''}`} onClick={() => setPicked(w)}>
             {w}
           </button>
         ))}
       </div>
-      <p className="pth-small">
-        {picked ? `"This is ${picked}." If you like, notice where you feel it in your body.` : 'Or name it in your own words, quietly.'}
-      </p>
+      {picked && template ? <p className="pth-small" data-testid="tool-picked">{fill(template, picked)}</p> : hint ? <p className="pth-small">{hint}</p> : null}
       <p className="pth-small dim">Nothing you tap here is saved.</p>
     </>
   );
 }
 
-/** Check-in: three questions, then one adjustment. */
-function CheckIn({ questions, adjustments }) {
+/** A few questions, then one adjustment. */
+function CheckIn({ questions, adjustments, label }) {
   const [adj, setAdj] = useState(null);
   return (
     <>
       <ol className="mtx-steps">{questions.map((q, i) => <li key={i}>{q}</li>)}</ol>
-      <div className="pth-field-label">Make one adjustment</div>
-      <div className="pth-chips" role="radiogroup" aria-label="One adjustment">
+      <div className="pth-field-label">{label || 'Make one adjustment'}</div>
+      <div className="pth-chips wrap" role="radiogroup" aria-label={label || 'One adjustment'}>
         {adjustments.map(a => (
           <button key={a} type="button" role="radio" aria-checked={adj === a} className={`pth-chip${adj === a ? ' on' : ''}`} onClick={() => setAdj(a)}>
             {a}
@@ -136,34 +128,18 @@ function CheckIn({ questions, adjustments }) {
   );
 }
 
-/** One Thing, Fully: pick a routine and do it with your attention on your senses. */
-function OneThing({ routines }) {
-  const [r, setR] = useState(null);
-  return (
-    <>
-      <div className="pth-chips wrap" role="radiogroup" aria-label="A routine">
-        {routines.map(x => (
-          <button key={x} type="button" role="radio" aria-checked={r === x} className={`pth-chip${r === x ? ' on' : ''}`} onClick={() => setR(x)}>
-            {x}
-          </button>
-        ))}
-      </div>
-      {r && <p className="pth-small">Next time: {r}, with your attention on your senses. When you drift, return.</p>}
-    </>
-  );
-}
-
-export default function PathTool({ tool, onDone, onClose }) {
+export default function PathTool({ tool, care = null, onDone, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
   const body = (() => {
     switch (tool.kind) {
       case 'sigh': return <SettlingBreath />;
       case 'pace': return <SlowBreathing />;
-      case 'steps': return <PauseTool steps={tool.steps} />;
-      case 'name': return <NameIt words={tool.words} />;
-      case 'checkin': return <CheckIn questions={tool.questions} adjustments={tool.adjustments} />;
-      case 'routine': return <OneThing routines={tool.routines} />;
+      case 'steps': return <Steps steps={tool.steps} lastStep={tool.lastStep} />;
+      case 'name': return <Pick items={tool.words} label={tool.pickLabel} picked={tool.picked} hint={tool.pickHint} />;
+      case 'routine': return <Pick items={tool.routines} label={tool.pickLabel} picked={tool.picked} hint={tool.pickHint} />;
+      case 'prompt': return <Pick items={tool.prompts} label={tool.pickLabel} picked={tool.picked} hint={tool.pickHint} />;
+      case 'checkin': return <CheckIn questions={tool.questions} adjustments={tool.adjustments} label={tool.adjustLabel} />;
       default: return null;
     }
   })();
@@ -174,7 +150,7 @@ export default function PathTool({ tool, onDone, onClose }) {
       <p className="pth-when"><span className="mtx-label">When</span>{tool.when}</p>
       <p className="mtx-lead">{tool.how}</p>
       <div className="pth-tool-body">{body}</div>
-      {BREATHING.has(tool.kind) && <p className="pth-care">{TOOL_CARE}</p>}
+      {BREATHING.has(tool.kind) && care && <p className="pth-care">{care}</p>}
       <div className="pth-run-actions">
         <button type="button" className="pth-btn ghost" onClick={onClose}>Back</button>
         <button type="button" className="pth-btn primary" onClick={onDone} data-testid="tool-done">Done</button>

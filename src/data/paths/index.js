@@ -1,16 +1,29 @@
 /**
- * The Path library.
+ * The Paths of Growth library: every Path, in one list.
  *
- * Calm Mind is the one Path built so far. The other two launch Paths are
- * listed so the library reads as what it will be, and are not yet startable.
+ * Each Path is a content module in the shared format (utils/pathSpec.js), and
+ * the screens read them all the same way. The library is ordered by area of
+ * life (framework AREAS), never by preference: no Path is the default, none is
+ * featured, and none is preselected. Adding a Path is adding its module here.
  */
-import { CALM_MIND } from './calmMind.js';
+import { AREAS } from './framework.js';
+import calmMind from './calmMind.js';
+import recovery from './recovery.js';
+import wisdom from './wisdom.js';
 
-export const PATH_LIBRARY = [
-  { ...CALM_MIND, available: true },
-  { id: 'recovery', name: 'The Art of Recovery', emoji: '🔋', available: false },
-  { id: 'wisdom', name: 'The Pursuit of Wisdom', emoji: '📜', available: false },
-];
+const ALL = [calmMind, recovery, wisdom];
+const areaIndex = (p) => {
+  const i = AREAS.findIndex(a => a.id === p.area);
+  return i < 0 ? AREAS.length : i;
+};
 
-/** How Paths differ from Challenges, in one line. */
-export const PATHS_LINE = 'Challenges test. Paths cultivate.';
+/** Every Path in the library, by area, then by name. */
+export const PATHS = [...ALL].sort((a, b) => (areaIndex(a) - areaIndex(b)) || a.name.localeCompare(b.name));
+
+/** The Paths someone can start in this build. */
+export const AVAILABLE_PATHS = PATHS.filter(p => p.available !== false);
+
+export const getPathSpec = (id) => PATHS.find(p => p.id === id) || null;
+
+/** The library's areas that have at least one Path to start. */
+export const LIBRARY_AREAS = AREAS.filter(a => AVAILABLE_PATHS.some(p => p.area === a.id));
