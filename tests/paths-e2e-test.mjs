@@ -1,27 +1,28 @@
 /**
- * Paths, Phase 1 — Cultivate a Calm Mind, in a browser, on a fake clock.
+ * Paths of Growth in a browser, on a fake clock: one framework, three Paths.
  *
  * Run against a production build:  npx vite preview --port 4173
  * then:                            node tests/paths-e2e-test.mjs
  *
- * The headline assertion is the one the Path design promises: every Path
- * action leaves XP, rank, habits, day records and archives exactly as they
- * were. Around it, the whole first journey and what comes after:
+ * The headline assertions are the ones the design promises: there is no
+ * default Path, every Path runs on the same screens, and every Path action
+ * leaves XP, rank, habits, day records and archives exactly as they were.
  *
- *   A. Home invites; the Path page says what it is, honestly.
- *   B. The Forge Daily note, then a first session that follows its script,
- *      "How was that?", and Make it yours.
+ *   A. Home invites into a library of three, with nothing chosen.
+ *   B. Wisdom first: the Forge Daily note, a reading with a passage, a note,
+ *      "How was that?", Make it yours with a rhythm and a plan.
  *   C. XP, rank, habits, day records and archives are byte-for-byte unchanged.
- *   D. Home and Today: the way back in, with no checkbox anywhere.
- *   E. A second session: no question twice in a row; "I liked this".
- *   F. A tool, an ability check, a moment saved on the phone and deleted.
- *   G. Abilities move the stage; nothing else does.
- *   H. Understanding; "This isn't working" with the crisis line; pause and resume.
- *   I. Welcome back after a gap: two minutes, and shown once.
- *   J. Keep it simple; faith on; the other profile untouched.
- *   K. Backups carry Paths; an old backup restores; offline works.
- *   L. Delete All Data removes Paths, as it says.
- *   M. 320, 390 and 430px.
+ *   D. Home and Today follow the Path in focus, with no checkbox; a rhythm day.
+ *   E. Recovery while Wisdom is the focus: asked, kept, a guided first session.
+ *   F. Recovery's activities: a timed walk, and one done on your own.
+ *   G. Calm Mind, made the focus: its first session follows its script.
+ *   H. Focus, pause and stepping away lose nothing.
+ *   I. Tools: an ability check, a moment, nothing tapped kept.
+ *   J. Abilities move the stage; the journey keeps milestones and reflections.
+ *   K. Understanding; "This isn't working"; welcome back after a gap.
+ *   L. Faith; Keep it simple; the other profile untouched.
+ *   M. Backups carry every Path; an old backup restores; offline works.
+ *   N. Delete All Data names Paths.  O. 320, 390 and 430px.
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { readFile } from 'node:fs/promises';
@@ -36,7 +37,8 @@ function check(name, cond, extra = '') {
 // A fixed 10:00 start, so fast-forwarding through sessions never crosses midnight.
 const START = new Date(); START.setHours(10, 0, 0, 0);
 const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-const d = (o) => { const x = new Date(START); x.setDate(x.getDate() + o); return iso(x); };
+const at = (o) => { const x = new Date(START); x.setDate(x.getDate() + o); return x; };
+const d = (o) => iso(at(o));
 const TODAY = d(0);
 
 const FD_TASKS = [
@@ -61,10 +63,12 @@ page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
 const store = (k) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), k);
 const paths = async (id = 'me') => (await store('profiles'))[id]?.paths;
-const cm = async (id = 'me') => (await paths(id))?.calm_mind;
+const ps = async (pathId, id = 'me') => (await paths(id))?.[pathId];
 const count = (sel) => page.locator(sel).count();
 const text = async (sel) => ((await page.locator(sel).count()) ? ((await page.locator(sel).first().textContent()) || '') : '');
 const tick = (ms) => page.clock.runFor(ms);
+const screenName = () => page.locator('[data-testid="paths-space"]').getAttribute('data-screen');
+const tap = async (sel) => { await page.locator(sel).first().click(); await page.waitForTimeout(180); };
 
 async function gotoTab(name) {
   await page.evaluate((n) => {
@@ -76,6 +80,13 @@ async function gotoTab(name) {
 async function closeSpace() {
   if (await count('[data-testid="paths-space"]')) await page.locator('[aria-label="Close Paths"]').click();
   await page.waitForTimeout(250);
+}
+/** Open the library from Home, whatever is in focus. */
+async function library() {
+  await closeSpace();
+  await gotoTab('Home');
+  await tap('[data-testid="home-path-open"]');
+  while ((await screenName()) !== 'library') await tap('.mtx-back');
 }
 async function lifetime() {
   await gotoTab('Home');
@@ -121,84 +132,88 @@ await seed();
 const before = await snapshot();
 check('setup: Forge Daily is running with real XP', before.lifetime > 0 && /Challenge:/.test(before.challenge), `${before.lifetime}`);
 
-// ══ A. The invitation and the Path page ══════════════════════════════════════
-console.log('\n── A. Invitation');
+// ══ A. The invitation and the library ════════════════════════════════════════
+console.log('\n── A. The invitation and the library');
 await gotoTab('Home');
-check('A: Home invites to Paths', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1);
-check('A: …saying there is no XP and nothing to lose', /No XP · nothing to lose/.test(await text('[data-testid="home-path-card"]')));
+const invite = await text('[data-testid="home-path-card"]');
+check('A: Home invites to Paths of Growth', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && /Paths of Growth/.test(invite) && /What would you like to grow\?/.test(invite));
+check('A: …naming all three Paths equally, with no XP and nothing to lose', /The Art of Recovery/.test(invite) && /Cultivate a Calm Mind/.test(invite) && /The Pursuit of Wisdom/.test(invite) && /No XP · nothing to lose/.test(invite));
 await gotoTab('Today');
 check('A: Today has no Path row before a Path is chosen', (await count('[data-testid="today-path-row"]')) === 0);
 await gotoTab('Home');
-await page.locator('[data-testid="home-path-open"]').click();
-await page.waitForSelector('[data-testid="path-page"]', { timeout: 5000 });
-const pageTxt = await text('[data-testid="path-page"]');
-check('A: the Path page makes its promise', /Practices for settling your body and mind/.test(pageTxt));
-check('A: …says how it works, with no streaks and no XP', /No streaks, no XP, nothing to lose\./.test(pageTxt));
-check('A: …and the honest line', /Some don't, at first or at all, and that's useful to learn too\./.test(pageTxt));
-check('A: it offers sitting, moving and outside, and the everyday tools',
-  (await count('[data-testid="try-sitting"]')) === 1 && (await count('[data-testid="try-moving"]')) === 1
-    && (await count('[data-testid="try-outside"]')) === 1 && (await count('[data-testid="try-everyday"]')) === 1);
-check('A: with faith off, no prayerful stillness', (await count('[data-testid="try-prayer"]')) === 0);
-await page.locator('.pth-disclose').click();
-check('A: "Is this for you?" names professional support and 988', /professional support/.test(await text('[data-testid="for-you"]')) && /988/.test(await text('[data-testid="for-you"]')));
-await page.locator('.mtx-back').click();
-check('A: Back shows the library of three, one available', (await count('[data-testid="paths-library"]')) === 1
-  && (await page.locator('.pth-row.muted').count()) === 2);
-await page.locator('[data-testid="library-calm_mind"]').click();
+await tap('[data-testid="home-path-open"]');
+check('A: the library opens, with nothing chosen', (await screenName()) === 'library' && (await count('.pth-lib-card[data-status="new"]')) === 3);
+check('A: Paths are listed by area of life: Rest, Calm, Wisdom', (await page.locator('.pth-lib-card').evaluateAll(els => els.map(e => e.dataset.testid).join())) === 'library-recovery,library-calm_mind,library-wisdom');
+await tap('[data-area="wisdom"]');
+check('A: an area shows only its Paths', (await count('.pth-lib-card')) === 1 && (await count('[data-testid="library-wisdom"]')) === 1);
+await tap('[data-area="all"]');
+for (const [id, promise] of [['recovery', /Practices for resting well/], ['calm_mind', /Practices for settling your body and mind/], ['wisdom', /Practices for thinking clearly/]]) {
+  await tap(`[data-testid="library-${id}"]`);
+  const pg = await text('[data-testid="path-page"]');
+  check(`A: ${id} page: its promise, no streaks, no XP, nothing to lose`, promise.test(pg) && /No streaks, no XP, nothing to lose\./.test(pg));
+  await tap('[data-testid="for-you-toggle"]');
+  check(`A: ${id} page: "Is this for you?" names 988`, /988/.test(await text('[data-testid="for-you"]')));
+  await tap('.mtx-back');
+}
 
-// ══ B. First session ═════════════════════════════════════════════════════════
-console.log('\n── B. First session');
-await page.locator('[data-testid="try-sitting"]').click();
+// ══ B. Wisdom first ═════════════════════════════════════════════════════════
+console.log('\n── B. Wisdom first');
+await tap('[data-testid="library-wisdom"]');
+check('B: Wisdom offers reading, writing, conversation and quiet, and the everyday tools',
+  (await count('[data-testid="try-reading"]')) === 1 && (await count('[data-testid="try-writing"]')) === 1
+  && (await count('[data-testid="try-conversation"]')) === 1 && (await count('[data-testid="try-quiet"]')) === 1 && (await count('[data-testid="try-everyday"]')) === 1);
+check('B: with faith off, no reading with faith', (await count('[data-testid="try-faith"]')) === 0);
+await tap('[data-testid="try-reading"]');
 await page.waitForSelector('[data-testid="fd-disclosure"]', { timeout: 5000 });
 const disc = await text('[data-testid="fd-disclosure"]');
 check('B: the Forge Daily note comes first, with the real rate', /Your Path never earns or costs XP/.test(disc) && /missed day there costs 60 XP/.test(disc), disc.replace(/\s+/g, ' ').slice(0, 160));
-await page.locator('[data-testid="fd-keep"]').click();
-await page.waitForSelector('[data-testid="path-session"][data-stage="ready"]', { timeout: 5000 });
-check('B: First Breath opens with its own words', /There's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
-await page.locator('[data-testid="session-begin"]').click();
-await page.waitForTimeout(200);
-check('B: it starts with the settling breath', /long, slow breath out/.test(await text('[data-testid="session-cue"]')) && /Settle/i.test(await text('.pth-cue-label')));
-await tick(61_000);
+await tap('[data-testid="fd-keep"]');
+check('B: First Reading opens with its own words', /Read slowly; there's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
+check('B: …and names today\'s passage', /What is up to you/.test(await text('[data-testid="passage-preview"]')));
+await tap('[data-testid="session-begin"]');
+const passage = await text('[data-testid="passage"]');
+check('B: the passage is shown with its source', /Some things are in our control and others not\./.test(passage) && /Epictetus, Enchiridion, 1, tr\. Elizabeth Carter \(1758\)/.test(passage));
+check('B: the questions come one at a time', /Question 1 of 3/.test(await text('[data-testid="reflect-question"]')));
+await tap('[data-testid="question-next"]');
+await tap('[data-testid="question-next"]');
+check('B: …to the last', /Question 3 of 3/.test(await text('[data-testid="reflect-question"]')) && (await count('[data-testid="question-next"]')) === 0);
+await tick(10 * 60_000 + 5_000);
 await page.waitForTimeout(250);
-check('B: at one minute, slow down, with the pacing orb', /In for four\. Out for six\./.test(await text('[data-testid="session-cue"]')) && (await count('.pth-orb')) === 1);
-await tick(120_000);
-await page.waitForTimeout(250);
-check('B: at three minutes, rest', /Your mind will wander\. When you notice, come back\./.test(await text('[data-testid="session-cue"]')) && (await count('.pth-orb')) === 0);
-await tick(180_000);
-await page.waitForTimeout(250);
-check('B: at six minutes it ends with the closing line, and does not close itself',
-  (await count('[data-testid="path-session"][data-stage="finished"]')) === 1 && /Whatever it is, that's fine\./.test(await text('[data-testid="session-cue"]')));
-await tick(40_000);
-await page.waitForTimeout(250);
-check('B: staying past the timer is allowed', /\+0:4/.test(await text('[data-testid="session-clock"]')), await text('[data-testid="session-clock"]'));
-await page.locator('[data-testid="session-finish"]').click();
+check('B: at ten minutes it says so, and does not close itself', (await count('[data-testid="path-session"][data-stage="finished"]')) === 1 && /^\+0:0/.test(await text('[data-testid="session-clock"]')));
+await tap('[data-testid="session-finish"]');
 await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
-check('B: after the first session, "How was that?"', (await count('[data-testid="feeling-question"]')) === 1);
-await page.locator('[data-testid="feeling-question"] [data-feeling="restless"]').click();
-await page.waitForTimeout(200);
+check('B: after the reading, an optional note with the practice\'s own question', /What line stayed with you, and why\?/.test(await text('[data-testid="after-note"]')));
+await page.locator('[data-testid="after-note-text"]').fill('What is up to me, and what is not.');
+await tap('[data-testid="after-note-save"]');
+check('B: …saved on this phone, in the journey', /Saved, on this phone only/.test(await text('[data-testid="after-note-saved"]')));
+check('B: "How was that?" after the first practice', (await count('[data-testid="feeling-question"]')) === 1);
+await tap('[data-testid="feeling-question"] [data-feeling="restless"]');
 const reply = await text('[data-testid="feeling-reply"]');
-check('B: "Restless" is answered kindly and offers moving', /Sitting still isn't for everyone, or for every day\./.test(reply) && /Try moving · 6 min/.test(reply));
-check('B: a two-minute read about wandering is offered', /Your mind will wander, and that's the practice/.test(await text('[data-testid="first-note"]')));
-await page.locator('[data-testid="after-setup"]').click();
-await page.waitForSelector('[data-testid="make-it-yours"]', { timeout: 5000 });
+check('B: "Restless" is answered kindly and offers a Question Walk', /Sitting with words isn't for every day\./.test(reply) && /Question Walk/.test(reply));
+check('B: a two-minute read is offered', /Why read slowly/.test(await text('[data-testid="first-note"]')));
+await tap('[data-testid="after-setup"]');
 const setupTxt = await text('[data-testid="make-it-yours"]');
-check('B: Make it yours asks why, how often, and a plan', /What would you like more calm for\?/.test(setupTxt) && /How often feels sustainable\?/.test(setupTxt) && /Three a week is plenty to build on\./.test(setupTxt));
-check('B: …the reminder is off', /Reminder: Off\./.test(setupTxt));
-check('B: …and faith is not offered as a reason with faith off', (await count('[data-reason="faith"]')) === 0);
-await page.locator('[data-reason="work"]').click();
-await page.locator('[data-reason="sleep"]').click();
-await page.locator('[data-frequency="3"]').click();
-check('B: the plan reads as a sentence', (await text('[data-testid="plan-sentence"]')) === "After my morning coffee, at the kitchen table, I'll sit for 5 minutes.");
-await page.locator('[data-testid="setup-save"]').click();
+check('B: Make it yours asks why, how often, and a plan', /What would you like more wisdom for\?/.test(setupTxt) && /How often feels sustainable\?/.test(setupTxt) && /A few unhurried minutes is plenty\./.test(setupTxt));
+check('B: …the reminder is off, and faith is not a reason with faith off', /Reminder: Off\./.test(setupTxt) && (await count('[data-reason="faith"]')) === 0);
+await tap('[data-reason="decisions"]');
+await tap('[data-rhythm="few"]');
+const TOMORROW_WD = at(1).getDay();
+await tap(`[data-day="${TOMORROW_WD}"]`);
+await tap('[data-time="morning"]');
+check('B: the plan reads as a sentence', (await text('[data-testid="plan-sentence"]')) === "After morning coffee, at the kitchen table, I'll read for 10 minutes.", await text('[data-testid="plan-sentence"]'));
+await tap('[data-testid="setup-save"]');
 await page.waitForSelector('[data-testid="path-home"]', { timeout: 5000 });
-const s1 = await cm();
-const first = s1.sessions[0];
-check('B: the session is recorded by date, as it happened',
-  s1.sessions.length === 1 && first.date === TODAY && first.practiceId === 'breath_focus' && first.first && first.completed && first.stayedPast
-    && first.feeling === 'restless' && first.asked && first.seconds >= 400);
-check('B: the plan, reasons and frequency are saved', s1.plan?.minutes === 5 && s1.reasons.join() === 'work,sleep' && s1.frequency === '3' && s1.setupDone && s1.disclosureSeen);
+const w1 = await ps('wisdom');
+const firstRead = w1.sessions[0];
+check('B: the reading is recorded by date, as it happened',
+  w1.sessions.length === 1 && firstRead.date === TODAY && firstRead.practiceId === 'slow_reading' && firstRead.kind === 'reflection'
+  && firstRead.first && firstRead.completed && firstRead.passageId === 'epictetus_control' && firstRead.feeling === 'restless' && firstRead.seconds >= 600);
+check('B: the passage is remembered as read, so the next one is new', w1.passagesRead.epictetus_control === TODAY);
+check('B: the note is kept in the person\'s words', w1.reflections.length === 1 && w1.reflections[0].text === 'What is up to me, and what is not.' && w1.reflections[0].key === `session:${firstRead.id}`);
+check('B: reasons, rhythm and plan are saved', w1.reasons.join() === 'decisions' && w1.rhythm.freq === 'few' && w1.rhythm.days.join() === String(TOMORROW_WD) && w1.rhythm.time === 'morning' && w1.plan.minutes === 10 && w1.setupDone);
+check('B: the Forge Daily note is remembered for the profile, not the Path', (await paths()).disclosureSeen === true && (await paths()).focus === 'wisdom');
 check('B: the stage is Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
-check('B: Home leads with the practice and the plan', /Breath Focus/.test(await text('[data-testid="your-practice"]')) && /I'll sit for 5 minutes\./.test(await text('[data-testid="your-practice"]')));
+check('B: the Path home leads with the practice and the plan', /Slow Reading/.test(await text('[data-testid="your-practice"]')) && /I'll read for 10 minutes\./.test(await text('[data-testid="home-plan"]')));
 
 // ══ C. Nothing else moved ════════════════════════════════════════════════════
 console.log('\n── C. XP and records');
@@ -214,228 +229,330 @@ check('C: every profile field but paths is untouched', after.profiles === before
 console.log('\n── D. Home and Today');
 await gotoTab('Home');
 const card = await text('[data-testid="home-path-card"]');
-check('D: Home shows your Path and its stage', (await count('[data-testid="home-path-card"][data-state="active"]')) === 1 && /Discover/.test(card));
-check('D: …your practice and length, practiced today', /Breath Focus · 5 min/.test(card) && /practiced today/.test(card), card.replace(/\s+/g, ' '));
+check('D: Home shows the Path in focus, whichever it is', (await count('[data-testid="home-path-card"][data-path="wisdom"][data-state="active"]')) === 1 && /The Pursuit of Wisdom/.test(card) && /Discover/.test(card));
+check('D: …its practice and length, practiced today', /Slow Reading · 10 min/.test(card) && /practiced today/.test(card), card.replace(/\s+/g, ' '));
 await gotoTab('Today');
 const row = page.locator('[data-testid="today-path-row"]');
-check('D: Today has one quiet Path row', (await row.count()) === 1 && /Practiced today\. Again whenever you like\./.test(await row.textContent()));
-check('D: …with no checkbox', (await row.locator('[role="checkbox"], input[type="checkbox"]').count()) === 0);
-const todayTasksBefore = JSON.stringify((await store('allDays')).me);
+check('D: Today has one quiet Path row, with no checkbox', (await row.count()) === 1 && /Practiced today\. Again whenever you like\./.test(await row.textContent())
+  && (await row.locator('[role="checkbox"], input[type="checkbox"]').count()) === 0);
+// A day without practice, on a day they chose, then on one they didn't. (The
+// dates are set in storage rather than by moving the clock, so Forge Daily
+// never sees a missed day.)
+const setRhythm = (days, sessionDate) => page.evaluate(({ days, sessionDate }) => {
+  const p = JSON.parse(localStorage.getItem('profiles'));
+  const s = p.me.paths.wisdom;
+  s.sessions = s.sessions.map(x => ({ ...x, date: sessionDate }));
+  s.rhythm = { ...s.rhythm, days };
+  localStorage.setItem('profiles', JSON.stringify(p));
+}, { days, sessionDate });
+await setRhythm([START.getDay()], d(-1));
+await page.reload();
+await page.waitForSelector('.dashboard', { timeout: 10000 });
+await gotoTab('Today');
+check('D: on a day they chose: "Part of your rhythm today"', /Part of your rhythm today\./.test(await text('[data-testid="today-path-line"]')), await text('[data-testid="today-path-line"]'));
+await setRhythm([(START.getDay() + 1) % 7], d(-1));
+await page.reload();
+await page.waitForSelector('.dashboard', { timeout: 10000 });
+await gotoTab('Today');
+check('D: on any other day: "Whenever suits you today", nothing missed', /Whenever suits you today\./.test(await text('[data-testid="today-path-line"]')));
+await setRhythm([TOMORROW_WD], TODAY);
+await page.reload();
+await page.waitForSelector('.dashboard', { timeout: 10000 });
 
-// ══ E. A second session ══════════════════════════════════════════════════════
-console.log('\n── E. Second session');
-await row.locator('button').click();
-await page.waitForSelector('[data-testid="path-session"][data-stage="ready"]', { timeout: 5000 });
-check('E: the Today row opens your practice at your length', (await page.locator('.pth-chip[aria-checked="true"]', { hasText: '5 min' }).count()) === 1);
-await page.locator('.pth-chip', { hasText: 'Light' }).click();
-await page.locator('[data-testid="session-begin"]').click();
-await tick(301_000);
+// ══ E. Recovery while Wisdom is the focus ═══════════════════════════════════
+console.log('\n── E. Recovery, while Wisdom is the focus');
+await library();
+check('E: the library marks Wisdom as the focus', (await page.locator('[data-testid="library-wisdom"]').getAttribute('data-status')) === 'focus' && /Your focus/.test(await text('[data-testid="library-wisdom"]')));
+await tap('[data-testid="library-recovery"]');
+await tap('[data-testid="try-after_effort"]');
+const sw = await text('[data-testid="focus-switch"]');
+check('E: starting a second Path asks about the focus, and keeps the first', /Make Recovery your focus\?/.test(sw) && /Wisdom keeps everything, exactly as it is/.test(sw));
+await tap('[data-testid="switch-keep"]');
+check('E: no second Forge Daily note', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-session"][data-stage="ready"]')) === 1);
+await tap('[data-testid="session-begin"]');
+check('E: a guided first session runs in Recovery\'s own words', (await text('[data-testid="session-cue"]')).length > 10);
+await tick(8 * 60_000 + 2_000);
 await page.waitForTimeout(250);
-await page.locator('[data-testid="session-finish"]').click();
+await tap('[data-testid="session-finish"]');
 await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
-check('E: "How was that?" is never asked twice in a row', (await count('[data-testid="feeling-question"]')) === 0);
-await page.locator('[data-testid="session-liked"]').click();
-await page.waitForTimeout(200);
-const s2 = await cm();
-check('E: "I liked this" is saved on that session', s2.sessions.length === 2 && s2.sessions[1].liked === true && s2.sessions[1].minutes === 5);
-check('E: Light guidance becomes the default', s2.guidance === 'light');
-check('E: still no habit ticked', JSON.stringify((await store('allDays')).me) === todayTasksBefore);
-await page.locator('[data-testid="after-done"]').click();
-await page.waitForSelector('[data-testid="path-home"]', { timeout: 5000 });
+await tap('[data-testid="feeling-question"] [data-feeling="wired"]');
+check('E: "Couldn\'t switch off" offers the Tomorrow List or slow breathing in bed', /Tomorrow List/.test(await text('[data-testid="feeling-reply"]')) && /Slow Breathing in Bed/.test(await text('[data-testid="feeling-reply"]')));
+await tap('[data-testid="after-done"]');
+check('E: keeping the focus kept it', (await paths()).focus === 'wisdom' && (await ps('recovery')).sessions.length === 1 && (await ps('wisdom')).sessions.length === 1);
+check('E: Recovery\'s home says it isn\'t the focus, and everything still works', /Recovery isn't your focus right now/.test(await text('[data-testid="not-focus"]')) && (await count('[data-testid="home-start"]')) === 1);
 
-// ══ F. A tool, an ability check, a moment ═══════════════════════════════════
-console.log('\n── F. Tools');
-await page.locator('[data-testid="home-tool-pause"]').click();
-await page.waitForSelector('[data-testid="path-tool"][data-tool="pause"]', { timeout: 5000 });
-for (let i = 0; i < 3; i++) { await page.locator('[data-testid="tool-next"]').click(); await page.waitForTimeout(100); }
-await page.locator('[data-testid="tool-done"]').click();
-await page.waitForSelector('[data-testid="tool-done-screen"]', { timeout: 5000 });
-check('F: using Pause asks about "Pause before responding"', (await count('[data-testid="ability-check"][data-ability="pause"]')) === 1);
-check('F: …with "Not yet" as a fine answer', /Not yet is a fine answer\. Nothing resets\./.test(await text('[data-testid="ability-check"]')));
-await page.locator('[data-testid="ability-check"] .pth-btn', { hasText: 'Not yet' }).click();
-await page.locator('[data-testid="moment-text"]').fill('Paused before replying to a tense email.');
-await page.locator('[data-testid="moment-save"]').click();
-await page.waitForTimeout(200);
-const s3 = await cm();
-check('F: the tool use is recorded by date', s3.tools.length === 1 && s3.tools[0].toolId === 'pause' && s3.tools[0].date === TODAY);
-check('F: "Not yet" is recorded, and the question is not asked again this week', s3.abilities.pause?.status === 'not_yet' && s3.abilityAsks.length === 1);
-check('F: the moment is saved, in their words, on the phone', s3.moments.length === 1 && s3.moments[0].text === 'Paused before replying to a tense email.');
-await page.locator('[data-testid="tool-finished"]').click();
-await page.waitForSelector('[data-testid="path-home"]', { timeout: 5000 });
-await page.locator('[data-testid="home-tool-name_it"]').click();
-await page.locator('.pth-chip', { hasText: 'frustration' }).click();
-await page.locator('[data-testid="tool-done"]').click();
-await page.waitForSelector('[data-testid="tool-done-screen"]', { timeout: 5000 });
-check('F: a second tool the same week asks nothing', (await count('[data-testid="ability-check"]')) === 0);
-check('F: the word tapped in Name It is not saved anywhere', !JSON.stringify(await paths()).includes('frustration'));
-await page.locator('[data-testid="tool-finished"]').click();
-await page.locator('[data-testid="open-moments"]').click();
-check('F: Your moments lists it', /Paused before replying/.test(await text('[data-testid="paths-moments"]')));
-await page.locator('[data-testid="paths-moments"] .pth-link', { hasText: 'Delete' }).click();
-await page.waitForTimeout(200);
-check('F: …and it can be deleted', (await cm()).moments.length === 0);
-await page.locator('.mtx-back').click();
+// ══ F. Recovery's activities ════════════════════════════════════════════════
+console.log('\n── F. Activities');
+await tap('[data-testid="home-other"]');
+await tap('[data-testid="practice-easy_walk"]');
+await tap('[data-testid="practice-start"]');
+check('F: an activity shows its steps before you go', (await count('[data-testid="activity-steps"] li')) >= 3 && /Start · 15 min/.test(await text('[data-testid="activity-start"]')));
+await tap('[data-testid="activity-start"]');
+check('F: while you walk, the clock keeps time and the phone can lock', /lock your phone/.test(await text('.pth-clock-note')));
+await tick(16 * 60_000);
+await page.waitForTimeout(250);
+await tap('[data-testid="session-finish"]');
+await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
+const walk = (await ps('recovery')).sessions[1];
+check('F: "I\'m back" records the walk as it happened', walk.practiceId === 'easy_walk' && walk.kind === 'activity' && walk.completed && walk.seconds >= 900 && !walk.offApp);
+check('F: "How was that?" is not asked twice in a row', (await count('[data-testid="feeling-question"]')) === 0);
+await tap('[data-testid="after-done"]');
+await tap('[data-testid="home-other"]');
+await tap('[data-testid="practice-short_nap"]');
+await tap('[data-testid="practice-start"]');
+await tap('[data-testid="activity-already"]');
+await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
+check('F: a nap taken without the app is noted, and that is the whole idea', /Practicing on your own is the whole idea\./.test(await text('[data-testid="session-after"]')));
+check('F: …and Forge asks whether practicing on your own has become yours', (await count('[data-testid="ability-check"]')) === 1);
+await tap('[data-testid="ability-not-yet"]');
+const nap = (await ps('recovery')).sessions[2];
+check('F: it is recorded as done on your own', nap.practiceId === 'short_nap' && nap.offApp && nap.seconds === 0);
+await tap('[data-testid="after-done"]');
 
-// ══ G. Abilities move the stage ═════════════════════════════════════════════
-console.log('\n── G. Abilities');
-await page.locator('[data-testid="open-abilities"]').click();
-check('G: all ten abilities are listed by stage', (await page.locator('[data-testid^="ability-"]').count()) === 10);
-await page.locator('[data-testid="ability-settle"]').click();
-await page.locator('[data-testid="ability-check"] .pth-btn', { hasText: 'Yes, I can do this now' }).click();
-await page.waitForTimeout(200);
-await page.locator('.mtx-back').click();
-await page.locator('.mtx-back').click();
-check('G: one recognized ability is listed on the Path home', /Settle on purpose/.test(await text('[data-testid="recognized"]')));
-check('G: …and the stage is still Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
-await page.locator('[data-testid="open-abilities"]').click();
-await page.locator('[data-testid="ability-find_practice"]').click();
-await page.locator('[data-testid="ability-check"] .pth-btn', { hasText: 'Yes, I can do this now' }).click();
-await page.locator('.mtx-back').click();
-await page.locator('.mtx-back').click();
-check('G: two recognized abilities make Establish', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'establish');
+// ══ G. Calm Mind, made the focus ════════════════════════════════════════════
+console.log('\n── G. Calm Mind');
+await tap('.mtx-back');
+await tap('[data-testid="library-calm_mind"]');
+await tap('[data-testid="try-sitting"]');
+await tap('[data-testid="switch-confirm"]');
+check('G: First Breath opens with its own words', /There's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
+await tap('[data-testid="session-begin"]');
+check('G: it starts with the settling breath', /long, slow breath out/.test(await text('[data-testid="session-cue"]')));
+await tick(61_000);
+await page.waitForTimeout(250);
+check('G: at one minute, slow down, with the pacing orb', /In for four\. Out for six\./.test(await text('[data-testid="session-cue"]')) && (await count('.pth-orb')) === 1);
+await tick(120_000);
+await page.waitForTimeout(250);
+check('G: at three minutes, rest, and the orb is gone', /Your mind will wander\. When you notice, come back\./.test(await text('[data-testid="session-cue"]')) && (await count('.pth-orb')) === 0);
+await tick(180_000);
+await page.waitForTimeout(250);
+check('G: at six minutes, the closing line', (await count('[data-testid="path-session"][data-stage="finished"]')) === 1 && /Whatever it is, that's fine\./.test(await text('[data-testid="session-cue"]')));
+await tap('[data-testid="session-finish"]');
+await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
+await tap('[data-testid="feeling-skip"]');
+await tap('[data-testid="after-done"]');
+check('G: Calm Mind is now the focus; Wisdom and Recovery keep everything', (await paths()).focus === 'calm_mind' && (await ps('wisdom')).sessions.length === 1 && (await ps('recovery')).sessions.length === 3);
+await closeSpace();
+await gotoTab('Home');
+check('G: Home follows the new focus', (await count('[data-testid="home-path-card"][data-path="calm_mind"]')) === 1 && /Cultivate a Calm Mind/.test(await text('[data-testid="home-path-card"]')));
 
-// ══ H. Understanding, "This isn't working", pause ═══════════════════════════
-console.log('\n── H. Understanding and when it isn\'t working');
-await page.locator('[data-testid="open-notes"]').click();
-check('H: eleven notes', (await page.locator('[data-testid^="note-"]').count()) === 11);
-await page.locator('[data-testid="note-slow_breathing"]').click();
-check('H: a note says how strong the evidence is', /Most of these studies are small and short/.test(await text('[data-testid="paths-note"]')));
-await page.waitForTimeout(150);
-check('H: …and is marked read', !!(await cm()).notesSeen.slow_breathing);
-await page.locator('.mtx-back').click();
-await page.locator('.mtx-back').click();
-await page.locator('[data-testid="open-stuck"]').click();
-await page.locator('[data-answer="heavy"]').first().click();
-const heavy = await text('[data-testid="stuck-reply"]');
-check('H: "Life is heavy" is met gently, with the crisis line', /Gentle practice or a pause are both fine\./.test(heavy) && /call or text 988/.test(heavy));
-await page.locator('[data-testid="stuck-pause"]').click();
-await page.waitForSelector('[data-testid="path-paused"]', { timeout: 5000 });
-check('H: pausing keeps everything', (await cm()).paused === true && (await cm()).sessions.length === 2);
+// ══ H. Focus, pause, stepping away ══════════════════════════════════════════
+console.log('\n── H. Focus, pause, stepping away');
+await library();
+const statuses = await page.locator('.pth-lib-card').evaluateAll(els => els.map(e => `${e.dataset.testid}:${e.dataset.status}`).join());
+check('H: the library shows each Path as it is', statuses === 'library-recovery:kept,library-calm_mind:focus,library-wisdom:kept', statuses);
+await tap('[data-testid="library-wisdom"]');
+await tap('[data-testid="make-focus"]');
+check('H: making Wisdom the focus again asks first', /Make Wisdom your focus\?/.test(await text('[data-testid="focus-switch"]')) && /Calm Mind keeps everything/.test(await text('[data-testid="focus-switch"]')));
+await tap('[data-testid="switch-confirm"]');
+check('H: …and back to Wisdom, with nothing lost anywhere', (await paths()).focus === 'wisdom' && (await ps('calm_mind')).sessions.length === 1 && (await count('[data-testid="not-focus"]')) === 0);
+await tap('[data-testid="open-settings"]');
+await tap('[data-testid="settings-pause"]');
+check('H: pausing keeps everything', (await ps('wisdom')).paused === true && (await ps('wisdom')).sessions.length === 1 && (await count('[data-testid="path-paused"]')) === 1);
 await closeSpace();
 await gotoTab('Home');
 check('H: Home says it is paused', (await count('[data-testid="home-path-card"][data-state="paused"]')) === 1);
 await gotoTab('Today');
 check('H: Today has no row while paused', (await count('[data-testid="today-path-row"]')) === 0);
 await gotoTab('Home');
-await page.locator('[data-testid="home-path-open"]').click();
-await page.locator('[data-testid="path-resume"]').click();
-await page.waitForTimeout(200);
-check('H: resuming brings it back exactly', (await cm()).paused === false && (await count('[data-testid="your-practice"]')) === 1);
+await tap('[data-testid="home-path-open"]');
+await tap('[data-testid="path-resume"]');
+check('H: resuming brings it back exactly', (await ps('wisdom')).paused === false && (await count('[data-testid="your-practice"]')) === 1);
+await tap('[data-testid="open-settings"]');
+await tap('[data-testid="settings-leave"]');
+check('H: stepping away clears the focus and lands in the library', (await paths()).focus === null && (await screenName()) === 'library');
+await closeSpace();
+await gotoTab('Home');
+check('H: Home invites again, and says every Path is kept', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && /Your Paths are kept exactly as you left them\./.test(await text('[data-testid="home-path-card"]')));
+await library();
+await tap('[data-testid="library-wisdom"]');
+await tap('[data-testid="make-focus"]');
+check('H: with no focus, choosing one needs no question', (await paths()).focus === 'wisdom' && (await count('[data-testid="focus-switch"]')) === 0);
 
-// ══ I. Welcome back ═════════════════════════════════════════════════════════
-console.log('\n── I. Welcome back');
+// ══ I. Tools ════════════════════════════════════════════════════════════════
+console.log('\n── I. Tools');
+await tap('[data-testid="home-tool-zoom_out"]');
+for (let i = 0; i < 4; i++) await tap('[data-testid="tool-next"]');
+await tap('[data-testid="tool-done"]');
+check('I: Zoom Out asks about stepping back when it matters', (await count('[data-testid="ability-check"][data-ability="perspective"]')) === 1 && /Not yet is a fine answer\. Nothing resets\./.test(await text('[data-testid="ability-check"]')));
+await tap('[data-testid="ability-yes"]');
+await page.locator('[data-testid="moment-text"]').fill('Zoomed out before replying to a tense email.');
+await tap('[data-testid="moment-save"]');
+let W = await ps('wisdom');
+check('I: the tool use is recorded by date', W.tools.length === 1 && W.tools[0].toolId === 'zoom_out' && W.tools[0].date === TODAY);
+check('I: "Yes" is recorded, and asked about at most once a week', W.abilities.perspective?.status === 'yes' && W.abilityAsks.length === 1);
+check('I: the moment is saved, in their words', W.moments.length === 1 && W.moments[0].text === 'Zoomed out before replying to a tense email.');
+await tap('[data-testid="tool-finished"]');
+await tap('[data-testid="home-tool-name_the_value"]');
+await tap('.pth-chip:has-text("courage")');
+check('I: a value tapped is reflected back for the moment', /Let courage guide your next step\./.test(await text('[data-testid="tool-picked"]')));
+await tap('[data-testid="tool-done"]');
+check('I: a second tool the same week asks nothing', (await count('[data-testid="ability-check"]')) === 0);
+check('I: the word tapped is not saved anywhere', !JSON.stringify(await paths()).includes('courage'));
+await tap('[data-testid="tool-finished"]');
+
+// ══ J. Abilities and the journey ════════════════════════════════════════════
+console.log('\n── J. Abilities and the journey');
+check('J: one recognized ability is listed, and the stage is still Discover', /Step back when it matters/.test(await text('[data-testid="recognized"]')) && (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
+await tap('[data-testid="open-abilities"]');
+check('J: all ten abilities are listed by stage', (await count('[data-testid^="ability-"]')) === 10);
+await tap('[data-testid="ability-find_reflection"]');
+await tap('[data-testid="ability-yes"]');
+await tap('.mtx-back');
+await tap('.mtx-back');
+check('J: two recognized abilities make Establish', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'establish');
+await tap('[data-testid="open-journey"]');
+const kinds = await page.locator('.pth-ms').evaluateAll(els => els.map(e => e.dataset.milestone));
+check('J: the journey has started, a first practice, two abilities and a stage', ['started', 'first', 'ability', 'stage'].every(k => kinds.includes(k)) && kinds.filter(k => k === 'ability').length === 2, kinds.join());
+check('J: …and the note written after the first reading', /What is up to me, and what is not\./.test(await text('[data-testid="journey-note"]')));
+await tap('[data-testid="reflect-started"]');
+check('J: a milestone can carry a reflection, with its own question', /What drew you to this Path\?/.test(await text('[data-testid="paths-reflect"]')));
+await page.locator('[data-testid="reflect-text"]').fill('I wanted to make better decisions at work.');
+await tap('[data-testid="reflect-save"]');
+check('J: the reflection appears under its milestone', /I wanted to make better decisions at work\./.test(await text('.pth-ms[data-milestone="started"]')));
+await tap('[data-testid="look-back-write"]');
+await page.locator('[data-testid="reflect-text"]').fill('It shows up most in meetings.');
+await tap('[data-testid="reflect-save"]');
+W = await ps('wisdom');
+check('J: reflections are kept by what they belong to', W.reflections.some(r => r.key === 'milestone:started') && W.reflections.some(r => r.key === 'lookback'));
+check('J: moments are in the journey too', /Zoomed out before replying/.test(await text('[data-testid="journey-moment"]')));
+await page.locator('[data-testid="journey-moment"] .pth-link').click();
+await page.waitForTimeout(200);
+check('J: …and can be deleted', (await ps('wisdom')).moments.length === 0);
+await tap('.mtx-back');
+
+// ══ K. Understanding, "This isn't working", welcome back ════════════════════
+console.log('\n── K. Understanding, when it isn\'t working, welcome back');
+await tap('[data-testid="open-notes"]');
+check('K: nine Understanding notes', (await count('[data-testid^="note-"]')) === 9);
+await tap('[data-testid="note-distance"]');
+check('K: a note says how strong the evidence is', /studies are small to moderate in size/.test(await text('[data-testid="paths-note"]')));
+check('K: …and is marked read', !!(await ps('wisdom')).notesSeen.distance);
+await tap('.mtx-back');
+await tap('.mtx-back');
+await tap('[data-testid="open-stuck"]');
+await tap('[data-answer="nothing"]');
+check('K: Wisdom answers "I\'m not feeling anything" in its own words', /Wisdom tends to show up later, in a decision or a conversation\./.test(await text('[data-testid="stuck-reply"]')));
+await tap('[data-answer="heavy"]');
+check('K: "Life is heavy" is met gently, with the crisis line', /Gentle practice or a pause are both fine\./.test(await text('[data-testid="stuck-reply"]')) && /call or text 988/.test(await text('[data-testid="stuck-reply"]')));
+await tap('[data-answer="else"]');
+check('K: "I\'d rather do something else" points to the library, keeping this Path', /Wisdom will be here, exactly as you left it\./.test(await text('[data-testid="stuck-reply"]')));
+await tap('[data-testid="stuck-library"]');
+check('K: …and opens it', (await screenName()) === 'library');
 await closeSpace();
 await page.evaluate((old) => {
   const p = JSON.parse(localStorage.getItem('profiles'));
-  const s = p.me.paths.calm_mind;
+  const s = p.me.paths.recovery;
   s.sessions = s.sessions.map(x => ({ ...x, date: old }));
   s.tools = s.tools.map(x => ({ ...x, date: old }));
   localStorage.setItem('profiles', JSON.stringify(p));
 }, d(-20));
 await page.reload();
 await page.waitForSelector('.dashboard', { timeout: 10000 });
-await page.locator('[data-testid="home-path-open"]').click();
-await page.waitForSelector('[data-testid="path-home"]', { timeout: 5000 });
+await library();
+await tap('[data-testid="library-recovery"]');
 const wb = await text('[data-testid="welcome-back"]');
-check('I: after twenty days, welcome back — nothing to catch up on', /Your practice is right where you left it\. There's nothing to catch up on\./.test(wb));
-check('I: …nothing counted as missed', !/missed|streak|lost/i.test(wb));
-await page.locator('[data-testid="welcome-two"]').click();
-await page.waitForSelector('[data-testid="path-session"][data-stage="ready"]', { timeout: 5000 });
-check('I: "Start with two minutes" offers two minutes', (await page.locator('.pth-chip[aria-checked="true"]', { hasText: '2 min' }).count()) === 1);
-await page.locator('.pth-btn', { hasText: 'Not now' }).click();
-await closeSpace();
-await page.reload();
-await page.waitForSelector('.dashboard', { timeout: 10000 });
-await page.locator('[data-testid="home-path-open"]').click();
-check('I: it is shown once per gap', (await count('[data-testid="welcome-back"]')) === 0);
+check('K: after a long gap, welcome back — nothing to catch up on', /Your practice is right where you left it\. There's nothing to catch up on\./.test(wb) && !/missed|streak|lost/i.test(wb));
+check('K: Recovery welcomes you back with its own gentlest step', /Start with a Two-Minute Reset/.test(wb));
+await tap('[data-testid="welcome-main"]');
+check('K: …which opens the Two-Minute Reset', (await count('[data-testid="path-tool"][data-tool="two_minute_reset"]')) === 1);
+await tap('.mtx-back');
+check('K: welcome back is shown once per gap', (await count('[data-testid="welcome-back"]')) === 0);
 
-// ══ J. Keep it simple, faith, the other profile ═════════════════════════════
-console.log('\n── J. Settings, faith, both profiles');
-await page.locator('[data-testid="open-settings"]').click();
-await page.locator('[data-testid="keep-simple"]').check();
-await page.waitForTimeout(150);
-check('J: Keep it simple is saved', (await cm()).keepSimple === true);
-await page.locator('.mtx-back').click();
-await page.locator('.pth-link', { hasText: 'Choose another practice' }).click();
-await page.locator('[data-testid="practice-breath_focus"]').click();
-check('J: with Keep it simple, refinements wait until asked for', (await page.locator('.mtx-sec-h', { hasText: 'Variations' }).count()) === 0
-  && (await page.locator('.pth-link', { hasText: 'Variations and refinements' }).count()) === 1);
+// ══ L. Faith, Keep it simple, the other profile ════════════════════════════
+console.log('\n── L. Faith, Keep it simple, both profiles');
 await closeSpace();
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('profiles')); p.me.faithEnabled = true; localStorage.setItem('profiles', JSON.stringify(p)); });
 await page.reload();
 await page.waitForSelector('.dashboard', { timeout: 10000 });
-await page.locator('[data-testid="home-path-open"]').click();
-await page.locator('[data-testid="open-ways"]').click();
-check('J: with faith on, prayerful stillness is a way to practice', (await count('[data-testid="way-prayer"]')) === 1);
+await tap('[data-testid="home-path-open"]');
+await tap('[data-testid="open-ways"]');
+check('L: with faith on, reading with faith is a way to practice', (await count('[data-testid="way-faith"]')) === 1);
+await tap('[data-testid="way-faith"]');
+await tap('[data-testid="practice-faith_reading"]');
+await tap('[data-testid="practice-start"]');
+check('L: reading with faith uses Scripture passages', /Get understanding/.test(await text('[data-testid="passage-preview"]')));
+await tap('[data-testid="session-begin"]');
+check('L: …Proverbs, from the King James Version', /Wisdom is the principal thing/.test(await text('[data-testid="passage"]')) && /King James Version/.test(await text('[data-testid="passage"]')));
+await tick(90_000);
+await tap('[data-testid="session-finish"]');
+await tap('[data-testid="after-done"]');
+check('L: …and is recorded like any other practice', (await ps('wisdom')).sessions.at(-1).passageId === 'proverbs_4_7');
+await tap('[data-testid="open-settings"]');
+await page.locator('[data-testid="keep-simple"]').check();
+await page.waitForTimeout(150);
+check('L: Keep it simple is saved', (await ps('wisdom')).keepSimple === true);
+await tap('.mtx-back');
+await tap('[data-testid="home-other"]');
+await tap('[data-testid="practice-evening_review"]');
+check('L: with Keep it simple, refinements wait until asked for', (await page.locator('.mtx-sec-h', { hasText: 'Variations' }).count()) === 0 && (await page.locator('.pth-link', { hasText: 'Variations and refinements' }).count()) === 1);
 await closeSpace();
 const meBefore = JSON.stringify((await store('profiles')).me.paths);
 await gotoTab('Home');
 await page.locator('.dash-switch-btn').click();
 await page.waitForTimeout(500);
-check('J: the other profile is only invited', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && !(await paths('girlfriend')));
+check('L: the other profile is only invited, with nothing chosen', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && !(await paths('girlfriend')));
 await page.locator('.dash-switch-btn').click();
 await page.waitForTimeout(400);
-check('J: and switching back leaves the Path as it was', JSON.stringify((await store('profiles')).me.paths) === meBefore);
+check('L: switching back leaves every Path as it was', JSON.stringify((await store('profiles')).me.paths) === meBefore);
 
-// ══ K. Backups and offline ══════════════════════════════════════════════════
-console.log('\n── K. Backups and offline');
+// ══ M. Backups and offline ══════════════════════════════════════════════════
+console.log('\n── M. Backups and offline');
 await gotoTab('Settings');
 const [download] = await Promise.all([
   page.waitForEvent('download', { timeout: 10000 }),
   page.locator('button', { hasText: 'Export / Backup Data' }).click(),
 ]);
 const exported = JSON.parse(await readFile(await download.path(), 'utf8'));
-check('K: a backup carries the Path', exported.profiles?.me?.paths?.calm_mind?.sessions?.length === 2 && exported.profiles.me.paths.focus === 'calm_mind');
+const xp = exported.profiles?.me?.paths || {};
+check('M: a backup carries every Path and the focus', xp.focus === 'wisdom' && xp.wisdom?.sessions?.length === 2 && xp.recovery?.sessions?.length === 3 && xp.calm_mind?.sessions?.length === 1);
 const old = { ...exported, profiles: { ...exported.profiles, me: { ...exported.profiles.me } } };
 delete old.profiles.me.paths;
 await page.locator('input[type="file"][accept*="json"]').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
 await page.waitForTimeout(2600);
 await page.waitForSelector('.dashboard', { timeout: 15000 });
-check('K: an older backup restores with no Path and no error', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && !(await paths()));
+check('M: an older backup restores with no Path and no error', (await count('[data-testid="home-path-card"][data-state="invite"]')) === 1 && !(await paths()));
 await gotoTab('Settings');
 await page.locator('input[type="file"][accept*="json"]').setInputFiles({ name: 'new.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) });
 await page.waitForTimeout(2600);
 await page.waitForSelector('.dashboard', { timeout: 15000 });
-check('K: restoring the new backup brings the Path back exactly', JSON.stringify(await paths()) === JSON.stringify(exported.profiles.me.paths));
-check('K: …and XP is where it always was', (await lifetime()) === before.lifetime);
+check('M: restoring the new backup brings every Path back exactly', JSON.stringify(await paths()) === JSON.stringify(exported.profiles.me.paths));
+check('M: …and XP is where it always was', (await lifetime()) === before.lifetime);
 await context.setOffline(true);
-await page.locator('[data-testid="home-path-open"]').click();
-await page.locator('[data-testid="home-tool-slow_breathing"]').click();
-await page.locator('[data-testid="tool-start"]').click();
-await tick(5000);
-await page.waitForTimeout(200);
-check('K: offline, a tool works (the content ships with the app)', (await count('.pth-orb')) === 1);
-await page.locator('[data-testid="tool-done"]').click();
-await page.waitForTimeout(200);
-check('K: …and is recorded', (await cm()).tools.some(t => t.toolId === 'slow_breathing'));
+await tap('[data-testid="home-path-open"]');
+await tap('[data-testid="home-tool-might_be_wrong"]');
+await tap('[data-testid="tool-next"]');
+await tap('[data-testid="tool-done"]');
+check('M: offline, a tool works and is recorded (the content ships with the app)', (await ps('wisdom')).tools.some(t => t.toolId === 'might_be_wrong'));
 await context.setOffline(false);
-await page.locator('[data-testid="tool-finished"]').click();
+await tap('[data-testid="tool-finished"]');
 
-// ══ L. Delete All Data ══════════════════════════════════════════════════════
-console.log('\n── L. Delete All Data');
+// ══ N. Delete All Data ══════════════════════════════════════════════════════
+console.log('\n── N. Delete All Data');
 await closeSpace();
 await gotoTab('Settings');
 // The danger zone is a collapsed <details>, so read its text rather than what is rendered.
 const dz = await page.evaluate(() => document.querySelector('#root').textContent);
-check('L: Delete All Data says it removes Paths', /experiments and Paths for this profile/.test(dz));
+check('N: Delete All Data says it removes Paths', /experiments and Paths for this profile/.test(dz));
 
-// ══ M. Widths ═══════════════════════════════════════════════════════════════
-console.log('\n── M. Widths');
+// ══ O. Widths ═══════════════════════════════════════════════════════════════
+console.log('\n── O. Widths');
 await gotoTab('Home');
+const overflow = () => page.evaluate(() => { const el = document.querySelector('[data-testid="paths-space"]'); return el ? el.scrollWidth - el.clientWidth : 0; });
 for (const w of [320, 390, 430]) {
   await page.setViewportSize({ width: w, height: 844 });
-  await page.locator('[data-testid="home-path-open"]').click();
-  await page.waitForTimeout(300);
-  const homeW = await page.evaluate(() => { const el = document.querySelector('[data-testid="paths-space"]'); return el.scrollWidth - el.clientWidth; });
-  await page.locator('[data-testid="home-start"]').click();
-  await page.locator('[data-testid="session-begin"]').click();
-  await page.waitForTimeout(300);
-  const runW = await page.evaluate(() => { const el = document.querySelector('[data-testid="paths-space"]'); return el.scrollWidth - el.clientWidth; });
-  await page.locator('[data-testid="session-finish"]').click();
-  await page.waitForTimeout(200);
+  await tap('[data-testid="home-path-open"]');
+  const homeW = await overflow();
+  await tap('.mtx-back');
+  const libW = await overflow();
+  await tap('[data-testid="library-wisdom"]');
+  await tap('[data-testid="home-start"]');
+  await tap('[data-testid="session-begin"]');
+  const runW = await overflow();
+  await tap('[data-testid="session-finish"]');
   await closeSpace();
   const pageW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check(`M: ${w}px — the Path home, a session and Home fit`, homeW <= 1 && runW <= 1 && pageW <= 1, `${homeW}/${runW}/${pageW}`);
+  check(`O: ${w}px — library, Path home, a reading and Home fit`, homeW <= 1 && libW <= 1 && runW <= 1 && pageW <= 1, `${libW}/${homeW}/${runW}/${pageW}`);
 }
 await page.setViewportSize({ width: 390, height: 844 });
 
