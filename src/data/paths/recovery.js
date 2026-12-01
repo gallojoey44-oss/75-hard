@@ -1,15 +1,16 @@
 /**
  * The Art of Recovery — one Path of Growth.
  *
- * Content only, in the shared Path format (utils/pathSpec.js checks it). A
- * DRAFT for approval: "The Art of Recovery: Path Content" holds the same text
- * for review. It follows the seven Paths rules: enjoyment first, choice not a
- * schedule, one practice can be enough, skills for real life, honest claims,
- * independence, safe and kind. This module imports nothing.
+ * Content only, in the shared Path format (utils/pathSpec.js checks it). The
+ * final draft for approval: "The Art of Recovery: Path Content" holds the same
+ * text for review. It follows the seven Paths rules: enjoyment first, choice
+ * not a schedule, one practice can be enough, skills for real life, honest
+ * claims, independence, safe and kind. This module imports nothing.
  *
- * SOURCES. The research notes' references were cited from memory: PubMed and
- * doi.org were unreachable when the content was written. Each claim must be
- * checked against its abstract before this Path ships; `sourcesVerified` says so.
+ * SOURCES. Every research note and health claim was checked against its
+ * sources in December 2026 (bibliographic details, and each claim against the
+ * abstract, the publisher's page, the full text or the clinical guideline).
+ * The content doc holds the verification table.
  */
 
 const WAYS = [
@@ -116,6 +117,7 @@ const PRACTICES = [
     variations: [
       { name: 'Longer breath out', text: 'in for four, out for eight, if that feels easy.' },
       { name: 'Hands on chest and belly', text: 'feel the lower hand rise more than the upper one.' },
+      { name: 'In the night', text: 'if you wake, three slow breaths out before you decide whether to get up.' },
     ],
     deeper: [
       'Let the breath out lengthen on its own, without counting.',
@@ -142,6 +144,7 @@ const PRACTICES = [
     variations: [
       { name: 'Seated at a desk', text: 'feet flat, hands in your lap, eyes closed or resting on one spot.' },
       { name: 'With an intention', text: 'at the start, choose a few words for how you want the rest of the day to go, and return to them at the end.' },
+      { name: 'Outdoors', text: 'lie on a blanket in a park or garden, eyes closed, and let the sounds come and go.' },
     ],
     deeper: [
       'Let the guidance get lighter until you can rest on your own.',
@@ -158,13 +161,14 @@ const PRACTICES = [
     goodFor: 'short nights, early starts, and the afternoon dip.',
     steps: [
       'Find a quiet place where you can lie down or lean back.',
-      'Start the timer: the bell will wake you.',
+      'Start the timer. The bell counts from when you lie down, so it includes a few minutes to drift off.',
       'Close your eyes and rest, whether you fall asleep or not.',
       'When the bell rings, sit up, drink some water, and get some light.',
     ],
     variations: [
       { name: 'Eyes-closed rest', text: "if sleep won't come, resting with your eyes closed is still rest." },
       { name: 'Ten minutes', text: 'the shortest version, for when grogginess is a problem.', minutes: 10 },
+      { name: 'At work', text: 'lean back in a chair with your feet up and your eyes covered, and let the bell do the remembering.', minutes: 15 },
     ],
     deeper: [
       'Notice which length leaves you clearest: 10, 15 or 20 minutes.',
@@ -227,7 +231,7 @@ const PRACTICES = [
     ],
     ifNot: "If you're short of time, keep just the easy movement and the five breaths. If anything hurts sharply, stop stretching it.",
     care: 'Stretch gently and stop if anything hurts sharply. Dizziness, chest pain or unusual breathlessness after exercise needs medical attention.',
-    notes: ['recovery_training'],
+    notes: ['cool_down', 'recovery_training'],
   },
   {
     id: 'gentle_mobility', kind: 'guided', name: 'Gentle Mobility', scene: 'bamboo',
@@ -329,10 +333,10 @@ const TOOLS = [
   {
     id: 'light_and_caffeine', name: 'Light and Caffeine', icon: '☀️', time: '1 min', kind: 'steps',
     when: 'in the morning and early afternoon',
-    how: 'Get outside light soon after waking, and keep your last caffeine at least six to eight hours before bed.',
+    how: 'Get outside light soon after waking, and finish your last coffee about nine hours before bed, or earlier for strong energy drinks.',
     steps: [
       'Morning: get outside light soon after waking, even for a few minutes.',
-      'Afternoon: before a coffee, tea or energy drink, check it is at least six hours before bed.',
+      'Afternoon: before a coffee, tea or energy drink, check that bedtime is about nine hours away. If it is closer, choose something without caffeine.',
       'Evening: keep lights lower as bedtime gets closer.',
     ],
     builds: ['body_clock'],
@@ -350,6 +354,19 @@ const TOOLS = [
     ],
     builds: ['wind_down'],
     note: 'writing_it_down',
+  },
+  {
+    id: 'awake_at_night', name: 'Awake at Night', icon: '🌌', time: 'a few minutes', kind: 'steps',
+    when: "you wake in the night and can't get back to sleep",
+    how: "Leave the clock and the phone alone, and breathe out slowly. If you're still wide awake after what feels like a while, get up, do something quiet in dim light, and go back to bed when you feel sleepy.",
+    steps: [
+      "Leave the clock and the phone alone, so you're not counting the minutes.",
+      'Let a few slow breaths out be longer than the breaths in.',
+      "If you're still wide awake after what feels like a while, get up and do something quiet in dim light, such as reading a paper book.",
+      'Go back to bed when you feel sleepy, not before.',
+    ],
+    builds: ['wind_down'],
+    note: 'wind_down',
   },
 ];
 
@@ -398,7 +415,7 @@ const ABILITIES = [
     id: 'body_clock', name: 'Work with your body clock', stage: 'deepen',
     daily: 'You time light, caffeine and rest in ways that help your sleep.',
     knowWhen: 'Mornings feel brighter, and afternoons need less rescuing.',
-    tryThis: 'Get outside light within an hour of waking for three days in a row, and notice your evenings.',
+    tryThis: 'On a few mornings this week, get outside light within an hour of waking, and notice your evenings.',
   },
   {
     id: 'rest_short', name: 'Rest in short moments', stage: 'deepen',
@@ -426,6 +443,7 @@ const TRIGGERS = {
   'tool:light_and_caffeine': 'body_clock',
   'tool:tomorrow_list': 'wind_down',
   'tool:settling_breath': 'wind_down',
+  'tool:awake_at_night': 'wind_down',
   'feeling:rested': 'find_rest',
   'session:liked': 'find_rest',
   'session:offApp': 'recover_own',
@@ -433,69 +451,110 @@ const TRIGGERS = {
 };
 
 // ── Understanding ───────────────────────────────────────────────────────────
-// The text under each title is the in-app copy. `evidence` and `sources` are
-// for review; the sources are not yet verified.
+// The text under each title is the in-app copy, shown with how strong the
+// evidence is and the full sources. A note marked `research: false` makes no
+// research claim.
 
 const NOTES = [
   {
     id: 'sleep_pressure', title: 'Two things make you sleepy',
     body: "Sleepiness builds the longer you're awake, like a pressure that sleep clears. Separately, your body clock makes you more alert at some times of day and sleepier at others. Most good sleep habits work with one or both: a regular wake-up time steadies the clock, and long or late naps let off pressure you'd otherwise have at night.",
-    evidence: 'well established; this two-process model is widely used in sleep science.',
-    sources: ['Borbély, 1982'],
+    evidence: 'well established; this two-process model has guided sleep science for four decades.',
+    sources: [
+      'Borbély, A. A. (1982). A two process model of sleep regulation. Human Neurobiology, 1(3), 195–204.',
+      'Borbély, A. A., Daan, S., Wirz-Justice, A., & Deboer, T. (2016). The two-process model of sleep regulation: a reappraisal. Journal of Sleep Research, 25(2), 131–143.',
+    ],
   },
   {
     id: 'light', title: 'Morning light and your body clock',
-    body: 'Light is the main signal that sets your body clock. Bright light in the morning tends to bring sleepiness earlier at night, and bright light late in the evening tends to push it later. Daylight outdoors is far brighter than indoor light, even on a cloudy day. People vary, and light is one influence among several.',
-    evidence: "strong for light's effect on the body clock; effects on sleep vary between people.",
-    sources: ['Blume, Garbazza and Spitschan, 2019'],
+    body: "Light is the main signal that sets your body clock. Bright light in the morning tends to bring sleepiness earlier at night, and bright light late in the evening tends to push it later. Daylight outdoors is usually much brighter than indoor light, even when it's cloudy. People vary, and light is one influence among several.",
+    evidence: "strong for light's effect on the body clock, from laboratory studies; effects on sleep vary between people.",
+    sources: [
+      'Blume, C., Garbazza, C., & Spitschan, M. (2019). Effects of light on human circadian rhythms, sleep and mood. Somnologie, 23(3), 147–156.',
+      'Khalsa, S. B. S., Jewett, M. E., Cajochen, C., & Czeisler, C. A. (2003). A phase response curve to single bright light pulses in human subjects. Journal of Physiology, 549(3), 945–952.',
+    ],
   },
   {
     id: 'caffeine', title: 'Caffeine lasts longer than it feels',
-    body: "Caffeine stays in the body for hours: for many adults it takes around five hours for half of it to clear, and longer for some. In one small study, caffeine taken six hours before bed still shortened sleep, even though people didn't notice. That was one study with few people, so treat six to eight hours as a sensible margin, not a rule.",
-    evidence: "moderate for caffeine's long half-life; limited for the six-hour finding (one small study).",
-    sources: ['Drake and others, 2013'],
+    body: "Caffeine stays in the body for hours: on average it takes about five hours for half of it to clear, and much longer for some people. In one small study, a large dose taken six hours before bed still cut sleep by more than an hour, and people didn't notice. A later review of many studies suggested finishing a cup of coffee about nine hours before bed, and strong energy drinks earlier still. People vary, so try an earlier cut-off for a week and see how you sleep.",
+    evidence: "moderate, from a meta-analysis of controlled studies; caffeine's half-life is well established; the six-hour study was small.",
+    sources: [
+      'Institute of Medicine (2001). Caffeine for the Sustainment of Mental Task Performance: Formulations for Military Operations. Washington, DC: National Academies Press.',
+      'Drake, C., et al. (2013). Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. Journal of Clinical Sleep Medicine, 9(11), 1195–1200.',
+      'Gardiner, C., et al. (2023). The effect of caffeine on subsequent sleep: a systematic review and meta-analysis. Sleep Medicine Reviews, 69, 101764.',
+    ],
   },
   {
     id: 'naps', title: 'Short naps',
-    body: 'A nap of 10 to 20 minutes can leave people more alert, with less grogginess than a longer one. Longer naps can reach deep sleep, and waking from it can leave you foggy for a while. Late or long naps can also make it harder to fall asleep at night.',
-    evidence: 'moderate, from small laboratory studies.',
-    sources: ['Brooks and Lack, 2006'],
+    body: "In a lab study of people who had slept only five hours, ten minutes of afternoon sleep improved alertness straight away, while thirty minutes left them groggy at first. Waking from deep sleep, which longer naps can reach, tends to bring more grogginess. And because sleepiness builds through the day, a late or long nap can make it harder to fall asleep at night.",
+    evidence: 'limited for the best nap length, from small laboratory studies; well established that waking from deep sleep brings more grogginess.',
+    sources: [
+      'Brooks, A., & Lack, L. (2006). A brief afternoon nap following nocturnal sleep restriction: which nap duration is most recuperative? Sleep, 29(6), 831–840.',
+      'Tassi, P., & Muzet, A. (2000). Sleep inertia. Sleep Medicine Reviews, 4(4), 341–353.',
+      'Borbély, A. A. (1982). A two process model of sleep regulation. Human Neurobiology, 1(3), 195–204.',
+    ],
   },
   {
     id: 'wind_down', title: 'Why winding down can help',
-    body: "A calm, regular routine before bed gives your body a predictable signal that the day is ending. For long-lasting insomnia, the treatment with the strongest evidence is cognitive behavioral therapy for insomnia (CBT-I), which includes regular sleep times and getting up when you can't sleep. A routine isn't a treatment, but it borrows some of the same ideas.",
-    evidence: 'strong for CBT-I in chronic insomnia; bedtime routines themselves are less studied.',
-    sources: ['Qaseem and others, 2016'],
+    body: "A calm, regular routine before bed can become a cue that the day is ending, and many people find it makes switching off easier. It isn't a treatment: on their own, sleep-hygiene tips don't treat insomnia. For long-lasting insomnia, the treatment with the strongest evidence is cognitive behavioral therapy for insomnia (CBT-I). Two of its parts are simple: go to bed when you feel sleepy, and get up when you can't sleep.",
+    evidence: 'strong for CBT-I in chronic insomnia, from clinical guidelines; bedtime routines themselves are little studied, and sleep hygiene alone is not an effective treatment.',
+    sources: [
+      'Qaseem, A., et al. (2016). Management of chronic insomnia disorder in adults: a clinical practice guideline from the American College of Physicians. Annals of Internal Medicine, 165(2), 125–133.',
+      'Edinger, J. D., et al. (2021). Behavioral and psychological treatments for chronic insomnia disorder in adults: an American Academy of Sleep Medicine clinical practice guideline. Journal of Clinical Sleep Medicine, 17(2), 255–262.',
+    ],
   },
   {
     id: 'writing_it_down', title: 'Writing tomorrow down',
-    body: "In one study, people who spent five minutes before bed writing a specific to-do list fell asleep faster than people who wrote about what they'd already done. It was a single, small study, so it's a promising idea to try rather than a proven method.",
-    evidence: 'limited, one small study.',
-    sources: ['Scullin and others, 2018'],
+    body: "In one study, people who spent five minutes before bed writing a specific to-do list fell asleep faster than people who wrote about what they'd already done. It was a single, small study of healthy young adults, so it's a promising idea to try rather than a proven method.",
+    evidence: 'limited, one small laboratory study.',
+    sources: [
+      'Scullin, M. K., et al. (2018). The effects of bedtime writing on difficulty falling asleep: a polysomnographic study comparing to-do lists and completed activity lists. Journal of Experimental Psychology: General, 147(1), 139–146.',
+    ],
   },
   {
     id: 'recovery_training', title: 'Recovery is part of training',
-    body: 'Training is a stress, and much of the adaptation to it happens while you recover. Sleep matters most: in studies, short or poor sleep tends to go with worse performance. Easy movement, food and fluids after hard effort help many people feel better, though the right mix varies from person to person.',
-    evidence: 'moderate, from reviews of mostly short studies.',
-    sources: ['Fullagar and others, 2015'],
+    body: "Hard training is a stress, and getting better at your sport depends on balancing it with recovery. Sleep is a large part of that: in many studies, performance tends to suffer after sleep loss, though the results vary. Food and fluids after hard effort support recovery too. The right mix differs from person to person, so notice what helps you.",
+    evidence: 'moderate, from expert consensus and reviews of mostly short studies.',
+    sources: [
+      'Kellmann, M., et al. (2018). Recovery and performance in sport: consensus statement. International Journal of Sports Physiology and Performance, 13(2), 240–245.',
+      'Fullagar, H. H. K., et al. (2015). Sleep and athletic performance: the effects of sleep loss on exercise performance, and physiological and cognitive responses to exercise. Sports Medicine, 45(2), 161–186.',
+      'Thomas, D. T., Erdman, K. A., & Burke, L. M. (2016). Nutrition and athletic performance: joint position statement of the American College of Sports Medicine, the Academy of Nutrition and Dietetics and Dietitians of Canada. Medicine & Science in Sports & Exercise, 48(3), 543–568.',
+    ],
+  },
+  {
+    id: 'cool_down', title: "What a cool-down does and doesn't do",
+    body: "Reviews find that an easy cool-down does little for the next day's performance and doesn't prevent injuries, and that stretching afterwards doesn't meaningfully reduce soreness. That doesn't make it pointless. Easing off gently is a comfortable way to finish, and those few minutes are a good time to notice how your body feels and decide what it needs next.",
+    evidence: 'moderate, from a review of studies on cool-downs and a review of randomized trials on stretching.',
+    sources: [
+      'Van Hooren, B., & Peake, J. M. (2018). Do we need a cool-down after exercise? A narrative review of the psychophysiological effects and the effects on performance, injuries and the long-term adaptive response. Sports Medicine, 48(7), 1575–1595.',
+      'Herbert, R. D., de Noronha, M., & Kamper, S. J. (2011). Stretching to prevent or reduce muscle soreness after exercise. Cochrane Database of Systematic Reviews, (7), CD004577.',
+    ],
   },
   {
     id: 'deep_rest', title: 'Rest without sleep',
-    body: 'Guided rest, such as yoga nidra or non-sleep deep rest, asks you to lie still with your attention resting on your body and breath. Some small studies suggest it can help people feel less stressed, but the research is early. Many people simply find it a pleasant way to recharge.',
-    evidence: 'limited, from small trials.',
-    sources: [],
+    body: "Guided rest, such as yoga nidra or non-sleep deep rest, asks you to lie still with your attention resting on your body and breath. In one large online trial, eleven minutes a day of yoga nidra for a month was linked to slightly lower stress and better sleep quality than being on a waiting list. The effects were small, and the comparison wasn't another active practice, so the research is still early. Many people simply find it a pleasant way to rest.",
+    evidence: 'limited, one large randomized trial against a waiting list, with small effects.',
+    sources: [
+      'Moszeik, E. N., von Oertzen, T., & Renner, K.-H. (2022). Effectiveness of a short Yoga Nidra meditation on stress, sleep, and well-being in a large and diverse sample. Current Psychology, 41, 5272–5286.',
+    ],
   },
   {
     id: 'alcohol', title: 'Alcohol and sleep',
-    body: "A drink can make you feel sleepy, but alcohol tends to disturb sleep later in the night and make it lighter. That's why it isn't recommended as a way to fall asleep.",
-    evidence: 'moderate, from reviews of laboratory studies.',
-    sources: ['Ebrahim and others, 2013'],
+    body: "A drink can help you fall asleep sooner, but as the alcohol wears off, sleep in the second half of the night tends to be more disrupted, and larger amounts cut down dreaming (REM) sleep early in the night. That's why it isn't a good way to get to sleep.",
+    evidence: 'moderate, from a review of laboratory studies in healthy volunteers.',
+    sources: [
+      'Ebrahim, I. O., Shapiro, C. M., Williams, A. J., & Fenwick, P. B. (2013). Alcohol and sleep I: effects on normal sleep. Alcoholism: Clinical and Experimental Research, 37(4), 539–549.',
+    ],
   },
   {
     id: 'see_doctor', title: 'When to see a doctor',
-    body: "Talk to a doctor if you've had trouble falling or staying asleep most nights for three months or more, if you snore loudly or someone has seen you stop breathing in your sleep, or if you're so sleepy in the day that it affects driving, work or safety. These can be signs of insomnia or sleep apnea, which are common and treatable.",
-    evidence: 'clinical guidance.',
-    sources: ['Qaseem and others, 2016'],
+    body: "Talk to a doctor if trouble falling or staying asleep happens three or more nights a week for three months or more and affects your days; if you snore loudly, gasp, or someone has seen your breathing stop in your sleep; or if you're so sleepy in the day that it affects driving, work or safety. These can be signs of insomnia disorder or sleep apnea, which are common and treatable.",
+    evidence: 'clinical criteria and guidance.',
+    sources: [
+      'American Psychiatric Association (2013). Diagnostic and Statistical Manual of Mental Disorders, 5th edition: insomnia disorder.',
+      'National Heart, Lung, and Blood Institute. Sleep apnea: symptoms. nhlbi.nih.gov.',
+      'Qaseem, A., et al. (2016). Management of chronic insomnia disorder in adults: a clinical practice guideline from the American College of Physicians. Annals of Internal Medicine, 165(2), 125–133.',
+    ],
   },
 ];
 
@@ -554,7 +613,7 @@ const SAFETY = {
 const FIELD_PRACTICES = [
   { id: 'same_wake', name: 'Same wake-up time', week: 'Get up at the same time every day for a week, weekends included.', reasons: ['sleep', 'energy'], builds: ['sleep_window'] },
   { id: 'morning_light', name: 'Morning light', week: 'Get outside within an hour of waking, even for five minutes.', reasons: ['sleep', 'energy'], builds: ['body_clock'] },
-  { id: 'caffeine_cutoff', name: 'Caffeine cut-off', week: 'No caffeine within eight hours of bed.', reasons: ['sleep'], builds: ['body_clock'] },
+  { id: 'caffeine_cutoff', name: 'Caffeine cut-off', week: 'For a week, no caffeine within about nine hours of bed. Notice how you sleep.', reasons: ['sleep'], builds: ['body_clock'] },
   { id: 'phone_outside', name: 'Phone outside the bedroom', week: 'Charge your phone outside the bedroom every night.', reasons: ['sleep', 'stress'], builds: ['wind_down'] },
   { id: 'reset_breaks', name: 'Reset breaks', week: 'A Two-Minute Reset after every long stretch at a screen.', reasons: ['energy', 'stress'], builds: ['rest_short'] },
   { id: 'easy_day', name: 'One easy day', week: 'Make one day this week a deliberate easy day, with no hard training.', reasons: ['training'], builds: ['rest_without_guilt', 'after_effort'] },
@@ -571,7 +630,7 @@ export default {
   scene: 'pool',
   time: 'A few minutes, most days or evenings',
   contentStatus: 'draft',
-  sourcesVerified: false,
+  sourcesVerified: true,
   available: true,
   promise: 'Practices for resting well: winding down at night, recovering during the day, and coming back to yourself after hard effort.',
   skills: [
@@ -583,7 +642,7 @@ export default {
   ],
   howItWorks: 'Choose a way to rest that you enjoy: winding down in the evening, short rests during the day, or easing off after hard effort. A few minutes is enough to start. No streaks, no XP, nothing to lose.',
   honest: "Many people find these practices restoring. They don't fix every sleep problem, and noticing what doesn't help is useful too.",
-  forYou: "For anyone who wants to rest and recover better. If you've had trouble sleeping most nights for months, snore loudly or stop breathing in your sleep, or feel so sleepy in the day that it affects driving or work, see a doctor: these can be signs of conditions that need treatment. If you're in crisis, contact emergency services or a crisis line; in the US, call or text 988.",
+  forYou: "For anyone who wants to rest and recover better. If you've had trouble sleeping three or more nights a week for three months or more, snore loudly or stop breathing in your sleep, or feel so sleepy in the day that it affects driving or work, see a doctor: these can be signs of conditions that need treatment. If you're in crisis, contact emergency services or a crisis line; in the US, call or text 988.",
   reasonsWord: 'rest',
   ways: WAYS,
   practices: PRACTICES,

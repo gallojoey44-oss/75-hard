@@ -169,19 +169,16 @@ export const STUCK = {
 export const ownPracticeBody = (p) =>
   `You know how to do this. ${p.shortName} is part of your life now. Forge will step back, and stay here whenever you want it.`;
 
-/** Staying with one practice is success, and Forge says so. */
-export const ownPracticeLine = (practiceName) => `${practiceName} has become your practice.`;
-
 // ── Journey: milestones and reflections ─────────────────────────────────────
-// Milestones mark competence, enjoyment and independence, never a count. Each
-// can carry an optional reflection, kept on the phone.
+// Milestones mark what a person recognizes and chooses (an ability, a stage,
+// coming back, their own practice), never a count of sessions. Each can carry
+// an optional reflection, kept on the phone.
 
 export const MILESTONE_PROMPTS = {
   started: 'What drew you to this Path?',
   first: 'How did your first practice feel?',
   ability: 'What made you notice this?',
   stage: "What's different now from when you started?",
-  settled: 'What do you enjoy about it?',
   returned: 'What brought you back?',
   own: 'How do you want your practice to look from here?',
 };
@@ -203,7 +200,7 @@ export const PRIVACY = "Your moments, notes and answers stay on this phone. Path
  * days cost XP. Said once, plainly, before a first practice.
  */
 export const forgeDailyDisclosure = (rate) =>
-  `Your Path never earns or costs XP. Forge Daily is separate: it's running, and with XP Penalties on, a missed day there costs ${Number(rate).toLocaleString()} XP.`;
+  `Your Path never earns or costs XP. Forge Daily is separate: it's running, and with XP Penalties on, a missed day there costs ${Number(rate).toLocaleString()} XP. Practicing a Path doesn't log a day or tick a habit there.`;
 
 /** Switching focus between Paths: nothing is lost, nothing is penalized. */
 export const focusSwitchCopy = (next, current) => ({
@@ -242,7 +239,6 @@ export function milestoneLabel(m, { spec, refName = null, stageName = null }) {
     case 'first': return `First practice: ${refName || 'a practice'}`;
     case 'ability': return refName || 'An ability';
     case 'stage': return `Reached ${stageName || 'a new stage'}`;
-    case 'settled': return `${refName || 'A practice'} became your practice`;
     case 'returned': return 'Came back after a break';
     case 'own': return 'Chose your own practice';
     default: return '';
@@ -274,4 +270,12 @@ export const REFLECTION_COPY = {
   own: 'Or your own',
   allDone: "That's all of them. Stay with whatever stayed with you.",
   chooseAnother: 'Choose another passage',
+  retold: 'retold in our words',
+};
+
+/** How an Understanding note shows its evidence and sources. */
+export const NOTE_COPY = {
+  evidence: 'How strong is the evidence?',
+  sources: 'Sources',
+  noClaim: 'Not a research claim',
 };

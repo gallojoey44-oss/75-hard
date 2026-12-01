@@ -21,6 +21,21 @@ progression are the same for every Path; nothing in them names a Path.
 3. Run `node tests/run.mjs paths-unit`. The format check runs on every Path in
    the library; an empty list of problems means the Path needs no new code.
 
+## Sources and passages
+
+- Every Understanding note shows its evidence line and full sources in the
+  app. Once `sourcesVerified` is true, the format check refuses a note that
+  makes a research claim without a source; a note that makes none says so with
+  `research: false`.
+- A passage is either quoted or retold. A quotation is public domain in the US
+  and wherever protection lasts 70 years after the translator's death, and,
+  once `passagesVerified` is true, names what its wording was checked against
+  in `checked`. Where the wording can't be checked, or the translation is
+  still protected somewhere, the passage is retold in our own words with
+  `retold: true`, and the app says "retold in our words".
+- Scripture is quoted from the American Standard Version (1901). The King
+  James Version carries Crown rights in the UK.
+
 A Path whose practices use a kind with no runner yet (`workout`, for Develop a
 Strong Body) passes the check as an outline (`validatePathSpec(spec, {
 runnable: false })`) but cannot be made available until that runner exists.
@@ -30,7 +45,8 @@ runnable: false })`) but cannot be made available until that runner exists.
 
 - Enjoyment first; choice, never a schedule; one practice can be enough.
 - Nothing is unlocked, scored or lost: no XP, no streaks, no counts that gate.
-  Stages follow the abilities a person recognizes in themselves.
+  Stages and milestones follow the abilities a person recognizes in
+  themselves and the choices they make, never a count of sessions.
 - Honest claims, with the strength of the evidence named.
 - Everything optional; notes and moments stay on the phone.
 - A crisis line in "Is this for you?", and safety that says when to stop.

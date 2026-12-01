@@ -9321,6 +9321,15 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 .pth-passage { margin: 14px 0 6px; padding: 16px 16px 14px; border-radius: 16px; border: 1px solid var(--pth-line); background: var(--pth-soft); }
 .pth-passage-text { margin: 8px 0 10px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.6; color: var(--text); }
 .pth-passage-source { font-size: 12.5px; line-height: 1.45; color: var(--text2); }
+/* A passage retold in our own words is not dressed as a quotation. */
+.pth-passage.retold .pth-passage-text { font-family: inherit; font-size: 16px; }
+/* An Understanding note: how strong the evidence is, and the full sources. */
+.pth-evidence { margin: 18px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--pth-line); background: var(--pth-soft); }
+.pth-evidence .pth-small { margin-top: 4px; }
+.pth-sources { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text2); }
+.pth-sources summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--text); font-weight: 600; }
+.pth-sources ol { margin: 4px 0 0; padding-left: 20px; }
+.pth-sources li { margin: 0 0 8px; overflow-wrap: anywhere; }
 .pth-question { margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.45; letter-spacing: -0.1px; }
 .pth-session.reflecting { padding: 8px 16px 40px; max-width: 560px; margin: 0 auto; width: 100%; box-sizing: border-box; }
 .pth-reflect-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 6px; }

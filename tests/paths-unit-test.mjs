@@ -14,7 +14,7 @@ import {
   readPaths, pathState, beginPath, setFocus, pausePath, resumePath, clearFocus, withPath, freshPathState,
   startedPathIds, sessionRecord, addSession, updateSession, addToolUse, addMoment, removeMoment, addReflection,
   removeReflection, setAbility, markAbilityAsked, stageThresholds, stageOf, stageHistory,
-  lastActivity, practisedOn, welcomeBackDue, preferredPractice, preferredMinutes, settledPractice, nextPassage,
+  lastActivity, practisedOn, welcomeBackDue, preferredPractice, preferredMinutes, nextPassage,
   visiblePassages, visibleWays, visiblePractices, visibleReasons, shouldAskFeeling, abilityToAsk, maySuggest,
   markSuggested, milestones, isRhythmDay, weekdayOf, daysBetween, firstSessionFor, planVerb,
 } from '../src/utils/paths.js';
@@ -63,10 +63,13 @@ check('plan sentence: one minute is singular', /1 minute\.$/.test(F.planSentence
 const sw = F.focusSwitchCopy(recovery, wisdom);
 check('focus switch: the other Path keeps everything', /Wisdom keeps everything/.test(sw.body) && sw.confirm === 'Focus on Recovery' && sw.keep === 'Keep Wisdom as my focus');
 check('the Forge Daily note says Paths never earn or cost XP, with the real rate', /never earns or costs XP/.test(F.forgeDailyDisclosure(1200)) && /1,200 XP/.test(F.forgeDailyDisclosure(1200)));
+check("…and says plainly that practicing a Path doesn't log a Forge Daily day or tick a habit", /Practicing a Path doesn't log a day or tick a habit there\./.test(F.forgeDailyDisclosure(60)));
 check('"This isn\'t working" offers another Path, keeping this one', F.STUCK.answers.find(a => a.id === 'else').reply(wisdom) === 'Explore another Path. Wisdom will be here, exactly as you left it.');
 check('the crisis line names 988', /988/.test(F.CRISIS_LINE));
 check('milestone words come from the Path', F.milestoneLabel({ kind: 'started' }, { spec: recovery }) === 'Started Recovery'
-  && F.milestoneLabel({ kind: 'settled' }, { spec: wisdom, refName: 'Evening Review' }) === 'Evening Review became your practice');
+  && F.milestoneLabel({ kind: 'ability' }, { spec: wisdom, refName: 'Read slowly' }) === 'Read slowly');
+check('no milestone is earned by repeating a practice: the framework has no "settled" milestone', !('settled' in F.MILESTONE_PROMPTS)
+  && F.milestoneLabel({ kind: 'settled' }, { spec: wisdom, refName: 'Evening Review' }) === '' && !('ownPracticeLine' in F));
 const fwCode = readFileSync(join(process.cwd(), 'src/data/paths/framework.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 check('the framework names no Path', !/calm_mind|calmMind|Calm Mind|The Art of Recovery|Pursuit of Wisdom/.test(fwCode));
 
@@ -88,22 +91,37 @@ for (const s of THREE) {
   const problems = validatePathSpec(s);
   check(`${s.shortName}: passes the format check`, problems.length === 0, problems.slice(0, 3).join(' | '));
   check(`${s.shortName}: every practice can run in this build`, s.practices.every(p => F.RUNNABLE_KINDS.includes(p.kind)));
-  check(`${s.shortName}: research sources are marked unverified`, s.sourcesVerified === false);
+  check(`${s.shortName}: research sources are marked verified`, s.sourcesVerified === true);
+  check(`${s.shortName}: every note that makes a research claim cites full references`,
+    s.notes.filter(n => n.research !== false).every(n => n.sources.length >= 1 && n.sources.every(src => src.length >= 40)));
+  check(`${s.shortName}: every note says how strong its evidence is`, s.notes.every(n => typeof n.evidence === 'string' && n.evidence.length > 5));
   check(`${s.shortName}: "Is this for you?" names a crisis line`, /988/.test(s.forYou));
   check(`${s.shortName}: abilities in all four stages, 2-3-3-2`, F.STAGE_IDS.map(st => s.abilities.filter(a => a.stage === st).length).join() === '2,3,3,2');
   check(`${s.shortName}: stages move at 2, 5 and 8 recognized`, stageThresholds(s).join() === '0,2,5,8');
 }
 const counts = (s) => [s.ways.length, s.practices.length, s.tools.length, s.abilities.length, s.notes.length, s.firstSessions.length].join('/');
 check('Calm Mind: 5 ways, 7 practices, 6 tools, 10 abilities, 11 notes, 4 first sessions', counts(calmMind) === '5/7/6/10/11/4', counts(calmMind));
-check('Recovery: 4 ways, 8 practices, 5 tools, 10 abilities, 10 notes, 3 first sessions', counts(recovery) === '4/8/5/10/10/3', counts(recovery));
+check('Recovery: 4 ways, 8 practices, 6 tools, 10 abilities, 11 notes, 3 first sessions', counts(recovery) === '4/8/6/10/11/3', counts(recovery));
 check('Wisdom: 6 ways, 9 practices, 6 tools, 10 abilities, 9 notes, 5 first sessions', counts(wisdom) === '6/9/6/10/9/5', counts(wisdom));
 check('content status: Calm Mind approved; Recovery and Wisdom are drafts for review',
   calmMind.contentStatus === 'approved' && recovery.contentStatus === 'draft' && wisdom.contentStatus === 'draft');
 check('Recovery uses guided practices and activities', [...new Set(recovery.practices.map(p => p.kind))].sort().join() === 'activity,guided');
 check('Wisdom uses reflections and activities', [...new Set(wisdom.practices.map(p => p.kind))].sort().join() === 'activity,reflection');
 check('Wisdom: 21 passages, 4 of them faith passages', wisdom.passages.length === 21 && wisdom.passages.filter(p => p.faith).length === 4);
-check('Wisdom: every passage is public domain, attributed and dated', wisdom.passages.every(p => p.publicDomain === true && p.author && p.work && p.year));
-check('Wisdom: passages are marked unverified word for word', wisdom.passagesVerified === false);
+check('Wisdom: every passage is attributed, and either quoted from the public domain or retold in our words',
+  wisdom.passages.every(p => p.author && p.work && (p.retold ? !p.translator && !p.publicDomain : p.publicDomain === true && p.year)));
+check('Wisdom: passages are verified word for word, each quotation naming what it was checked against',
+  wisdom.passagesVerified === true && wisdom.passages.filter(p => !p.retold).every(p => typeof p.checked === 'string' && p.checked.length > 10));
+// Translators whose work is public domain in the US and wherever protection
+// lasts 70 years after death: each died before 1956.
+const PD_TRANSLATORS = { 'Elizabeth Carter': 1806, 'George Long': 1879, 'Benjamin Jowett': 1893, 'James Legge': 1897, 'Thomas Wentworth Higginson': 1911, 'W. F. Trotter': 1945 };
+check('Wisdom: every quotation\'s translator died before 1956', wisdom.passages.filter(p => !p.retold && p.translator).every(p => PD_TRANSLATORS[p.translator] < 1956),
+  wisdom.passages.filter(p => !p.retold && p.translator && !(PD_TRANSLATORS[p.translator] < 1956)).map(p => p.translator).join());
+check('Wisdom: no Ross, Gummere or King James text; scripture is the American Standard Version',
+  !wisdom.passages.some(p => /Ross|Gummere/.test(p.translator || '') || /King James/.test(p.work))
+  && wisdom.passages.filter(p => p.faith).every(p => p.work === 'American Standard Version' && p.year === 1901));
+check('Wisdom: three passages are retold in our words (Seneca and Aristotle), 18 are quotations',
+  wisdom.passages.filter(p => p.retold).map(p => p.id).join() === 'seneca_time,aristotle_habit,aristotle_swallow');
 check('Wisdom: the conversation way has no set length, and its plan says so',
   wisdom.ways.find(w => w.id === 'conversation').untimed === true
   && F.planSentence({ anchor: 'dinner', verb: planVerb(wisdom, 'conversation'), untimed: true }) === "After dinner, I'll ask one good question.");
@@ -125,6 +143,10 @@ check('XP mentioned other than "no XP" is caught', broken({ honest: 'Earn 50 XP 
 check('streaks mentioned other than "no streaks" are caught', broken({ honest: 'Keep your streak alive.' }).some(p => /streaks are mentioned/.test(p)));
 check('a Path marked default is caught', broken({ default: true }).some(p => /may not be marked "default"/.test(p)));
 check('a passage not in the public domain is caught', broken({ passages: [{ ...wisdom.passages[0], id: 'new', publicDomain: false }] }).some(p => /public domain/.test(p)));
+check('a retold passage that names a translator is caught', broken({ passages: [{ ...wisdom.passages.find(p => p.retold), id: 'new', translator: 'R. M. Gummere' }] }).some(p => /is retold, so it names no translator/.test(p)));
+check('once passages are verified, a quotation must say what it was checked against', broken({ passages: [{ ...wisdom.passages[0], id: 'new', checked: undefined }] }).some(p => /checked against/.test(p)));
+check('once sources are verified, a research note without a source is caught', broken({ notes: [...wisdom.notes, { id: 'x', title: 'X', body: 'Studies show it works.', evidence: 'strong.', sources: [] }] }).some(p => /cites no source/.test(p)));
+check('…but a note marked as no research claim needs none', broken({ notes: [...wisdom.notes, { id: 'x', title: 'X', body: 'A tradition.', evidence: 'none.', sources: [], research: false }] }).length === 0);
 check('a trigger to an unknown ability is caught', broken({ triggers: { ...wisdom.triggers, 'tool:zoom_out': 'ghost' } }).some(p => /unknown ability "ghost"/.test(p)));
 check('an after-practice offer to an unknown practice is caught', broken({ feelings: [...wisdom.feelings, { id: 'odd', label: 'Odd', reply: 'Hm.', actions: [{ label: 'X', to: 'practice:ghost' }] }] }).some(p => /unknown practice "ghost"/.test(p)));
 check('too few abilities is caught', broken({ abilities: wisdom.abilities.slice(0, 4) }).some(p => /at least six abilities/.test(p)));
@@ -239,9 +261,18 @@ J = withPath(J, 'wisdom', s => addSession(s, sessionRecord({ practiceId: 'slow_r
 const JW = pathState(J, 'wisdom');
 const ms = milestones(wisdom, JW);
 const kinds = ms.map(m => m.kind);
-check('milestones: started, first, abilities, a stage, a practice of their own, a return', ['started', 'first', 'ability', 'stage', 'settled', 'returned'].every(k => kinds.includes(k)), kinds.join());
+check('milestones: started, first, abilities, a stage, a return', ['started', 'first', 'ability', 'stage', 'returned'].every(k => kinds.includes(k)), kinds.join());
 check('milestones are newest first, each with a stable key', ms[0].kind === 'returned' && ms.every(m => m.key) && new Set(ms.map(m => m.key)).size === ms.length);
-check('the settled practice is the one chosen most', settledPractice(wisdom, JW)?.id === 'evening_review');
+check('seven sessions of the same practice earn no milestone of their own', !kinds.includes('settled') && kinds.filter(k => k === 'first').length === 1);
+// Competence, enjoyment and independence, not repetition: forty days of the
+// same practice, every day, add nothing to the journey beyond starting.
+let REP = freshPathState('writing', day(0));
+for (let i = 0; i < 40; i++) REP = addSession(REP, sessionRecord({ practiceId: 'evening_review', kind: 'reflection', minutes: 10, seconds: 600, completed: true, first: i === 0, today: day(i) }));
+check('forty days of the same practice: still only "started" and "first", and Discover', milestones(wisdom, REP).map(m => m.kind).sort().join() === 'first,started' && stageOf(wisdom, REP).id === 'discover');
+const ONE = setAbility(wisdom, freshPathState('writing', day(0)), 'learn_from_days', 'yes', day(0));
+check('one ability recognized, with no practice at all, is on the journey', milestones(wisdom, ONE).some(m => m.kind === 'ability' && m.ref === 'learn_from_days'));
+const OWN = { ...freshPathState('writing', day(0)), ownPractice: true, ownPracticeOn: day(1) };
+check('choosing your own practice is Embrace and a milestone, with no sessions needed', stageOf(wisdom, OWN).id === 'embrace' && milestones(wisdom, OWN).some(m => m.kind === 'own'));
 check('welcome back after two weeks away, once', welcomeBackDue(JW, day(44)) && !welcomeBackDue({ ...JW, welcomeBackSeenFor: lastActivity(JW) }, day(44)) && !welcomeBackDue(JW, day(40)));
 check('practised on a date: a session or a tool', practisedOn(JW, day(1)) && !practisedOn(JW, day(20)));
 check('lighter for a while wins until another length is chosen', preferredMinutes(wisdom, { ...freshPathState(null, T), minutesOverride: 2 }, 'slow_reading') === 2);

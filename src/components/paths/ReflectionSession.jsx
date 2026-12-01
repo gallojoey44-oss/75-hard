@@ -7,19 +7,25 @@ import { STAYED_PAST_SECONDS } from '../../utils/pathSession';
 import { REFLECTION_COPY } from '../../data/paths/framework';
 import { ringBell, useWakeLock } from './PathSession';
 
-/** "Epictetus, Enchiridion 1, tr. Elizabeth Carter (1758)" */
+/**
+ * "Epictetus, Enchiridion, 5, tr. Elizabeth Carter (1758)"; a passage retold
+ * in our own words says so: "Seneca, Letters to Lucilius, 1 · retold in our words".
+ */
 export function passageSource(p) {
   if (!p) return '';
   const by = [p.author, p.work].filter(Boolean).join(', ');
+  if (p.retold) return `${by} · ${REFLECTION_COPY.retold}`;
   return `${by}${p.translator ? `, tr. ${p.translator}` : ''}${p.year ? ` (${p.year})` : ''}`;
 }
 
 export function PassageCard({ passage }) {
   if (!passage) return null;
   return (
-    <figure className="pth-passage" data-testid="passage" data-passage={passage.id}>
+    <figure className={`pth-passage${passage.retold ? ' retold' : ''}`} data-testid="passage" data-passage={passage.id} data-retold={passage.retold ? 'yes' : 'no'}>
       <div className="pth-card-kicker">{passage.theme}</div>
-      <blockquote className="pth-passage-text">{passage.text}</blockquote>
+      {passage.retold
+        ? <p className="pth-passage-text">{passage.text}</p>
+        : <blockquote className="pth-passage-text">{passage.text}</blockquote>}
       <figcaption className="pth-passage-source">{passageSource(passage)}</figcaption>
     </figure>
   );
@@ -106,7 +112,7 @@ export default function ReflectionSession({ practice, first = null, passage = nu
         {passage && (
           <div className="pth-field" data-testid="passage-preview">
             <div className="pth-field-label">Today’s passage</div>
-            <p className="pth-p"><strong>{passage.theme}</strong> · {passage.author}</p>
+            <p className="pth-p"><strong>{passage.theme}</strong> · {passage.author}{passage.retold ? ` · ${REFLECTION_COPY.retold}` : ''}</p>
             {!first && onOtherPassage && (
               <button type="button" className="pth-link" onClick={onOtherPassage} data-testid="passage-other">{REFLECTION_COPY.chooseAnother}</button>
             )}

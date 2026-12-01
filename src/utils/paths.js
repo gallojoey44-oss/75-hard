@@ -410,20 +410,6 @@ export function nextPassage(spec, state, faithOn = false, faithOnly = false) {
   return list.find(p => !read[p.id]) || list[0];
 }
 
-/**
- * "Breath Focus has become your practice." Said when one practice is clearly
- * the one a person keeps coming back to. A statement of preference, not an
- * award: nothing depends on it.
- */
-export function settledPractice(spec, state) {
-  const recent = (state?.sessions || []).filter(s => !s.first).slice(-6);
-  if (recent.length < 5) return null;
-  const count = new Map();
-  for (const s of recent) count.set(s.practiceId, (count.get(s.practiceId) || 0) + 1);
-  const [id, n] = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
-  return n >= 4 ? getPractice(spec, id) : null;
-}
-
 // ── Rhythm ──────────────────────────────────────────────────────────────────
 
 /** True when the person chose particular days and this date is one of them. */
@@ -497,10 +483,11 @@ export function markSuggested(state, today) {
 
 /**
  * The person's journey, newest first, read entirely from what they have done
- * and chosen: starting, a first practice, each ability recognized, each stage
- * reached, a practice becoming theirs, coming back after a break, choosing
- * their own practice. None is a count, and none is ever taken away for
- * absence. Each carries a stable key so a reflection can be attached to it.
+ * and chosen: starting, a first practice, each ability they recognize in
+ * themselves, each stage that follows from those, coming back after a break,
+ * choosing their own practice. None comes from a count of sessions or
+ * minutes: doing the same practice again earns nothing, and none is ever taken
+ * away for absence. Each carries a stable key so a reflection can be attached.
  */
 export function milestones(spec, state) {
   if (!state) return [];
@@ -518,13 +505,6 @@ export function milestones(spec, state) {
   }
   for (const st of stageHistory(spec, state)) {
     out.push({ key: `stage:${st.stageId}`, kind: 'stage', date: st.on, ref: st.stageId });
-  }
-
-  // A practice becoming theirs: the first session after which it was settled.
-  const sessions = state.sessions || [];
-  for (let i = 0; i < sessions.length; i++) {
-    const p = settledPractice(spec, { sessions: sessions.slice(0, i + 1) });
-    if (p) { out.push({ key: `settled:${p.id}`, kind: 'settled', date: sessions[i].date, ref: p.id }); break; }
   }
 
   // Coming back after a break of two weeks or more.

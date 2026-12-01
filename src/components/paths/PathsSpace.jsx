@@ -10,14 +10,14 @@ import { AVAILABLE_PATHS, LIBRARY_AREAS, getPathSpec } from '../../data/paths';
 import {
   STAGES, AREAS, LIBRARY, GUIDANCE, FEELING_QUESTION, LIKED_LABEL, ABILITY_CHECK, KEEP_SIMPLE,
   DEFAULT_RHYTHM, DAYS, TIMES, RHYTHM_COPY, MAKE_IT_YOURS, planSentence, WELCOME_BACK, STUCK,
-  ownPracticeBody, ownPracticeLine, MILESTONE_PROMPTS, LOOK_BACK_PROMPTS, CRISIS_LINE, PRIVACY,
+  ownPracticeBody, MILESTONE_PROMPTS, LOOK_BACK_PROMPTS, CRISIS_LINE, PRIVACY, NOTE_COPY, REFLECTION_COPY,
   forgeDailyDisclosure, focusSwitchCopy, PATH_STATUS, notFocusLine, JOURNEY, milestoneLabel, ON_YOUR_OWN,
 } from '../../data/paths/framework';
 import {
   readPaths, pathState, withPath, freshPathState, beginPath, setFocus, pausePath, resumePath, clearFocus,
   sessionRecord, addSession, updateSession, addToolUse, addMoment, removeMoment, addReflection, removeReflection,
   setAbility, markAbilityAsked, markNoteSeen, recognizedAbilities, stageOf, welcomeBackDue, lastActivity,
-  preferredPractice, preferredMinutes, settledPractice, shouldAskFeeling, abilityToAsk, maySuggest, markSuggested,
+  preferredPractice, preferredMinutes, shouldAskFeeling, abilityToAsk, maySuggest, markSuggested,
   firstSessionFor, planVerb, visibleWays, visiblePractices, visibleReasons, visiblePassages, nextPassage,
   getWay, getPractice, getFirstSession, getTool, getAbility, getNote, getPassage, isRhythmDay, practisedOn,
   milestones, startedPathIds,
@@ -343,7 +343,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate }) {
                 <RowButton
                   key={p.id}
                   title={p.theme}
-                  sub={`${p.author}${state?.passagesRead?.[p.id] ? ' · read before' : ''}`}
+                  sub={`${p.author}${p.retold ? ` · ${REFLECTION_COPY.retold}` : ''}${state?.passagesRead?.[p.id] ? ' · read before' : ''}`}
                   testid={`passage-${p.id}`}
                   onClick={() => replace('session', { pathId: spec.id, practiceId: practice.id, passageId: p.id, minutes: top.params.minutes })}
                 />
@@ -1023,7 +1023,6 @@ function PathHome({ spec, state, isFocus, hasFocus, today, faithOn, update, onSt
   const practice = preferredPractice(spec, state, faithOn);
   const untimed = isUntimed(practice);
   const minutes = practice && !untimed ? preferredMinutes(spec, state, practice.id) : 0;
-  const settled = settledPractice(spec, state);
   const welcome = welcomeBackDue(state, today);
   const recognized = recognizedAbilities(spec, state).map(id => getAbility(spec, id));
   const plan = planSentence(state.plan);
@@ -1121,7 +1120,6 @@ function PathHome({ spec, state, isFocus, hasFocus, today, faithOn, update, onSt
               <div>
                 <div className="pth-card-kicker">Your practice</div>
                 <div className="pth-card-title">{practice.name}</div>
-                {settled && <div className="pth-small" data-testid="settled-line">{ownPracticeLine(settled.name)}</div>}
               </div>
             </div>
             {plan && <p className="pth-plan" data-testid="home-plan">{plan}</p>}
@@ -1310,6 +1308,16 @@ function NoteView({ note, onSeen }) {
       <div className="mtx-kicker">Understanding</div>
       <h2 className="mtx-title">{note.title}</h2>
       <p className="pth-p">{note.body}</p>
+      <div className="pth-evidence" data-testid="note-evidence">
+        <div className="pth-card-kicker">{note.research === false ? NOTE_COPY.noClaim : NOTE_COPY.evidence}</div>
+        <p className="pth-small">{note.evidence.charAt(0).toUpperCase() + note.evidence.slice(1)}</p>
+      </div>
+      {(note.sources || []).length > 0 && (
+        <details className="pth-sources" data-testid="note-sources">
+          <summary>{NOTE_COPY.sources} ({note.sources.length})</summary>
+          <ol>{note.sources.map(src => <li key={src}>{src}</li>)}</ol>
+        </details>
+      )}
     </div>
   );
 }
@@ -1319,12 +1327,14 @@ function NoteView({ note, onSeen }) {
 function Journey({ spec, state, today, update, go }) {
   const list = milestones(spec, state);
   const own = (key) => state.reflections.filter(r => r.key === `milestone:${key}`);
-  const notes = state.reflections.filter(r => !String(r.key).startsWith('milestone:')).slice().reverse();
+  // Nothing written is ever hidden: a reflection whose milestone no longer
+  // appears stays with the notes.
+  const listed = new Set(list.map(m => `milestone:${m.key}`));
+  const notes = state.reflections.filter(r => !listed.has(String(r.key))).slice().reverse();
   const lookPrompt = LOOK_BACK_PROMPTS[Number(String(today).slice(8, 10) || 0) % LOOK_BACK_PROMPTS.length];
   const refName = (m) => {
     if (m.kind === 'first') return m.refType === 'tool' ? getTool(spec, m.ref)?.name : getPractice(spec, m.ref)?.name;
     if (m.kind === 'ability') return getAbility(spec, m.ref)?.name;
-    if (m.kind === 'settled') return getPractice(spec, m.ref)?.name;
     return null;
   };
   return (

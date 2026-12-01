@@ -140,7 +140,11 @@ export function validatePathSpec(spec, { runnable = spec?.available !== false } 
   // Understanding
   unique(spec.notes, 'note');
   need((spec.notes || []).length >= 4, 'needs at least four Understanding notes');
-  for (const n of spec.notes || []) need(n.title && n.body && n.evidence && Array.isArray(n.sources), `note "${n.id}" needs title, body, evidence and sources`);
+  for (const n of spec.notes || []) {
+    need(n.title && n.body && n.evidence && Array.isArray(n.sources), `note "${n.id}" needs title, body, evidence and sources`);
+    // Once sources are verified, a note that makes a research claim must cite it.
+    if (spec.sourcesVerified && n.research !== false) need((n.sources || []).length >= 1, `note "${n.id}" makes a research claim but cites no source`);
+  }
 
   // After a practice
   need((spec.feelings || []).length >= 4, 'needs at least four after-practice answers');
@@ -162,10 +166,16 @@ export function validatePathSpec(spec, { runnable = spec?.available !== false } 
   need((spec.plan?.anchors || []).length >= 2 && (spec.plan?.places || []).length >= 2 && (spec.plan?.minutes || []).length >= 2, 'needs plan anchors, places and minutes');
 
   // Passages
+  // A passage is either quoted from a public-domain text, or retold in our own
+  // words and marked so. Once passages are verified, every quotation names the
+  // text its wording was checked against.
   unique(spec.passages, 'passage');
+  if ((spec.passages || []).length) need(typeof spec.passagesVerified === 'boolean', 'passagesVerified must say whether passages were checked');
   for (const p of spec.passages || []) {
     need(p.text && p.author && p.work && p.theme && (p.questions || []).length >= 2, `passage "${p.id}" needs text, author, work, theme and questions`);
-    need(p.publicDomain === true, `passage "${p.id}" must be in the public domain`);
+    need(p.publicDomain === true || p.retold === true, `passage "${p.id}" must be quoted from the public domain, or retold in our own words`);
+    if (p.retold) need(!p.translator && !p.publicDomain, `passage "${p.id}" is retold, so it names no translator and isn't a quotation`);
+    else if (spec.passagesVerified) need(typeof p.checked === 'string' && p.checked.trim(), `passage "${p.id}" must say what its wording was checked against`);
   }
 
   // Safety

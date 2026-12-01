@@ -167,12 +167,14 @@ await tap('[data-testid="try-reading"]');
 await page.waitForSelector('[data-testid="fd-disclosure"]', { timeout: 5000 });
 const disc = await text('[data-testid="fd-disclosure"]');
 check('B: the Forge Daily note comes first, with the real rate', /Your Path never earns or costs XP/.test(disc) && /missed day there costs 60 XP/.test(disc), disc.replace(/\s+/g, ' ').slice(0, 160));
+check("B: …and says practicing a Path doesn't log a Forge Daily day or tick a habit", /Practicing a Path doesn't log a day or tick a habit there\./.test(disc));
 await tap('[data-testid="fd-keep"]');
 check('B: First Reading opens with its own words', /Read slowly; there's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
 check('B: …and names today\'s passage', /What is up to you/.test(await text('[data-testid="passage-preview"]')));
 await tap('[data-testid="session-begin"]');
 const passage = await text('[data-testid="passage"]');
-check('B: the passage is shown with its source', /Some things are in our control and others not\./.test(passage) && /Epictetus, Enchiridion, 1, tr\. Elizabeth Carter \(1758\)/.test(passage));
+check('B: the passage is shown with its source, as verified', /There are things which are within our power, and there are things which are beyond our power\./.test(passage)
+  && /Epictetus, Enchiridion, 1, tr\. Thomas Wentworth Higginson \(1865\)/.test(passage) && (await page.locator('[data-testid="passage"]').getAttribute('data-retold')) === 'no');
 check('B: the questions come one at a time', /Question 1 of 3/.test(await text('[data-testid="reflect-question"]')));
 await tap('[data-testid="question-next"]');
 await tap('[data-testid="question-next"]');
@@ -222,6 +224,7 @@ check('C: Lifetime XP unchanged', after.lifetime === before.lifetime, `${after.l
 check('C: Challenge XP unchanged', after.challenge === before.challenge, `${after.challenge} vs ${before.challenge}`);
 check('C: rank unchanged', after.rank === before.rank);
 check('C: day records untouched — no habit ticked', after.allDays === before.allDays);
+check("C: Forge Daily: today has no record from Path practice, so it still counts as a day to log", !JSON.parse(after.allDays).me[5]);
 check('C: archives untouched', after.archives === before.archives);
 check('C: every profile field but paths is untouched', after.profiles === before.profiles);
 
@@ -426,7 +429,11 @@ console.log('\n── K. Understanding, when it isn\'t working, welcome back');
 await tap('[data-testid="open-notes"]');
 check('K: nine Understanding notes', (await count('[data-testid^="note-"]')) === 9);
 await tap('[data-testid="note-distance"]');
-check('K: a note says how strong the evidence is', /studies are small to moderate in size/.test(await text('[data-testid="paths-note"]')));
+check('K: a note says how strong the evidence is', /How strong is the evidence\?/.test(await text('[data-testid="note-evidence"]')) && /Moderate, from three experiments/.test(await text('[data-testid="note-evidence"]')));
+check('K: …and lists its full sources, folded away', /Sources \(2\)/.test(await text('[data-testid="note-sources"] summary'))
+  && (await page.locator('[data-testid="note-sources"]').getAttribute('open')) === null);
+await tap('[data-testid="note-sources"] summary');
+check("K: …which open to the full references", /Exploring Solomon's paradox/.test(await text('[data-testid="note-sources"] ol')) && /Psychological Science, 25\(8\), 1571–1580/.test(await text('[data-testid="note-sources"] ol')));
 check('K: …and is marked read', !!(await ps('wisdom')).notesSeen.distance);
 await tap('.mtx-back');
 await tap('.mtx-back');
@@ -473,7 +480,7 @@ await tap('[data-testid="practice-faith_reading"]');
 await tap('[data-testid="practice-start"]');
 check('L: reading with faith uses Scripture passages', /Get understanding/.test(await text('[data-testid="passage-preview"]')));
 await tap('[data-testid="session-begin"]');
-check('L: …Proverbs, from the King James Version', /Wisdom is the principal thing/.test(await text('[data-testid="passage"]')) && /King James Version/.test(await text('[data-testid="passage"]')));
+check('L: …Proverbs, from the American Standard Version', /Wisdom is the principal thing; therefore get wisdom; Yea, with all thy getting get understanding\./.test(await text('[data-testid="passage"]')) && /Proverbs 4:7, American Standard Version \(1901\)/.test(await text('[data-testid="passage"]')));
 await tick(90_000);
 await tap('[data-testid="session-finish"]');
 await tap('[data-testid="after-done"]');
@@ -486,6 +493,21 @@ await tap('.mtx-back');
 await tap('[data-testid="home-other"]');
 await tap('[data-testid="practice-evening_review"]');
 check('L: with Keep it simple, refinements wait until asked for', (await page.locator('.mtx-sec-h', { hasText: 'Variations' }).count()) === 0 && (await page.locator('.pth-link', { hasText: 'Variations and refinements' }).count()) === 1);
+// A passage retold in our own words says so everywhere it appears.
+await tap('.mtx-back');
+await tap('[data-testid="practice-slow_reading"]');
+await tap('[data-testid="practice-passages"]');
+check('L: the passage list marks a retold passage', /Seneca · retold in our words/.test(await text('[data-testid="passage-seneca_time"]'))
+  && !/retold/.test(await text('[data-testid="passage-marcus_morning"]')));
+await tap('[data-testid="passage-seneca_time"]');
+check('L: …and so does the reading', /retold in our words/.test(await text('[data-testid="passage-preview"]')));
+await tap('[data-testid="session-begin"]');
+const retold = await text('[data-testid="passage"]');
+check('L: …shown as our words, not a quotation, with its source', (await page.locator('[data-testid="passage"]').getAttribute('data-retold')) === 'yes'
+  && (await count('[data-testid="passage"] blockquote')) === 0 && /In his first letter to his friend Lucilius/.test(retold) && /Seneca, Letters to Lucilius, 1 · retold in our words/.test(retold));
+const sessionsBefore = (await ps('wisdom')).sessions.length;
+await tap('[data-testid="session-finish"]');
+check('L: …and leaving at once records nothing', (await ps('wisdom')).sessions.length === sessionsBefore);
 await closeSpace();
 const meBefore = JSON.stringify((await store('profiles')).me.paths);
 await gotoTab('Home');

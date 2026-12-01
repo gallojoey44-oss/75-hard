@@ -8,9 +8,11 @@
  * working", your own practice, the crisis line and privacy. This module
  * imports nothing, so it cannot reach the XP engine even by accident.
  *
- * SOURCES. The research notes' references were cited from memory: PubMed and
- * doi.org were unreachable when the content was written. Each claim must be
- * checked against its abstract before this Path ships; `sourcesVerified` says so.
+ * SOURCES. Every research note was checked against its sources in December
+ * 2026: bibliographic details and each claim against the abstract, the
+ * publisher's page or the full text (see the Path's content doc for the
+ * verification table). Where a note said more than its source supports, its
+ * wording was corrected; the approved wording is otherwise unchanged.
  */
 
 // ── The Path page ───────────────────────────────────────────────────────────
@@ -446,42 +448,57 @@ const ABILITIES = [
 
 
 // ── Understanding ───────────────────────────────────────────────────────────
-// The text under each title is the in-app copy. `evidence` and `sources` are
-// for review, and the sources are not yet verified.
+// The text under each title is the in-app copy, shown with how strong the
+// evidence is and the full sources. Every claim was checked against its
+// sources in December 2026 (see `sourcesVerified`); a note marked
+// `research: false` makes no research claim.
 
 const NOTES = [
   {
     id: 'wander', title: "Your mind will wander, and that's the practice",
     body: "Minds wander constantly. In one large study that checked in with people through their phones, their minds were wandering in nearly half of the moments sampled. Meditation doesn't stop this. It trains the moment you notice and come back. Researchers describe focused practice as a repeating cycle: drifting, noticing, returning, staying. Each return is a repetition of the skill.",
     evidence: 'moderate for how common wandering is; the cycle is a descriptive model.',
-    sources: ['Killingsworth and Gilbert, 2010', 'Hasenkamp and others, 2012'],
+    sources: [
+      'Killingsworth, M. A., & Gilbert, D. T. (2010). A wandering mind is an unhappy mind. Science, 330(6006), 932.',
+      'Hasenkamp, W., Wilson-Mendenhall, C. D., Duncan, E., & Barsalou, L. W. (2012). Mind wandering and attention during focused meditation: a fine-grained temporal analysis of fluctuating cognitive states. NeuroImage, 59(1), 750–760.',
+    ],
   },
   {
     id: 'slow_breathing', title: 'Why slow breathing can feel calming',
-    body: 'Your heart rate rises a little as you breathe in and eases as you breathe out. Slow breathing with longer breaths out leans into that easing. Studies of breathing at around six breaths a minute link it with higher heart rate variability, and with people reporting that they feel more relaxed. Most of these studies are small and short, and people respond differently.',
-    evidence: 'limited, from small studies.',
-    sources: ['Zaccaro and others, 2018'],
+    body: 'Your heart rate rises a little as you breathe in and eases as you breathe out. Slow breathing with longer breaths out leans into that easing. Studies of slow breathing, often around six breaths a minute, link it with higher heart rate variability, and with people reporting that they feel more relaxed. Most of these studies are small and short, and people respond differently.',
+    evidence: 'moderate for heart rate variability, from a meta-analysis of many studies; limited for feeling more relaxed, from small studies.',
+    sources: [
+      'Zaccaro, A., et al. (2018). How breath-control can change your life: a systematic review on psycho-physiological correlates of slow breathing. Frontiers in Human Neuroscience, 12, 353.',
+      'Laborde, S., Allen, M. S., Borges, U., et al. (2022). Effects of voluntary slow breathing on heart rate and heart rate variability: a systematic review and a meta-analysis. Neuroscience & Biobehavioral Reviews, 138, 104711.',
+    ],
   },
   {
     id: 'settling_breath', title: 'The settling breath',
-    body: "The settling breath, sometimes called a cyclic sigh, is a double breath in followed by a long breath out. In a month-long randomized study, five minutes a day of it was linked to a larger lift in positive mood than mindfulness meditation, and to a slower resting breathing rate. That's one study with a modest effect, so treat it as a promising tool, not a proven treatment.",
+    body: "The settling breath, sometimes called a cyclic sigh, is a double breath in followed by a long breath out. In a month-long randomized study, five minutes a day of it was linked to a larger lift in positive mood than mindfulness meditation, and to a larger drop in breathing rate. That's one study with a modest effect, so treat it as a promising tool, not a proven treatment.",
     evidence: 'limited, one randomized trial.',
-    sources: ['Balban and others, 2023'],
+    sources: [
+      'Balban, M. Y., et al. (2023). Brief structured respiration practices enhance mood and reduce physiological arousal. Cell Reports Medicine, 4(1), 100895.',
+    ],
   },
   {
     id: 'research', title: "What meditation research does and doesn't show",
-    body: "Large reviews of meditation programs find small-to-moderate improvements in anxiety, depression and pain for some people. They find no evidence that meditation works better than other active approaches, such as exercise or therapy. Evidence for effects on stress, attention and sleep is weaker. Meditation isn't a cure, and it isn't for everyone. It's a skill that many people find useful.",
-    evidence: 'moderate, from a meta-analysis of randomized trials.',
-    sources: ['Goyal and others, 2014'],
+    body: "A large review of meditation programs found small-to-moderate improvements in anxiety, depression and pain for some people. It found no evidence that meditation works better than other active approaches, such as exercise or therapy, and the evidence for effects on stress, attention and sleep was weaker. Meditation isn't a cure, and it isn't for everyone. It's a skill that many people find useful.",
+    evidence: 'moderate, from a meta-analysis of 47 randomized trials.',
+    sources: [
+      'Goyal, M., et al. (2014). Meditation programs for psychological stress and well-being: a systematic review and meta-analysis. JAMA Internal Medicine, 174(3), 357–368.',
+    ],
   },
   {
     id: 'naming', title: 'Naming feelings',
     body: "Putting a feeling into words, even one word, appears to take some of the edge off it. In lab studies, naming emotions reduced activity in brain areas involved in emotional reactions, and people reported feeling less distressed. The effects are usually modest, and naming doesn't make a feeling go away. It gives you a moment of choice.",
-    evidence: 'moderate, from laboratory studies.',
-    sources: ['Lieberman and others, 2007', 'Torre and Lieberman, 2018'],
+    evidence: 'moderate, from laboratory studies; some later studies are mixed.',
+    sources: [
+      'Lieberman, M. D., et al. (2007). Putting feelings into words: affect labeling disrupts amygdala activity in response to affective stimuli. Psychological Science, 18(5), 421–428.',
+      'Torre, J. B., & Lieberman, M. D. (2018). Putting feelings into words: affect labeling as implicit emotion regulation. Emotion Review, 10(2), 116–124.',
+    ],
   },
   {
-    id: 'calm_feeling', title: "Calm isn't the absence of feeling",
+    id: 'calm_feeling', title: "Calm isn't the absence of feeling", research: false,
     body: "Calm doesn't mean feeling nothing, or always feeling peaceful. It means having enough steadiness to notice what you feel and choose what to do. A calm person can still be angry, sad or nervous. They're less likely to be carried away by it.",
     evidence: "none needed. This describes what the Path aims for; it isn't a research claim.",
     sources: [],
@@ -489,32 +506,45 @@ const NOTES = [
   {
     id: 'short_regular', title: 'Short and regular',
     body: "There's no agreed ideal amount of practice. Studies use anything from a few minutes a day to long courses. In one study of new daily habits, it took about two months on average for a habit to feel automatic, with a very wide range, and missing a single day didn't undo the progress. A practice you enjoy and keep is worth more than an ideal one you drop.",
-    evidence: 'moderate for habit formation; the ideal amount of practice is unsettled.',
-    sources: ['Lally and others, 2010'],
+    evidence: 'moderate for habit formation, from one study of 96 people; the ideal amount of practice is unsettled.',
+    sources: [
+      'Lally, P., van Jaarsveld, C. H. M., Potts, H. W. W., & Wardle, J. (2010). How are habits formed: modelling habit formation in the real world. European Journal of Social Psychology, 40(6), 998–1009.',
+    ],
   },
   {
     id: 'sleep', title: 'Winding down and sleep',
     body: 'A body scan or slow breathing can be a gentle part of winding down. Reviews of randomized trials suggest mindfulness practice can improve self-reported sleep quality for some people, though the evidence is moderate at best. If sleep problems last for months, the treatment with the strongest evidence is cognitive behavioral therapy for insomnia (CBT-I), and a doctor can point you to it.',
     evidence: 'moderate for mindfulness and sleep quality; CBT-I is the recommended first treatment for chronic insomnia.',
-    sources: ['Rusch and others, 2019', 'Qaseem and others, 2016'],
+    sources: [
+      'Rusch, H. L., et al. (2019). The effect of mindfulness meditation on sleep quality: a systematic review and meta-analysis of randomized controlled trials. Annals of the New York Academy of Sciences, 1445(1), 5–16.',
+      'Qaseem, A., et al. (2016). Management of chronic insomnia disorder in adults: a clinical practice guideline from the American College of Physicians. Annals of Internal Medicine, 165(2), 125–133.',
+    ],
   },
   {
     id: 'outside', title: 'Time outside',
     body: "Many people find time outdoors restful. In a large survey in England, people who spent about two hours a week in nature were more likely to report good health and wellbeing. That's an association, not proof that nature caused it. One theory holds that natural settings rest the effortful attention we use all day.",
-    evidence: 'an association from survey data; attention restoration is a theory.',
-    sources: ['White and others, 2019', 'Kaplan, 1995'],
+    evidence: 'an association from survey data of about 20,000 people; attention restoration is a theory.',
+    sources: [
+      'White, M. P., et al. (2019). Spending at least 120 minutes a week in nature is associated with good health and wellbeing. Scientific Reports, 9, 7730.',
+      'Kaplan, S. (1995). The restorative benefits of nature: toward an integrative framework. Journal of Environmental Psychology, 15(3), 169–182.',
+    ],
   },
   {
     id: 'rehearsing', title: 'Rehearsing hard moments',
-    body: 'Mentally rehearsing a task can improve how you perform it, especially when the task involves thinking and decisions, and it works best alongside real practice. Rehearsing a calm response is different from worrying: rehearsal has a plan and an ending, while worry goes in circles. If rehearsal turns into worry, stop and come back to your breath.',
-    evidence: 'moderate for mental practice and performance; using it for composure is an application of that research.',
-    sources: ['Driskell, Copper and Moran, 1994'],
+    body: 'Mentally rehearsing a task can improve how you perform it, especially when the task involves thinking and decisions, though real practice helps more. Rehearsing a calm response is different from worrying: rehearsal has a plan and an ending, while worry goes in circles. If rehearsal turns into worry, stop and come back to your breath.',
+    evidence: 'moderate for mental practice and performance, from meta-analyses; using it for composure is an application of that research.',
+    sources: [
+      'Driskell, J. E., Copper, C., & Moran, A. (1994). Does mental practice enhance performance? Journal of Applied Psychology, 79(4), 481–492.',
+      'Feltz, D. L., & Landers, D. M. (1983). The effects of mental practice on motor skill learning and performance: a meta-analysis. Journal of Sport Psychology, 5(1), 25–57.',
+    ],
   },
   {
     id: 'not_good', title: "When practice doesn't feel good",
-    body: "Sometimes practice brings up restlessness, sadness or anxiety. Reviews of meditation studies find that a minority of people report unpleasant experiences, most often anxiety or low mood. It's fine to stop, open your eyes, shorten the session or switch to moving. If difficult feelings stay with you, talk to someone you trust or a professional.",
-    evidence: 'moderate, from a systematic review.',
-    sources: ['Farias and others, 2020'],
+    body: "Sometimes practice brings up restlessness, sadness or anxiety. A large review of meditation studies found that a minority of people reported unpleasant experiences, most often anxiety or low mood. It's fine to stop, open your eyes, shorten the session or switch to moving. If difficult feelings stay with you, talk to someone you trust or a professional.",
+    evidence: 'moderate, from a systematic review of 83 studies.',
+    sources: [
+      'Farias, M., et al. (2020). Adverse events in meditation practices and meditation-based therapies: a systematic review. Acta Psychiatrica Scandinavica, 142(5), 374–393.',
+    ],
   },
 ];
 
@@ -624,7 +654,7 @@ export default {
   scene: 'lake',
   time: 'A few short sessions a week',
   contentStatus: 'approved',
-  sourcesVerified: false,
+  sourcesVerified: true,
   available: true,
   reasonsWord: 'calm',
   ways: WAYS,

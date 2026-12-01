@@ -1,20 +1,24 @@
 /**
  * The Pursuit of Wisdom — one Path of Growth.
  *
- * Content only, in the shared Path format (utils/pathSpec.js checks it). A
- * DRAFT for approval: "The Pursuit of Wisdom: Path Content" holds the same text
- * for review. It follows the seven Paths rules: enjoyment first, choice not a
- * schedule, one practice can be enough, skills for real life, honest claims,
- * independence, safe and kind. This module imports nothing.
+ * Content only, in the shared Path format (utils/pathSpec.js checks it). The
+ * final draft for approval: "The Pursuit of Wisdom: Path Content" holds the
+ * same text for review. It follows the seven Paths rules: enjoyment first,
+ * choice not a schedule, one practice can be enough, skills for real life,
+ * honest claims, independence, safe and kind. This module imports nothing.
  *
- * SOURCES. The research notes' references were cited from memory: PubMed and
- * doi.org were unreachable when the content was written. `sourcesVerified`
- * says so.
+ * SOURCES. Every research note was checked against its sources in December
+ * 2026 (bibliographic details, and each claim against the abstract, the
+ * publisher's page or the full text). The content doc holds the table.
  *
- * PASSAGES. Every passage is from a public-domain translation or text, quoted
- * from memory because Project Gutenberg and Wikisource were unreachable from
- * the environment it was written in. Each must be checked word for word
- * against its source before this Path ships: `passagesVerified` says so.
+ * PASSAGES. Every quotation was checked word for word against a transcription
+ * of the named translation (`checked` says which), and every one is in the
+ * public domain in the US and in countries that protect works for 70 years
+ * after the author's or translator's death. Where the wording could not be
+ * checked, or the translation is still protected outside the US, the passage
+ * is retold in our own words and marked `retold`, never quoted. Scripture is
+ * from the American Standard Version (1901), which carries no Crown rights in
+ * the UK, unlike the King James Version.
  */
 
 const WAYS = [
@@ -99,6 +103,7 @@ const PRACTICES = [
     variations: [
       { name: 'Paper', text: 'keep a small notebook just for this, and leave the phone out of it.' },
       { name: 'Themes', text: 'group what you keep by theme: work, people, courage, time.' },
+      { name: 'Shared', text: 'send one kept line to a friend, with a sentence on why it struck you.' },
     ],
     deeper: [
       'Read back over a season of entries and notice what you keep returning to.',
@@ -161,6 +166,7 @@ const PRACTICES = [
     variations: [
       { name: 'On paper', text: 'write by hand; it slows you down in a useful way.' },
       { name: 'Two sides', text: 'write for half the time on each side of a decision.' },
+      { name: 'A letter ahead', text: 'answer the question as a letter to yourself a year from now.' },
     ],
     deeper: [
       'Return to the same question a month later, without reading what you wrote, then compare.',
@@ -222,6 +228,7 @@ const PRACTICES = [
     variations: [
       { name: 'Out loud', text: 'say it to the person, and ask if you got it right.' },
       { name: 'In reverse', text: 'write the strongest case against a view you hold.' },
+      { name: 'With a friend', text: 'each of you argues the other side of something you disagree on, then compare.' },
     ],
     deeper: [
       'Steelman a view held by someone you find difficult.',
@@ -248,6 +255,7 @@ const PRACTICES = [
     variations: [
       { name: 'Indoors', text: 'pace a hallway or a room; the walking is what matters.' },
       { name: 'With someone', text: 'walk with a friend and give each other one question each.' },
+      { name: 'First thing', text: 'take the question out in the morning, before the day fills your head.' },
     ],
     deeper: [
       'Walk without a question and notice what your mind brings up by itself.',
@@ -279,6 +287,7 @@ const PRACTICES = [
     variations: [
       { name: 'Fly on the wall', text: 'picture the scene from a corner of the room, watching yourself and the others.' },
       { name: 'Letter to a friend', text: 'write the advice you would give a friend in exactly your situation.' },
+      { name: 'Ten years on', text: 'write a short note to yourself from ten years from now, about this situation.' },
     ],
     deeper: [
       'Use it in the moment, not only afterwards: a few seconds of distance before you reply.',
@@ -304,6 +313,7 @@ const PRACTICES = [
     variations: [
       { name: 'Aloud', text: 'read it aloud the second time.' },
       { name: 'Through the day', text: 'carry the word that stood out and return to it at midday and evening.' },
+      { name: 'Together', text: 'read the same passage with someone, and tell each other the word that stood out.' },
     ],
     deeper: [
       'Read the whole chapter the passage comes from, a little each day.',
@@ -349,8 +359,9 @@ const FIRST_SESSIONS = [
 const PASSAGES = [
   {
     id: 'epictetus_control', theme: 'What is up to you',
-    text: 'Some things are in our control and others not. Things in our control are opinion, pursuit, desire, aversion, and, in a word, whatever are our own actions. Things not in our control are body, property, reputation, command, and, in one word, whatever are not our own actions.',
-    author: 'Epictetus', work: 'Enchiridion, 1', translator: 'Elizabeth Carter', year: 1758,
+    text: 'There are things which are within our power, and there are things which are beyond our power.',
+    author: 'Epictetus', work: 'Enchiridion, 1', translator: 'Thomas Wentworth Higginson', year: 1865,
+    checked: 'Higginson, The Works of Epictetus (Little, Brown, 1865; 1891 printing).',
     questions: [
       "What in your life right now is up to you, and what isn't?",
       "Where are you spending energy on something that isn't yours to control?",
@@ -359,8 +370,9 @@ const PASSAGES = [
   },
   {
     id: 'epictetus_notions', theme: 'The story you tell',
-    text: 'Men are disturbed not by things, but by the principles and notions which they form concerning things.',
+    text: 'Men are disturbed, not by things, but by the principles and notions which they form concerning things.',
     author: 'Epictetus', work: 'Enchiridion, 5', translator: 'Elizabeth Carter', year: 1758,
+    checked: 'Carter, All the Works of Epictetus (1758), in a transcription of the 1758 text; capitals modernized.',
     questions: [
       'What upset you recently?',
       'What did you tell yourself about it?',
@@ -371,6 +383,7 @@ const PASSAGES = [
     id: 'marcus_morning', theme: 'Expect difficulty',
     text: 'Begin the morning by saying to thyself, I shall meet with the busy-body, the ungrateful, arrogant, deceitful, envious, unsocial. All these things happen to them by reason of their ignorance of what is good and evil.',
     author: 'Marcus Aurelius', work: 'Meditations, 2.1', translator: 'George Long', year: 1862,
+    checked: "Long's translation, in the MIT Internet Classics Archive and Standard Ebooks texts.",
     questions: [
       'Who might test your patience today?',
       "What might be going on for them that you can't see?",
@@ -381,6 +394,7 @@ const PASSAGES = [
     id: 'marcus_retreat', theme: 'A retreat within',
     text: 'Men seek retreats for themselves, houses in the country, sea-shores, and mountains; and thou too art wont to desire such things very much. But this is altogether a mark of the most common sort of men, for it is in thy power whenever thou shalt choose to retire into thyself.',
     author: 'Marcus Aurelius', work: 'Meditations, 4.3', translator: 'George Long', year: 1862,
+    checked: "Long's translation, in the MIT Internet Classics Archive text.",
     questions: [
       'Where do you go to get away?',
       'What helps you find quiet without going anywhere?',
@@ -388,18 +402,21 @@ const PASSAGES = [
     ],
   },
   {
-    id: 'marcus_be_such', theme: 'Less talk, more doing',
-    text: 'No longer talk at all about the kind of man that a good man ought to be, but be such.',
-    author: 'Marcus Aurelius', work: 'Meditations, 10.16', translator: 'George Long', year: 1862,
+    id: 'marcus_dyed', theme: 'What you dwell on',
+    text: 'Such as are thy habitual thoughts, such also will be the character of thy mind; for the soul is dyed by the thoughts.',
+    author: 'Marcus Aurelius', work: 'Meditations, 5.16', translator: 'George Long', year: 1862,
+    checked: "Long's translation, in the Lexundria text.",
     questions: [
-      'What do you talk about wanting to be?',
-      'What would being it look like today, in one action?',
+      'What thoughts have you been dwelling on lately?',
+      'What are they coloring: your mood, your work, how you see people?',
+      'What would you rather your mind took its color from?',
     ],
   },
   {
     id: 'marcus_avenge', theme: 'Not becoming them',
     text: 'The best way of avenging thyself is not to become like the wrong doer.',
     author: 'Marcus Aurelius', work: 'Meditations, 6.6', translator: 'George Long', year: 1862,
+    checked: "Long's translation, in the Standard Ebooks text.",
     questions: [
       'Who has wronged you, recently or long ago?',
       'What would becoming like them look like?',
@@ -407,9 +424,9 @@ const PASSAGES = [
     ],
   },
   {
-    id: 'seneca_time', theme: 'Your time',
-    text: 'Nothing, Lucilius, is ours, except time.',
-    author: 'Seneca', work: 'Moral Letters to Lucilius, 1', translator: 'Richard M. Gummere', year: 1917,
+    id: 'seneca_time', theme: 'Your time', retold: true,
+    text: 'In his first letter to his friend Lucilius, Seneca urged him to take back his time: some of it is taken from us, some is stolen, and some simply slips away. Everything else, he wrote, belongs to others; only our time is our own.',
+    author: 'Seneca', work: 'Letters to Lucilius, 1',
     questions: [
       'Where did your time go this week?',
       'What took it without your choosing?',
@@ -417,18 +434,18 @@ const PASSAGES = [
     ],
   },
   {
-    id: 'aristotle_habit', theme: 'We become what we do',
-    text: 'We become just by doing just acts, temperate by doing temperate acts, brave by doing brave acts.',
-    author: 'Aristotle', work: 'Nicomachean Ethics, II.1', translator: 'W. D. Ross', year: 1908,
+    id: 'aristotle_habit', theme: 'We become what we do', retold: true,
+    text: 'Aristotle taught that we become just by doing just acts, self-controlled by acting with self-control, and brave by doing brave things, just as builders become builders by building. Character, in his view, grows out of what we repeatedly do.',
+    author: 'Aristotle', work: 'Nicomachean Ethics, Book II',
     questions: [
       'Judging by what you do, what kind of person are you becoming?',
       'What small act would build the quality you most want?',
     ],
   },
   {
-    id: 'aristotle_swallow', theme: 'A whole life',
-    text: 'For one swallow does not make a summer, nor does one day; and so too one day, or a short time, does not make a man blessed and happy.',
-    author: 'Aristotle', work: 'Nicomachean Ethics, I.7', translator: 'W. D. Ross', year: 1908,
+    id: 'aristotle_swallow', theme: 'A whole life', retold: true,
+    text: 'Aristotle said that one swallow does not make a spring, and neither does one fine day. In the same way, one good day or a short time does not make someone happy: happiness, for him, belongs to a whole life.',
+    author: 'Aristotle', work: 'Nicomachean Ethics, Book I',
     questions: [
       'What are you judging too quickly, in yourself or someone else?',
       'What would it mean to measure your life in years, not days?',
@@ -436,8 +453,9 @@ const PASSAGES = [
   },
   {
     id: 'confucius_knowledge', theme: "Knowing what you don't know",
-    text: "The Master said, 'Yu, shall I teach you what knowledge is? When you know a thing, to hold that you know it; and when you do not know a thing, to allow that you do not know it;—this is knowledge.'",
+    text: "The Master said, 'Yû, shall I teach you what knowledge is? When you know a thing, to hold that you know it; and when you do not know a thing, to allow that you do not know it;—this is knowledge.'",
     author: 'Confucius', work: 'Analects, 2.17', translator: 'James Legge', year: 1861,
+    checked: "Legge's translation, in the Standard Ebooks text.",
     questions: [
       "What are you sure about that you haven't really checked?",
       'Where would "I don\'t know" be the honest answer?',
@@ -447,6 +465,7 @@ const PASSAGES = [
     id: 'confucius_teachers', theme: 'Everyone can teach you',
     text: "The Master said, 'When I walk along with two others, they may serve me as my teachers. I will select their good qualities and follow them, their bad qualities and avoid them.'",
     author: 'Confucius', work: 'Analects, 7.21', translator: 'James Legge', year: 1861,
+    checked: "Legge's translation, in a transcription of The Chinese Classics.",
     questions: [
       'Who did you learn from this week, by example or by warning?',
       'What good quality in someone near you would you like to borrow?',
@@ -456,6 +475,7 @@ const PASSAGES = [
     id: 'laozi_knows', theme: 'Mastering yourself',
     text: 'He who knows other men is discerning; he who knows himself is intelligent. He who overcomes others is strong; he who overcomes himself is mighty.',
     author: 'Laozi', work: 'Tao Te Ching, 33', translator: 'James Legge', year: 1891,
+    checked: "Legge's translation (Sacred Books of the East, vol. 39), in the Sacred Texts transcription.",
     questions: [
       'What do you understand about others that you overlook in yourself?',
       'What in yourself would be worth overcoming?',
@@ -464,7 +484,8 @@ const PASSAGES = [
   {
     id: 'thoreau_deliberately', theme: 'Living deliberately',
     text: 'I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.',
-    author: 'Henry David Thoreau', work: 'Walden', translator: null, year: 1854,
+    author: 'Henry David Thoreau', work: 'Walden, "Where I Lived, and What I Lived For"', translator: null, year: 1854,
+    checked: 'Walden (1854), in published transcriptions.',
     questions: [
       'What would living deliberately look like this week?',
       'What is essential in your life, and what is clutter?',
@@ -474,6 +495,7 @@ const PASSAGES = [
     id: 'emerson_concerns', theme: 'Your own course',
     text: 'What I must do is all that concerns me, not what the people think.',
     author: 'Ralph Waldo Emerson', work: 'Self-Reliance', translator: null, year: 1841,
+    checked: 'Essays: First Series (1841), in the University of Virginia transcription.',
     questions: [
       'Where are you deciding by what others will think?',
       'What would you do if no one were watching?',
@@ -481,8 +503,9 @@ const PASSAGES = [
   },
   {
     id: 'socrates_examined', theme: 'Examining your life',
-    text: '…daily to discourse about virtue, and of those other things about which you hear me examining myself and others, is the greatest good of man, and … the unexamined life is not worth living…',
-    author: 'Plato, the words of Socrates', work: 'Apology', translator: 'Benjamin Jowett', year: 1871,
+    text: '…the life which is unexamined is not worth living…',
+    author: 'Plato, the words of Socrates', work: 'Apology, 38a', translator: 'Benjamin Jowett', year: 1871,
+    checked: "Jowett's translation, in a published reader's transcription.",
     questions: [
       'What do you do every day without asking why?',
       'What question about your life deserves more of your attention?',
@@ -490,8 +513,9 @@ const PASSAGES = [
   },
   {
     id: 'franklin_good', theme: 'A good day',
-    text: 'The Morning Question, What good shall I do this day? … Evening Question, What good have I done to-day?',
-    author: 'Benjamin Franklin', work: 'Autobiography', translator: null, year: 1791,
+    text: 'Morning question: “What good shall I do this day?” Evening question: “What good have I done to-day?”',
+    author: 'Benjamin Franklin', work: 'Autobiography, his daily schedule', translator: null, year: 1791,
+    checked: 'The two questions as they appear in the schedule in his Autobiography; the labels are ours.',
     questions: [
       'What good will you do today?',
       'Looking back at yesterday, what good did you do?',
@@ -499,18 +523,20 @@ const PASSAGES = [
   },
   {
     id: 'pascal_room', theme: 'Sitting quietly',
-    text: 'I have discovered that all the unhappiness of men arises from one single fact, that they cannot stay quietly in their own chamber.',
+    text: '…all the unhappiness of men arises from one single fact, that they cannot stay quietly in their own chamber.',
     author: 'Blaise Pascal', work: 'Pensées, 139', translator: 'W. F. Trotter', year: 1910,
+    checked: "Trotter's translation (1910), in published transcriptions of fragment 139.",
     questions: [
       'When did you last sit quietly with nothing to do?',
       'What do you reach for to avoid being alone with your thoughts?',
     ],
   },
-  // Faith (shown only when faith is on)
+  // Faith (shown only when faith is on). American Standard Version (1901).
   {
     id: 'proverbs_4_7', theme: 'Get understanding', faith: true,
-    text: 'Wisdom is the principal thing; therefore get wisdom: and with all thy getting get understanding.',
-    author: 'Proverbs 4:7', work: 'King James Version', translator: null, year: 1611,
+    text: 'Wisdom is the principal thing; therefore get wisdom; Yea, with all thy getting get understanding.',
+    author: 'Proverbs 4:7', work: 'American Standard Version', translator: null, year: 1901,
+    checked: 'American Standard Version (1901), in several published texts.',
     questions: [
       'What would getting understanding look like for you right now?',
       'Where do you need wisdom more than knowledge?',
@@ -518,8 +544,9 @@ const PASSAGES = [
   },
   {
     id: 'james_1_19', theme: 'Swift to hear', faith: true,
-    text: 'Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath.',
-    author: 'James 1:19', work: 'King James Version', translator: null, year: 1611,
+    text: '…let every man be swift to hear, slow to speak, slow to wrath…',
+    author: 'James 1:19', work: 'American Standard Version', translator: null, year: 1901,
+    checked: 'American Standard Version (1901), in several published texts.',
     questions: [
       'In which conversation do you most need to be swift to hear?',
       'What helps you be slow to wrath?',
@@ -527,24 +554,25 @@ const PASSAGES = [
   },
   {
     id: 'ecclesiastes_3_1', theme: 'A time for everything', faith: true,
-    text: 'To every thing there is a season, and a time to every purpose under the heaven.',
-    author: 'Ecclesiastes 3:1', work: 'King James Version', translator: null, year: 1611,
+    text: 'For everything there is a season, and a time for every purpose under heaven…',
+    author: 'Ecclesiastes 3:1', work: 'American Standard Version', translator: null, year: 1901,
+    checked: 'American Standard Version (1901), in several published texts.',
     questions: [
       'What season are you in?',
       'What is it a time for, and what is it not a time for?',
     ],
   },
   {
-    id: 'micah_6_8', theme: 'What is required', faith: true,
-    text: 'He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?',
-    author: 'Micah 6:8', work: 'King James Version', translator: null, year: 1611,
+    id: 'psalm_90_12', theme: 'Numbering our days', faith: true,
+    text: 'So teach us to number our days, That we may get us a heart of wisdom.',
+    author: 'Psalm 90:12', work: 'American Standard Version', translator: null, year: 1901,
+    checked: 'American Standard Version (1901), in several published texts.',
     questions: [
-      'Where can you do justly today?',
-      'Where can you show mercy?',
-      'What would walking humbly look like this week?',
+      'If you counted your days, what would you give more of them to?',
+      'What would a heart of wisdom ask of you this week?',
     ],
   },
-].map(p => ({ ...p, publicDomain: true }));
+].map(p => (p.retold ? p : { ...p, publicDomain: true }));
 
 // ── Everyday tools ──────────────────────────────────────────────────────────
 
@@ -638,7 +666,7 @@ const ABILITIES = [
     id: 'learn_from_days', name: 'Learn from your days', stage: 'establish',
     daily: 'You regularly draw a lesson from what happened, good or bad.',
     knowWhen: 'You catch yourself thinking "next time I will…" without being prompted.',
-    tryThis: 'Do an evening review three times this week. Which lesson came up more than once?',
+    tryThis: 'Do a few evening reviews this week, then read them together. Which lesson came up more than once?',
   },
   {
     id: 'hold_question', name: 'Hold a question', stage: 'establish',
@@ -698,58 +726,82 @@ const TRIGGERS = {
 };
 
 // ── Understanding ───────────────────────────────────────────────────────────
+// The text under each title is the in-app copy, shown with how strong the
+// evidence is and the full sources. A note marked `research: false` makes no
+// research claim.
 
 const NOTES = [
   {
     id: 'distance', title: 'Stepping back helps you think',
-    body: "People tend to reason more wisely about other people's problems than their own. In experiments, asking people to think about their own situation from a distance, as an observer or in the third person, made their reasoning about it wiser: more humble, more open to other views and to compromise. The studies are small to moderate in size, and the effects in daily life are still being studied.",
-    evidence: 'moderate, from several experiments.',
-    sources: ['Grossmann and Kross, 2014', 'Kross and Ayduk, 2017'],
+    body: "People tend to reason more wisely about other people's problems than their own. In experiments, asking people to think about their own situation from a distance, as an observer or in the third person, made their reasoning about it wiser: more humble, more open to other views and to compromise. The studies are moderate in size, and how much this carries into daily life is still being studied.",
+    evidence: 'moderate, from three experiments with about 700 people and related studies.',
+    sources: [
+      "Grossmann, I., & Kross, E. (2014). Exploring Solomon's paradox: self-distancing eliminates the self-other asymmetry in wise reasoning about close relationships in younger and older adults. Psychological Science, 25(8), 1571–1580.",
+      'Kross, E., & Ayduk, O. (2011). Making meaning out of negative experiences by self-distancing. Current Directions in Psychological Science, 20(3), 187–191.',
+    ],
   },
   {
     id: 'learning_reflection', title: 'Reflecting on what you learned',
-    body: "In a set of studies, people who spent a few minutes at the end of a training day reflecting on what they had learned later performed better than people who spent the same time practicing. It's a small body of research, mostly about learning at work, but it suggests that looking back is part of learning, not time taken from it.",
-    evidence: 'limited, from a few studies.',
-    sources: ['Di Stefano and others, 2014'],
+    body: "In one set of studies, people who spent the end of a training day reflecting on what they had learned later performed better than people who spent the same time practicing. The studies are about learning at work and appear in a working paper rather than a journal, so treat this as promising, not settled. It suggests that looking back is part of learning, not time taken from it.",
+    evidence: 'limited, from a field experiment and laboratory studies published as a working paper.',
+    sources: [
+      'Di Stefano, G., Gino, F., Pisano, G. P., & Staats, B. R. Learning by thinking: how reflection can spur progress along the learning curve. Harvard Business School Working Paper 14-093 (first circulated 2014; revised 2023).',
+    ],
   },
   {
     id: 'writing', title: 'Writing to think',
     body: "Writing about experiences, especially hard ones, has been studied for decades. On average the benefits are small, and they vary a lot between people and studies. Many people still find that writing helps them work out what they think. It isn't a substitute for support when something is weighing on you.",
-    evidence: 'small and mixed, from meta-analyses.',
-    sources: ['Pennebaker and Beall, 1986', 'Frattaroli, 2006'],
+    evidence: 'small and mixed, from a meta-analysis of 146 randomized studies.',
+    sources: [
+      'Pennebaker, J. W., & Beall, S. K. (1986). Confronting a traumatic event: toward an understanding of inhibition and disease. Journal of Abnormal Psychology, 95(3), 274–281.',
+      'Frattaroli, J. (2006). Experimental disclosure and its moderators: a meta-analysis. Psychological Bulletin, 132(6), 823–865.',
+    ],
   },
   {
     id: 'humility', title: "Knowing what you don't know",
-    body: 'Intellectual humility means recognizing that your views might be wrong. In studies, people who score higher on it tend to weigh evidence more carefully and are less dismissive of people who disagree. Most of this research is correlational, so it shows a link, not proof that humility causes better judgment.',
-    evidence: 'moderate for the link; limited for cause and effect.',
-    sources: ['Leary and others, 2017'],
+    body: 'Intellectual humility means recognizing that your views might be wrong. In studies, people who score higher on it tend to notice the difference between strong and weak arguments, and judge people less harshly for holding different views. Most of this research is correlational, so it shows a link, not proof that humility causes better judgment.',
+    evidence: 'moderate for the link, from four studies; limited for cause and effect.',
+    sources: [
+      'Leary, M. R., et al. (2017). Cognitive and interpersonal features of intellectual humility. Personality and Social Psychology Bulletin, 43(6), 793–813.',
+    ],
   },
   {
     id: 'questions', title: 'Asking good questions',
-    body: 'In studies of conversations, people who asked more questions, especially follow-up questions, were liked more by their partners. Questions are also how we learn what other people know. The research is mostly about conversations between strangers, so real relationships may differ.',
-    evidence: 'moderate, from several studies.',
-    sources: ['Huang and others, 2017'],
+    body: 'In studies of conversations, people who asked more questions, especially follow-up questions, were liked more by their partners. Questions are also how we learn what other people know. The research is mostly about conversations between strangers, and one of its analyses has been debated, so real relationships may differ.',
+    evidence: 'moderate, from several studies; one analysis has been disputed.',
+    sources: [
+      "Huang, K., Yeomans, M., Brooks, A. W., Minson, J., & Gino, F. (2017). It doesn't hurt to ask: question-asking increases liking. Journal of Personality and Social Psychology, 113(3), 430–452.",
+    ],
   },
   {
-    id: 'evening_review_history', title: 'An old practice',
+    id: 'evening_review_history', title: 'An old practice', research: false,
     body: 'Looking back over the day is ancient. Seneca described reviewing each day before sleep, and Benjamin Franklin asked himself each evening, "What good have I done to-day?" It\'s a tradition, not a research finding, and it has lasted because people found it useful.',
     evidence: 'none needed; this is history, not a research claim.',
-    sources: ['Seneca, On Anger 3.36', 'Franklin, Autobiography'],
+    sources: [
+      'Seneca, On Anger (De Ira), Book 3, chapter 36.',
+      'Benjamin Franklin, Autobiography (written 1771–1790), his daily schedule.',
+    ],
   },
   {
     id: 'wisdom_research', title: "What wisdom research does and doesn't show",
-    body: 'Psychologists who study wisdom broadly agree on a few common elements: recognizing the limits of what you know, considering other perspectives, and looking for ways to balance different interests. Research suggests these habits of thought vary with the situation more than we assume, which means they can be practiced. Whether training them makes people wiser over the long run is not yet known.',
-    evidence: 'moderate for the common elements; limited for training.',
-    sources: ['Grossmann and others, 2020'],
+    body: 'Psychologists who study wisdom broadly agree on a few common elements: recognizing the limits of what you know, considering other perspectives, and looking for ways to balance different interests. In a diary study, how wisely people reasoned varied more from one situation to the next than from one person to another, which suggests the right conditions can bring these habits out. Whether practicing them makes people wiser over the long run is not yet known.',
+    evidence: 'moderate for the common elements, from an expert consensus; one diary study for the variation; unknown for long-term training.',
+    sources: [
+      'Grossmann, I., et al. (2020). The science of wisdom in a polarized world: knowns and unknowns. Psychological Inquiry, 31(2), 103–133.',
+      'Grossmann, I., Gerlach, T. M., & Denissen, J. J. A. (2016). Wise reasoning in the face of everyday life challenges. Social Psychological and Personality Science, 7(7), 611–622.',
+    ],
   },
   {
     id: 'rumination', title: 'Reflection or rumination?',
     body: 'Reflection looks for understanding and a next step. Rumination circles the same painful thoughts without moving, and research links it with low mood. If a review keeps pulling you into the same worry, stop, do something absorbing or physical, and come back to it another day, or talk it through with someone.',
     evidence: 'moderate, from clinical and laboratory research.',
-    sources: ['Nolen-Hoeksema and others, 2008', 'Watkins, 2008'],
+    sources: [
+      'Nolen-Hoeksema, S., Wisco, B. E., & Lyubomirsky, S. (2008). Rethinking rumination. Perspectives on Psychological Science, 3(5), 400–424.',
+      'Watkins, E. R. (2008). Constructive and unconstructive repetitive thought. Psychological Bulletin, 134(2), 163–206.',
+    ],
   },
   {
-    id: 'slow_reading', title: 'Why read slowly',
+    id: 'slow_reading', title: 'Why read slowly', research: false,
     body: "There's little research on slow reading for wisdom, and we won't pretend otherwise. The case for it is practical: a short passage read closely, and returned to, has time to connect with your own life. Many traditions, from monastic reading to commonplace books, have worked this way.",
     evidence: 'none; a practical tradition, not a research claim.',
     sources: [],
@@ -782,6 +834,7 @@ const FEELINGS = [
   },
   {
     id: 'stirred', label: 'Stirred up', reply: 'Thanks for saying so. Reflection can bring things up, and you can stop any time.',
+    offerText: 'Something absorbing or physical for a while, then come back to it another day, or talk it through with someone.',
     note: 'rumination',
   },
 ];
@@ -801,6 +854,8 @@ const SAFETY = {
   stop: 'Stop if reflection keeps circling the same painful thoughts, and do something absorbing or physical instead.',
   specificTitle: 'Reflection and notes',
   specific: [
+    'A lighter question is always a fine choice.',
+    'If a review turns into blaming yourself, stop at one lesson and one next step.',
     'Your notes are private and stay on this phone.',
     'On question walks, stay aware of traffic.',
   ],
@@ -809,7 +864,7 @@ const SAFETY = {
 const FIELD_PRACTICES = [
   { id: 'question_week', name: 'A question for the week', week: 'Carry one question all week and note what you notice.', reasons: ['decisions', 'just_me'], builds: ['hold_question'] },
   { id: 'say_it_back_week', name: 'Say it back', week: "In every disagreement this week, say the other view back before you answer.", reasons: ['work', 'relationships'], builds: ['other_side'] },
-  { id: 'review_week', name: 'Three reviews', week: 'Three evening reviews in a week, then read them together.', reasons: ['work', 'just_me'], builds: ['learn_from_days'] },
+  { id: 'review_week', name: 'Three reviews', week: 'A few evening reviews in a week, then read them together.', reasons: ['work', 'just_me'], builds: ['learn_from_days'] },
   { id: 'elder_week', name: 'Ask an elder', week: 'Ask someone older one real question about what they have learned.', reasons: ['relationships'], builds: ['other_side'] },
   { id: 'value_week', name: 'One value', week: 'Choose one value and look for one chance a day to act on it.', reasons: ['decisions', 'faith'], builds: ['act_on_values'] },
 ];
@@ -825,8 +880,8 @@ export default {
   scene: 'peak',
   time: 'A few unhurried minutes, a few times a week',
   contentStatus: 'draft',
-  sourcesVerified: false,
-  passagesVerified: false,
+  sourcesVerified: true,
+  passagesVerified: true,
   available: true,
   promise: 'Practices for thinking clearly, learning from life and from great ideas, and acting on what matters to you.',
   skills: [
