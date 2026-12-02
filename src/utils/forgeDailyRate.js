@@ -19,3 +19,20 @@ export function forgeDailyMissedDayXP(meta) {
   const rules = dayRules(baseline);
   return displayXP(rules.missedDay, rules.displayScale);
 }
+
+/**
+ * The most one unticked Forge Daily habit costs once its day is over, with XP
+ * Penalties on, in display units — from the same rate card, so the note never
+ * quotes a figure the engine doesn't charge.
+ */
+export function forgeDailyHabitMissXP(meta) {
+  const baseline = meta?.templateId === 'forge_daily' && meta.xpEconomyVersion
+    ? { meta, tasks: null }
+    : stampAttempt({ meta: { ...FORGE_DAILY_META }, tasks: FORGE_DAILY_TASKS, template: null });
+  const rules = dayRules(baseline.meta);
+  const tasks = baseline.tasks || stampAttempt({ meta: { ...FORGE_DAILY_META }, tasks: FORGE_DAILY_TASKS, template: null }).tasks;
+  const rate = rules.taskMissRate ?? 0.25;
+  const cap = rules.taskMissFlatCap ?? Infinity;
+  const worst = Math.max(0, ...tasks.map(t => Math.round(Math.min((Number(t.xp) || 0) * rate, cap))));
+  return displayXP(worst, rules.displayScale);
+}

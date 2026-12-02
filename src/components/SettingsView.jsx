@@ -891,11 +891,15 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
               The challenge from {formatDateShort(restoreTarget.challengeStart)} will become your active challenge again.
               {profile?.challengeStart ? ' Your current challenge will be archived first — nothing is lost.' : ''}
             </p>
-            {isEveryday?.() && (() => {
-              // Decision 5: a restored attempt keeps its start date, so the days since
-              // it ended count as missed for it, Everyday days included. Say so first.
+            {(() => {
+              // A restored attempt keeps its start date, so the days since it
+              // ended count as missed for it — whatever mode the person is in
+              // now, and whatever they did on those days. Said before, in every
+              // mode, whenever there is at least one such day.
               const m = restoreMissedPreview(restoreTarget.id);
-              return m ? <p style={{ fontSize: 12.5 }} data-testid="restore-missed">{BASELINE_COPY.restoreMissed(m.missedDays, m.penalty, m.penaltiesOn)}</p> : null;
+              return m && m.missedDays > 0
+                ? <p className="restore-missed" role="note" data-testid="restore-missed">⚠️ {BASELINE_COPY.restoreMissed(m.missedDays, m.penalty, m.penaltiesOn)}</p>
+                : null;
             })()}
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setRestoreTarget(null)}>Cancel</button>

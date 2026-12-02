@@ -10,6 +10,8 @@ import {
 } from '../src/utils/baselineChoice.js';
 import { BASELINE_COPY } from '../src/data/baselineCopy.js';
 import { forgeDailyDisclosure, EVERYDAY_OFFER } from '../src/data/paths/framework.js';
+import { forgeDailyHabitMissXP, forgeDailyMissedDayXP } from '../src/utils/forgeDailyRate.js';
+import { computeDayXP } from '../src/utils/gamification.js';
 
 /**
  * Forge Everyday, Release 2: choosing a baseline.
@@ -143,8 +145,10 @@ check('switching back says Forge Daily starts fresh and nothing before today is 
   /starts fresh today/.test(BASELINE_COPY.toForgeDailyBody(60)) && /Nothing before today is charged/.test(BASELINE_COPY.toForgeDailyBody(60)) && /60 XP/.test(BASELINE_COPY.toForgeDailyBody(60)));
 check('the once-a-week rule is explained, with its reason', /once a week/.test(BASELINE_COPY.onceAWeek) && /streak bonuses/.test(BASELINE_COPY.onceAWeek));
 check('a running support challenge is the stated reason Everyday waits', /Everyday opens once Cold Showers ends/.test(BASELINE_COPY.supportFirst('Cold Showers')));
-check('the restore warning counts the days, and names Everyday', /3 days since it ended will count as missed/.test(BASELINE_COPY.restoreMissed(3, 180, true))
-  && /180 XP/.test(BASELINE_COPY.restoreMissed(3, 180, true)) && /Everyday/.test(BASELINE_COPY.restoreMissed(3, 180, true))
+check('the restore warning counts the days, says why, and names no mode as the cause: every mode is covered',
+  /3 days since it ended will count as missed for this challenge/.test(BASELINE_COPY.restoreMissed(3, 180, true))
+  && /180 XP/.test(BASELINE_COPY.restoreMissed(3, 180, true)) && /original start date/.test(BASELINE_COPY.restoreMissed(3, 180, true))
+  && /Forge Daily, Everyday or another challenge/.test(BASELINE_COPY.restoreMissed(3, 180, true))
   && !/XP/.test(BASELINE_COPY.restoreMissed(3, 180, false)) && /No days/.test(BASELINE_COPY.restoreMissed(0, 0, true)));
 check('the Paths note keeps its approved sentence and adds the Everyday choice beside it',
   /Your Path never earns or costs XP\. Forge Daily is separate/.test(forgeDailyDisclosure(60)) && /Everyday keeps Today, the Daily Log and your Paths/.test(EVERYDAY_OFFER.body)
@@ -153,6 +157,36 @@ check('Everyday\'s habits say nothing about XP: the Daily Log line drops "awards
   EVERYDAY_TASKS.every(t => !/XP/.test(t.desc || '')) && /awards XP once/.test(FORGE_DAILY_TASKS.find(t => t.id === 'daily_log').desc));
 check('nothing promises more than the engine does: no "earn" or "bonus" in what Everyday offers',
   ![BASELINE_COPY.everydayWhat, BASELINE_COPY.toEverydayBody, EVERYDAY_OFFER.body].some(s => /\bearn(s|ed)? (XP|more)|bonus/i.test(s.replace('XP you earned in Forge Daily', ''))));
+
+// ── Decision 2: both choices say what they mean ─────────────────────────────
+console.log('\n── Both choices, explained');
+{
+  const keep = EVERYDAY_OFFER.keepPoints(52, 5).join(' ');
+  const sw = EVERYDAY_OFFER.switchPoints.join(' ');
+  check('Keep Forge Daily says what it keeps: habits earning XP, the streak going on',
+    /keep earning XP/.test(keep) && /streak goes on/.test(keep));
+  check('Keep Forge Daily says what it can cost: the missed-day figure and the per-habit figure, with XP Penalties on',
+    /XP Penalties on/.test(keep) && /52 XP for a day with nothing logged/.test(keep) && /up to 5 XP for each habit left unticked once the day is over/.test(keep));
+  check('Switch to Everyday says nothing is gained or lost from now, and that Lifetime XP, rank and today\'s log stay',
+    /nothing is gained or lost/.test(sw) && /Lifetime XP and rank stay exactly where they are/.test(sw) && /logged today comes with you/.test(sw));
+  check('Switch to Everyday says what it gives up: Forge Daily\'s streak ends, and coming back is once a week, fresh',
+    /streak ends here/.test(sw) && /once a week/.test(sw) && /starting fresh/.test(sw));
+  check('neither promises what the engine does not do: Everyday never claims to earn anything',
+    !/\bearn/i.test(sw) && !/bonus/i.test(sw + keep));
+  // The figures quoted are the engine's own.
+  const fdRules = dayRules(FD.meta);
+  const worst = FD.tasks.reduce((a, t) => (t.xp > a.xp ? t : a), FD.tasks[0]);
+  const rec = { tasks: Object.fromEntries(FD.tasks.filter(t => t.id !== worst.id).map(t => [t.id, true])) };
+  const charged = computeDayXP(rec, FD.tasks, 'p', 1, 2, true, 2, fdRules).lost;
+  check('the per-habit figure quoted is exactly what the engine charges for the costliest unticked habit',
+    forgeDailyHabitMissXP(null) === charged && charged > 0, `${forgeDailyHabitMissXP(null)} vs ${charged}`);
+  check('the missed-day figure quoted is the engine\'s too', forgeDailyMissedDayXP(null) === fdRules.missedDay);
+  check('switching back to Forge Daily says it restarts the streak, and what a missed day and an unticked habit cost',
+    /with a new streak/.test(BASELINE_COPY.toForgeDailyBody(60, 5)) && /up to 5 XP once the day is over/.test(BASELINE_COPY.toForgeDailyBody(60, 5))
+    && /Nothing before today is charged/.test(BASELINE_COPY.toForgeDailyBody(60)));
+  check('switching to Everyday says Forge Daily\'s streak ends', /streak ends here/.test(BASELINE_COPY.toEverydayBody));
+  check('a same-day return says already-earned habits do not earn again', /don't earn it again/.test(BASELINE_COPY.alreadyEarnedToday));
+}
 
 const failed = results.filter(r => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);

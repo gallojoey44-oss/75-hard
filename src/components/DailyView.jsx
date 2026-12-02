@@ -22,6 +22,7 @@ import {
 import { KEYSTONE_EXPLAINER, WEEKLY_REFLECTION_PROMPTS } from '../data/challengeContent';
 import { getTemplateById } from '../data/challengeTemplates';
 import { makeTaskXP } from '../utils/xpDisplay';
+import { creditedOn, pays, habitCredit } from '../utils/xpCredit';
 import ScheduledStartCard from './ScheduledStart';
 import {
   alsoSupportsLabel, groupTasksForDisplay, hasSupportChallenge,
@@ -613,7 +614,8 @@ export default function DailyView({ editDayNum, setView, onOpenPaths = null }) {
         checked={!!dayData?.tasks?.[task.id]}
         onToggle={() => task.id === 'daily_log' ? scrollToLog() : handleToggleTask(task.id)}
         keystone={getTaskKeystone(task)}
-        xp={taskXP(task)}
+        xp={rowXP(task)}
+        counted={countedElsewhere(task) ? (isEditingOtherDay ? 'day' : 'today') : null}
         supports={supports}
         onOpenGuide={guideForTask(task) ? () => setGuideTaskId(task.id) : null}
       />
@@ -636,6 +638,13 @@ export default function DailyView({ editDayNum, setView, onOpenPaths = null }) {
   // the attempt's stored units to the single ladder Lifetime XP and the ranks
   // live on, so a legacy task's row quotes the XP the balance actually moves by.
   const taskXP = makeTaskXP(meta);
+  // A habit another period already paid on this date — before a switch,
+  // a restore or a moved start (utils/xpCredit.js) — still counts as done
+  // here, but pays nothing more, so its row offers no XP.
+  const creditedDay = creditedOn(profile?.xpEarnedElsewhere, profile?.challengeStart, selectedDayNum);
+  // Everyday shows no XP at all, so it has nothing to say about it either.
+  const countedElsewhere = (task) => !taskXP.rules?.xpNeutral && !!creditedDay && !pays(creditedDay, habitCredit(task));
+  const rowXP = (task) => (countedElsewhere(task) ? null : taskXP(task));
   const isFatLoss = meta.templateId === 'fat_loss_phase';
   // Muscle Building shows the same progress-tracking card, plus whichever extra
   // measurements the user opted into at setup. Nothing is required.
@@ -860,7 +869,7 @@ export default function DailyView({ editDayNum, setView, onOpenPaths = null }) {
             // lines and a habit with a guide shows no expand control, so this
             // is where the whole sentence is readable.
             rowRequirement={task.desc || null}
-            xp={taskXP(task)}
+            xp={rowXP(task)}
             checked={!!dayData?.tasks?.[task.id]}
             onToggle={() => task.id === 'daily_log' ? scrollToLog() : handleToggleTask(task.id)}
             onClose={() => setGuideTaskId(null)}
@@ -880,7 +889,7 @@ export default function DailyView({ editDayNum, setView, onOpenPaths = null }) {
             minutes={trainingRules.minutes}
             practices={trainingRules.practices}
             task={task}
-            xp={taskXP(task)}
+            xp={rowXP(task)}
             done={!!day?.tasks?.[task.id]}
             practiceToday={practiceOfDay(day)}
             dayTasks={tasks}

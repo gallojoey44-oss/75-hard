@@ -42,6 +42,9 @@ import { useState, useRef, useLayoutEffect } from 'react';
 export default function CheckItem({
   task, checked, onToggle, disabled, keystone = 0, xp, supports = null,
   onOpenGuide = null, variant = 'row',
+  // 'today' | 'day' when another period already paid this habit on this
+  // date: it still counts as done here, without earning twice.
+  counted = null,
 }) {
   // The WHOLE of the habit's guidance, clamped by CSS rather than cut here.
   // Taking only the first sentence read tidily and quietly dropped the point:
@@ -163,6 +166,17 @@ export default function CheckItem({
       <span className="f4-task-aside">
         {typeof xp === 'number' && (
           <span className={`check-xp${checked ? ' earned' : ''}`}>{xp.toLocaleString()} XP</span>
+        )}
+        {counted && (
+          <span
+            className="check-xp counted"
+            data-testid="xp-counted"
+            title={counted === 'today'
+              ? 'Already earned today before you switched. It still counts as done here, without earning twice.'
+              : 'Already earned on this date in another period. It still counts as done here, without earning twice.'}
+          >
+            {counted === 'today' ? 'Earned earlier today' : 'Earned that day'}
+          </span>
         )}
         {/* Stops propagation so opening the guide never toggles the task. */}
         {onOpenGuide && (

@@ -1,7 +1,8 @@
 import {
-  computeDayXP, computeStreakEvents, computeTotalXP, getTaskXP, getBonusXP,
+  computeDayXP, computeStreakEvents, computeTotalXP, getTaskXP, getPaidBonusXP,
   getMWDComplete, requiredTasksForDay, hasAnyActivity,
 } from './gamification';
+import { AWARD, creditedOn, pays, habitCredit } from './xpCredit';
 import { computeWeeklyRequirements, hasWeeklyRequirements } from './weeklyRequirements';
 import { dayRules, economyVersionOf, dailyBudgetOf, displayScaleFor } from '../data/xpEconomy';
 import { getDayNumberFromStart } from './dateUtils';
@@ -34,6 +35,9 @@ export function segmentBreakdown({
   days, tasks, meta, challengeStart, dayNum, rawDay,
   penaltiesEnabled = true, xpStartDay = 1, weeklySessions = [],
   getDayCompletion = null,
+  // What other periods already paid on dates this one shared with them
+  // (utils/xpCredit.js); those pay nothing here, exactly as in the balance.
+  earnedElsewhere = null,
 }) {
   const rules = dayRules(meta);
   const era = economyVersionOf(meta);
@@ -80,7 +84,8 @@ export function segmentBreakdown({
   for (let i = Math.max(1, xpStartDay); i <= last; i++) {
     const rec = profDays[i];
     const dayTasks = requiredTasksForDay(taskList, meta, challengeStart, i);
-    const { gained, lost } = computeDayXP(rec, dayTasks, profId, i, last, penaltiesEnabled, raw, rules);
+    const credited = creditedOn(earnedElsewhere, challengeStart, i);
+    const { gained, lost } = computeDayXP(rec, dayTasks, profId, i, last, penaltiesEnabled, raw, rules, credited);
 
     if (!hasAnyActivity(rec)) {
       // A whole day missed: computeDayXP returns only the flat charge.
@@ -91,20 +96,20 @@ export function segmentBreakdown({
     // Attribute the day's earnings to their sources. Summing these must give
     // back `gained`, which is asserted below.
     let dayTaskXP = 0;
-    for (const t of dayTasks) if (rec.tasks?.[t.id]) dayTaskXP += getTaskXP(t, rules);
+    for (const t of dayTasks) if (rec.tasks?.[t.id] && pays(credited, habitCredit(t))) dayTaskXP += getTaskXP(t, rules);
     parts.taskXP += dayTaskXP;
 
     const allDone = dayTasks.length > 0 &&
       dayTasks.filter(t => rec.tasks?.[t.id]).length === dayTasks.length;
-    if (allDone) { parts.perfectDayXP += rules.perfectDay; parts.perfectDays++; }
+    if (allDone && pays(credited, AWARD.perfectDay)) { parts.perfectDayXP += rules.perfectDay; parts.perfectDays++; }
 
-    if (rec.mentalTraining?.completed) parts.mentalSectionXP += rules.mentalSection;
+    if (rec.mentalTraining?.completed && pays(credited, AWARD.mentalSection)) parts.mentalSectionXP += rules.mentalSection;
     const allRatings = (rec.mood || 0) > 0 && (rec.energy || 0) > 0 && (rec.sleep || 0) > 0 &&
                        (rec.stress || 0) > 0 && (rec.recovery || 0) > 0;
-    if (allRatings) parts.ratingsXP += rules.allRatings;
-    if (rec.faithReflection?.completed) parts.faithXP += rules.faith;
-    if (getMWDComplete(rec)) { parts.recoveryXP += rules.recoveryDay; parts.recoveryDays++; }
-    parts.optionalXP += Math.min(getBonusXP(rec), rules.bonusPerDayCap ?? Infinity);
+    if (allRatings && pays(credited, AWARD.allRatings)) parts.ratingsXP += rules.allRatings;
+    if (rec.faithReflection?.completed && pays(credited, AWARD.faith)) parts.faithXP += rules.faith;
+    if (getMWDComplete(rec) && pays(credited, AWARD.recoveryDay)) { parts.recoveryXP += rules.recoveryDay; parts.recoveryDays++; }
+    parts.optionalXP += Math.min(getPaidBonusXP(rec, credited), rules.bonusPerDayCap ?? Infinity);
 
     // Whatever the day lost on a day that was touched is task shortfall.
     parts.taskMissPenalty += lost;
@@ -157,6 +162,7 @@ export function reconciledSegmentBreakdown(input) {
     xpOffset: 0,
     weeklySessions: input.weeklySessions || [],
     comebackHistory: input.comebackHistory || [],
+    xpEarnedElsewhere: input.earnedElsewhere || undefined,
   } };
   const completion = input.getDayCompletion || (() => 0);
   const engine = computeTotalXP(

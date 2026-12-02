@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { computeDayXP, getTaskXP } from '../../utils/gamification';
 import { dayRules } from '../../data/xpEconomy';
 import { displayXP } from '../../utils/xpDisplay';
+import { creditedOn, pays, habitCredit, AWARD } from '../../utils/xpCredit';
 import ProgressRing from './ProgressRing';
 
 function capitalize(s) {
@@ -122,21 +123,26 @@ export default function TodayHeader({
   // then converted to the one ladder Lifetime XP and the ranks are on — so what
   // today says it paid is what the balance moved by.
   const xp = (stored) => displayXP(stored, rules.displayScale);
-  const earned = xp(computeDayXP(dayData || {}, tasks, activeProfile, dayNum, dayNum, penaltiesOn, dayNum, rules).gained);
+  // What another period already paid today, before a switch (utils/xpCredit.js):
+  // those habits count as done here but do not pay twice.
+  const credited = creditedOn(profile?.xpEarnedElsewhere, profile?.challengeStart, dayNum);
+  const earned = xp(computeDayXP(dayData || {}, tasks, activeProfile, dayNum, dayNum, penaltiesOn, dayNum, rules, credited).gained);
   const ifComplete = xp(computeDayXP(
     { ...(dayData || {}), tasks: { ...(dayData?.tasks || {}), ...Object.fromEntries(tasks.map(t => [t.id, true])) } },
-    tasks, activeProfile, dayNum, dayNum, penaltiesOn, dayNum, rules,
+    tasks, activeProfile, dayNum, dayNum, penaltiesOn, dayNum, rules, credited,
   ).gained);
   const remaining = Math.max(0, ifComplete - earned);
 
   // The parts of "still available": the habits not yet ticked, and whatever
   // day-level award the day has not qualified for yet (the perfect-day bonus).
   const habitsLeftXP = xp(tasks
-    .filter(t => !dayData?.tasks?.[t.id])
+    .filter(t => !dayData?.tasks?.[t.id] && pays(credited, habitCredit(t)))
     .reduce((sum, t) => sum + getTaskXP(t, rules), 0));
   const bonusLeft = Math.max(0, remaining - habitsLeftXP);
   const reconciles = habitsLeftXP + bonusLeft === remaining;
-  const perfectEarned = total > 0 && done === total ? xp(rules.perfectDay) : 0;
+  const perfectEarned = total > 0 && done === total && pays(credited, AWARD.perfectDay) ? xp(rules.perfectDay) : 0;
+  // Only worth saying when something on today's own list was paid elsewhere.
+  const creditedHere = !!credited && tasks.some(t => !pays(credited, habitCredit(t)));
 
   if (!profile?.challengeStart || !meta) return null;
 
@@ -223,6 +229,11 @@ export default function TodayHeader({
               <strong>{earned.toLocaleString()} XP earned today</strong>
               {perfectEarned > 0 && ` — every habit plus the ${perfectEarned.toLocaleString()} XP perfect-day bonus`}
             </>
+          )}
+          {creditedHere && (
+            <span className="f4-xp-credited" data-testid="xp-credited-note">
+              {' '}Habits already earned earlier today count as done here, without earning twice.
+            </span>
           )}
         </div>
       )}

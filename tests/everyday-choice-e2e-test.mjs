@@ -297,6 +297,14 @@ await tap('[data-testid="try-reading"]');
 check('G: before a first practice on Forge Daily, the note offers Everyday beside Keep Forge Daily', (await count('[data-testid="fd-disclosure"]')) === 1
   && /Forge Daily is separate/.test(await text('[data-testid="fd-disclosure"]')) && /Everyday keeps Today, the Daily Log and your Paths/.test(await text('[data-testid="everyday-offer"]'))
   && (await count('[data-testid="fd-keep"]')) === 1 && (await count('[data-testid="fd-switch-everyday"]')) === 1);
+check('G (decision 2): each choice says what it means — Keep: XP earned and what it can cost; Switch: nothing gained or lost, the streak ends',
+  /keep earning XP/.test(await text('[data-testid="keep-means"]')) && /XP for a day with nothing logged/.test(await text('[data-testid="keep-means"]'))
+  && /for each habit left unticked/.test(await text('[data-testid="keep-means"]'))
+  && /nothing is gained or lost/.test(await text('[data-testid="switch-means"]')) && /streak ends here/.test(await text('[data-testid="switch-means"]'))
+  && /once a week/.test(await text('[data-testid="switch-means"]')));
+check('G (decision 2): Switch to Everyday stays the highlighted choice',
+  /highlighted/.test(await page.getAttribute('[data-testid="switch-means"]', 'class')) && /primary/.test(await page.getAttribute('[data-testid="fd-switch-everyday"]', 'class'))
+  && /ghost/.test(await page.getAttribute('[data-testid="fd-keep"]', 'class')));
 await tap('[data-testid="fd-switch-everyday"]');
 check('G: Switch to Everyday goes straight on to the practice', (await count('[data-testid="path-session"]')) === 1);
 P = await prof();

@@ -20,9 +20,11 @@ export const BASELINE_COPY = {
   switchToForgeDaily: 'Switch to Forge Daily',
   // Switching
   toEverydayTitle: 'Switch to Everyday?',
-  toEverydayBody: 'Everyday keeps Today, the Daily Log and your Paths, with no XP gained or lost. Your rank and Lifetime XP stay where they are, and the XP you earned in Forge Daily is kept. Anything logged today comes with you.',
+  toEverydayBody: 'Everyday keeps Today, the Daily Log and your Paths, with no XP gained or lost from now on. Your rank and Lifetime XP stay where they are, and the XP you earned in Forge Daily is kept. Anything logged today comes with you. Forge Daily\'s streak ends here.',
   toForgeDailyTitle: 'Switch to Forge Daily?',
-  toForgeDailyBody: (xp) => `Forge Daily starts fresh today. Its habits earn XP, and with XP Penalties on, a day with nothing logged costs ${Number(xp).toLocaleString()} XP. Nothing before today is charged.`,
+  toForgeDailyBody: (xp, habitXP = 0) => `Forge Daily starts fresh today, with a new streak. Its habits earn XP, and with XP Penalties on, a day with nothing logged costs ${Number(xp).toLocaleString()} XP${habitXP > 0 ? ` and each habit left unticked costs up to ${Number(habitXP).toLocaleString()} XP once the day is over` : ''}. Nothing before today is charged.`,
+  // A same-day return: what was already paid today stays paid once.
+  alreadyEarnedToday: 'Habits you already earned XP for today count as done but don\'t earn it again.',
   onceAWeek: 'Coming back to Forge Daily is open once a week, so switching back and forth can\'t restart its streak bonuses.',
   returnOpens: (dateLabel) => `Forge Daily opens again on ${dateLabel}. Coming back is open once a week.`,
   supportFirst: (name) => `Everyday opens once ${name || 'your support challenge'} ends. Its habits are scored with Forge Daily until then.`,
@@ -34,8 +36,9 @@ export const BASELINE_COPY = {
   // Start New Challenge
   untilThen: (name) => `Until then you're on ${name}, so you can keep logging while you decide.`,
   // Restore (decision 5)
+  // Shown in every mode (decision 3): a restored attempt keeps its start date.
   restoreMissed: (n, xp, penaltiesOn) => (n > 0
-    ? `${n} day${n === 1 ? '' : 's'} since it ended will count as missed for it${penaltiesOn && xp > 0 ? `, costing up to ${Number(xp).toLocaleString()} XP with XP Penalties on` : ''}, including days spent in Everyday.`
+    ? `${n} day${n === 1 ? '' : 's'} since it ended will count as missed for this challenge${penaltiesOn && xp > 0 ? `, costing up to ${Number(xp).toLocaleString()} XP with XP Penalties on` : ''}. It keeps its original start date, so those days count against it whatever you did on them: Forge Daily, Everyday or another challenge.`
     : 'No days will count as missed.'),
   // Completion
   landedOn: (name) => `You're on ${name} until you choose your next challenge.`,

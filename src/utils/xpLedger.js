@@ -178,6 +178,9 @@ function recompute(entry, penaltiesEnabled) {
     xpOffset: entry.xpOffset ?? 0,
     weeklySessions: entry.weeklySessions || [],
     comebackHistory: entry.comebackHistory || [],
+    // What other periods had already paid on its shared dates, so the
+    // recomputation prices them exactly as the live period did.
+    xpEarnedElsewhere: entry.xpEarnedElsewhere,
   } };
   const allDays = { [profId]: entry.days || {} };
   // Day completion for streak evaluation, derived from the archived records

@@ -5,6 +5,7 @@ import { HABIT_LIBRARY, getHabit } from '../data/habitLibrary';
 import { computeAverages, computeAveragesFromEntries, generateSuggestions, assessExperiment, getCoachMessage, getPriorityBottleneck } from '../utils/insightsUtils';
 import { buildTimeline, entriesInLastNDays, activeChallengeEntries } from '../utils/archiveUtils';
 import { detectSetback, computeDayXP } from '../utils/gamification';
+import { creditedOn } from '../utils/xpCredit';
 import { dayRules } from '../data/xpEconomy';
 import BuildBanner from './BuildBanner';
 import { isXPNeutral } from '../utils/baseline.js';
@@ -524,7 +525,8 @@ export default function InsightsView() {
   const trendRules = dayRules(profile?.activeChallenge);
   const xpTrend = dayNum && !everyday ? Array.from({ length: Math.min(5, dayNum) }, (_, i) => {
     const n = dayNum - i;
-    const { gained, lost } = computeDayXP(days[n], tasks, activeProfile, n, dayNum, penaltiesOn, dayNum, trendRules);
+    const { gained, lost } = computeDayXP(days[n], tasks, activeProfile, n, dayNum, penaltiesOn, dayNum, trendRules,
+      creditedOn(profile?.xpEarnedElsewhere, profile?.challengeStart, n));
     return { day: n, net: gained - lost };
   }) : [];
 

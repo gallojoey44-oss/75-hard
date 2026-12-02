@@ -224,6 +224,17 @@ export const EVERYDAY_OFFER = {
   body: 'Prefer no XP at all? Everyday keeps Today, the Daily Log and your Paths, with nothing gained or lost. Your rank and Lifetime XP stay where they are.',
   keep: 'Keep Forge Daily',
   switch: 'Switch to Everyday',
+  // What each choice means, side by side, so neither is chosen blind
+  // (decision 2). Switch stays the highlighted one; both say what they cost.
+  keepPoints: (rate, habitXP) => [
+    'Its habits keep earning XP, and your streak goes on.',
+    `With XP Penalties on, it can cost XP too: ${Number(rate).toLocaleString()} XP for a day with nothing logged${habitXP > 0 ? `, and up to ${Number(habitXP).toLocaleString()} XP for each habit left unticked once the day is over` : ''}.`,
+  ],
+  switchPoints: [
+    'From now on nothing is gained or lost: no XP, no penalties.',
+    'Your Lifetime XP and rank stay exactly where they are, and anything logged today comes with you.',
+    'Forge Daily\'s streak ends here. You can come back to Forge Daily once a week, starting fresh that day.',
+  ],
   support: (name) => `Everyday opens once ${name || 'your support challenge'} ends. Its habits are scored with Forge Daily until then.`,
   ok: 'Continue',
 };

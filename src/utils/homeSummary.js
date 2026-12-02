@@ -2,6 +2,7 @@ import { getTodayStr, getDateForDayNumber, formatDateShort } from './dateUtils';
 import { computeDayXP, requiredTasksForDay, RANKS, BADGE_DEFS } from './gamification';
 import { dayRules } from '../data/xpEconomy';
 import { displayXP, scaleOfMeta, scaleOfArchive } from './xpDisplay';
+import { creditedOn } from './xpCredit';
 
 /**
  * What Home says about you, derived from what Forge actually stored.
@@ -42,6 +43,7 @@ export function buildSegments(profile, activeDays, archiveList) {
       days: arch.days || {},
       tasks: arch.tasks || [],
       scale: scaleOfArchive(arch),
+      stamp: arch.xpEarnedElsewhere,
       archive: arch,
     });
   }
@@ -56,6 +58,7 @@ export function buildSegments(profile, activeDays, archiveList) {
       days: activeDays || {},
       tasks: profile.tasks || [],
       scale: scaleOfMeta(profile.activeChallenge),
+      stamp: profile.xpEarnedElsewhere,
       archive: null,
     });
   }
@@ -184,6 +187,7 @@ function dayXPFor(entry, { penaltiesOn = true } = {}) {
   // day is judged complete rather than still in progress.
   const { gained } = computeDayXP(
     data, tasks, null, dayNum, dayNum, penaltiesOn, dayNum + 1, rules,
+    creditedOn(seg.stamp, seg.start, dayNum),
   );
   return displayXP(gained, seg.scale);
 }

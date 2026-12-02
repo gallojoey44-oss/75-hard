@@ -6,6 +6,7 @@ import { isScheduled } from './challengeSchedule';
 import { LANE, challengeOf, startOf, tasksForLane, recordKeyForLaneDay } from './challengeStack';
 import { dayRules, bonusCapForAttempt, RANKS as ECONOMY_RANKS, HIGH_VALUE_TASK_IDS as ECONOMY_HIGH_VALUE_IDS } from '../data/xpEconomy';
 import { isXPNeutral, isXPNeutralArchive } from './baseline.js';
+import { AWARD, habitCredit, bonusCredit, creditedOn, pays } from './xpCredit.js';
 
 /**
  * The effective required-task list for a specific challenge day. The only
@@ -346,6 +347,50 @@ export function getBonusCount(dayData) {
 }
 
 /**
+ * Bonus XP a day still pays: getBonusXP without any mission another period
+ * already paid on the same date (utils/xpCredit.js). Equal to getBonusXP when
+ * nothing was.
+ */
+export function getPaidBonusXP(dayData, credited = null) {
+  if (!credited) return getBonusXP(dayData);
+  return Object.entries(dayData?.bonusDone || {})
+    .reduce((s, [id, v]) => s + (pays(credited, bonusCredit(id)) ? (Number(v) || 0) : 0), 0);
+}
+
+const allFiveRatings = (d) => (d.mood || 0) > 0 && (d.energy || 0) > 0 &&
+  (d.sleep || 0) > 0 && (d.stress || 0) > 0 && (d.recovery || 0) > 0;
+
+/**
+ * Everything a day record earns XP for under `rules`, as same-day credit
+ * identities (utils/xpCredit.js): each completed habit worth XP, each
+ * day-level award with a non-zero rate, each bonus mission. Used by the
+ * transitions to stamp what a closing period already paid on a date, and to
+ * leave a period's own existing payments exactly as they were. An Everyday
+ * record earns nothing.
+ */
+export function earnedCredits(dayData, tasks, rules = ERA1_RULES) {
+  if (!dayData || rules?.xpNeutral) return [];
+  const out = [];
+  const list = tasks || [];
+  let done = 0;
+  for (const t of list) {
+    if (!dayData.tasks?.[t.id]) continue;
+    done++;
+    const key = habitCredit(t);
+    if (key && getTaskXP(t, rules) > 0) out.push(key);
+  }
+  if (list.length > 0 && done === list.length && rules.perfectDay > 0) out.push(AWARD.perfectDay);
+  if (dayData.mentalTraining?.completed && rules.mentalSection > 0) out.push(AWARD.mentalSection);
+  if (allFiveRatings(dayData) && rules.allRatings > 0) out.push(AWARD.allRatings);
+  if (dayData.faithReflection?.completed && rules.faith > 0) out.push(AWARD.faith);
+  if (getMWDComplete(dayData) && rules.recoveryDay > 0) out.push(AWARD.recoveryDay);
+  for (const [id, v] of Object.entries(dayData.bonusDone || {})) {
+    if ((Number(v) || 0) > 0) out.push(bonusCredit(id));
+  }
+  return out;
+}
+
+/**
  * Compute XP gained and lost for a single day.
  * Returns { gained, lost } — both non-negative.
  * dayNum > currentDayNum: no XP (future days).
@@ -356,8 +401,14 @@ export function getBonusCount(dayData) {
  * finalised yet (that happens once the local calendar day ends). `currentRawDay`
  * is the uncapped local day number; it defaults to currentDayNum so callers that
  * only track a single "today" still get correct (penalty-free) current-day XP.
+ *
+ * `credited` (a Set, or null) holds what another period already paid on this
+ * day's date (utils/xpCredit.js). Those habits, awards and missions pay
+ * nothing here; a completed habit still counts as done, and nothing about
+ * penalties changes. Null — every day that was never split by a switch —
+ * leaves the result exactly as it always was.
  */
-export function computeDayXP(dayData, tasks, profId, dayNum, currentDayNum, penaltiesEnabled, currentRawDay = currentDayNum, rules = ERA1_RULES) {
+export function computeDayXP(dayData, tasks, profId, dayNum, currentDayNum, penaltiesEnabled, currentRawDay = currentDayNum, rules = ERA1_RULES, credited = null) {
   // An Everyday day earns nothing and costs nothing, logged or missed.
   if (rules?.xpNeutral) return { gained: 0, lost: 0 };
   if (dayNum > currentDayNum) return { gained: 0, lost: 0 };
@@ -381,7 +432,7 @@ export function computeDayXP(dayData, tasks, profId, dayNum, currentDayNum, pena
   for (const task of tasks) {
     const done = !!dayData.tasks?.[task.id];
     if (done) {
-      gained += getTaskXP(task, rules);
+      if (pays(credited, habitCredit(task))) gained += getTaskXP(task, rules);
     } else if (penaltiesEnabled && isPast) {
       lost += Math.round(taskMissPenalty(task, rules) * penaltyMult);
     }
@@ -389,30 +440,28 @@ export function computeDayXP(dayData, tasks, profId, dayNum, currentDayNum, pena
 
   // Every required task complete.
   const tasksDone = tasks.filter(t => dayData.tasks?.[t.id]).length;
-  if (tasks.length > 0 && tasksDone === tasks.length) gained += rules.perfectDay;
+  if (tasks.length > 0 && tasksDone === tasks.length && pays(credited, AWARD.perfectDay)) gained += rules.perfectDay;
 
   // Mental training section. Era 2 drops this: in a challenge that requires
   // mental training it paid twice for one action, and in one that does not it
   // awarded XP for work the challenge never asked for.
-  if (dayData.mentalTraining?.completed) gained += rules.mentalSection;
+  if (dayData.mentalTraining?.completed && pays(credited, AWARD.mentalSection)) gained += rules.mentalSection;
 
   // All five ratings logged. Era 2 drops this too — filling in the Daily Log is
   // already paid as the Daily Log task.
-  if ((dayData.mood || 0) > 0 && (dayData.energy || 0) > 0 &&
-      (dayData.sleep || 0) > 0 && (dayData.stress || 0) > 0 &&
-      (dayData.recovery || 0) > 0) gained += rules.allRatings;
+  if (allFiveRatings(dayData) && pays(credited, AWARD.allRatings)) gained += rules.allRatings;
 
   // Faith reflection.
-  if (dayData.faithReflection?.completed) gained += rules.faith;
+  if (dayData.faithReflection?.completed && pays(credited, AWARD.faith)) gained += rules.faith;
 
   // A Minimum Warrior Day. Era 2 treats it as a reduced day rather than a
   // bonus on top, which is what it is.
-  if (mwdDone) gained += rules.recoveryDay;
+  if (mwdDone && pays(credited, AWARD.recoveryDay)) gained += rules.recoveryDay;
 
   // Bonus Missions (optional) — never affect required completion, and under
   // era 2 are capped per day so optional XP cannot reorder the difficulty
   // ranking.
-  gained += Math.min(getBonusXP(dayData), rules.bonusPerDayCap ?? Infinity);
+  gained += Math.min(getPaidBonusXP(dayData, credited), rules.bonusPerDayCap ?? Infinity);
 
   // A day can never cost more than its own ceiling.
   lost = Math.min(lost, rules.dayLossCap ?? 80);
@@ -941,6 +990,9 @@ export function computeTotalXP(allDays, profiles, profId, getDayCompletion, dayN
   // descriptor, so an era-1 attempt keeps era-1 rates for its whole life and
   // an archive recomputes under the rules it ran under.
   const rules          = dayRules(meta);
+  // What other periods already paid on dates this one shares with them
+  // (utils/xpCredit.js). Absent for every period no switch has split.
+  const elsewhere      = profiles[profId]?.xpEarnedElsewhere;
 
   let totalGained = 0;
   let totalLost   = 0;
@@ -950,7 +1002,8 @@ export function computeTotalXP(allDays, profiles, profId, getDayCompletion, dayN
   // XP on and after its activation date — never on earlier days.
   for (let i = xpStartDay; i <= dayNum; i++) {
     const dayTasks = requiredTasksForDay(tasks, meta, challengeStart, i);
-    const { gained, lost } = computeDayXP(profDays[i], dayTasks, profId, i, currentDayNum, penaltiesOn, rawDay, rules);
+    const { gained, lost } = computeDayXP(profDays[i], dayTasks, profId, i, currentDayNum, penaltiesOn, rawDay, rules,
+      creditedOn(elsewhere, challengeStart, i));
     totalGained += gained;
     totalLost   += lost;
   }
@@ -989,7 +1042,7 @@ export function computeTotalXP(allDays, profiles, profId, getDayCompletion, dayN
   if (Number.isFinite(attemptBonusCap)) {
     let bonusTotal = 0;
     for (let i = xpStartDay; i <= dayNum; i++) {
-      bonusTotal += Math.min(getBonusXP(profDays[i]), rules.bonusPerDayCap ?? Infinity);
+      bonusTotal += Math.min(getPaidBonusXP(profDays[i], creditedOn(elsewhere, challengeStart, i)), rules.bonusPerDayCap ?? Infinity);
     }
     if (bonusTotal > attemptBonusCap) totalGained -= (bonusTotal - attemptBonusCap);
   }
@@ -1042,8 +1095,9 @@ export function computeTodayXP(allDays, profiles, profId, getDayCompletion, dayN
   const rules       = dayRules(meta);
   const penaltiesOn = profiles[profId]?.xpPenalties !== false;
   const dayTasks    = requiredTasksForDay(tasks, meta, profiles[profId]?.challengeStart, dayNum);
+  const credited    = creditedOn(profiles[profId]?.xpEarnedElsewhere, profiles[profId]?.challengeStart, dayNum);
 
-  const { gained, lost } = computeDayXP(profDays[dayNum], dayTasks, profId, dayNum, dayNum, penaltiesOn, dayNum, rules);
+  const { gained, lost } = computeDayXP(profDays[dayNum], dayTasks, profId, dayNum, dayNum, penaltiesOn, dayNum, rules, credited);
 
   // Milestones reached TODAY, under this attempt's ladder and its cap. Passing
   // `dayNum` as the raw day keeps today unfinalised, so an unfinished day is

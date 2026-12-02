@@ -25,7 +25,7 @@ import {
 } from '../../utils/paths';
 import { pathThemeStyle } from '../../utils/pathTheme';
 import { endLine } from '../../utils/pathSession';
-import { forgeDailyMissedDayXP } from '../../utils/forgeDailyRate';
+import { forgeDailyMissedDayXP, forgeDailyHabitMissXP } from '../../utils/forgeDailyRate';
 import { everydayOpen } from '../../utils/baselineChoice';
 
 /**
@@ -305,6 +305,14 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
             {open.ok ? (
               <>
                 <p className="pth-p" data-testid="everyday-offer">{EVERYDAY_OFFER.body}</p>
+                <div className="pth-choice" data-testid="keep-means">
+                  <span className="pth-choice-title">{EVERYDAY_OFFER.keep}</span>
+                  <ul>{EVERYDAY_OFFER.keepPoints(forgeDailyMissedDayXP(getChallengeMeta?.()), forgeDailyHabitMissXP(getChallengeMeta?.())).map(t => <li key={t}>{t}</li>)}</ul>
+                </div>
+                <div className="pth-choice highlighted" data-testid="switch-means">
+                  <span className="pth-choice-title">{EVERYDAY_OFFER.switch}</span>
+                  <ul>{EVERYDAY_OFFER.switchPoints.map(t => <li key={t}>{t}</li>)}</ul>
+                </div>
                 <div className="pth-run-actions">
                   <button type="button" className="pth-btn ghost" data-testid="fd-keep" onClick={() => { markDisclosed(); next(); }}>
                     {EVERYDAY_OFFER.keep}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { getTodayStr, formatDateShort } from '../utils/dateUtils';
 import { everydayOpen, forgeDailyReturn } from '../utils/baselineChoice';
-import { forgeDailyMissedDayXP } from '../utils/forgeDailyRate';
+import { forgeDailyMissedDayXP, forgeDailyHabitMissXP } from '../utils/forgeDailyRate';
 import { BASELINE_COPY } from '../data/baselineCopy';
 
 /**
@@ -39,6 +39,8 @@ export default function BaselineSwitch({ variant = 'link', onSwitched = null }) 
 
   const toEveryday = forgeDaily;
   const label = toEveryday ? BASELINE_COPY.switchToEveryday : BASELINE_COPY.switchToForgeDaily;
+  // Coming back on a day Forge Daily already paid: say those habits stay paid once.
+  const earnedToday = (profile?.xpEarnedElsewhere?.[today] || []).length > 0;
 
   function go() {
     const done = toEveryday ? startEveryday() : returnToForgeDaily();
@@ -55,7 +57,8 @@ export default function BaselineSwitch({ variant = 'link', onSwitched = null }) 
         <div className="modal-overlay" onClick={() => setConfirm(false)}>
           <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="baseline-switch-title" onClick={e => e.stopPropagation()} data-testid="baseline-switch-confirm">
             <h3 id="baseline-switch-title">{toEveryday ? BASELINE_COPY.toEverydayTitle : BASELINE_COPY.toForgeDailyTitle}</h3>
-            <p>{toEveryday ? BASELINE_COPY.toEverydayBody : BASELINE_COPY.toForgeDailyBody(forgeDailyMissedDayXP(null))}</p>
+            <p>{toEveryday ? BASELINE_COPY.toEverydayBody : BASELINE_COPY.toForgeDailyBody(forgeDailyMissedDayXP(null), forgeDailyHabitMissXP(null))}</p>
+            {!toEveryday && earnedToday && <p data-testid="already-earned-today">{BASELINE_COPY.alreadyEarnedToday}</p>}
             <p style={{ fontSize: 12, color: 'var(--text3)' }}>{BASELINE_COPY.onceAWeek}</p>
             <div className="modal-actions">
               <button type="button" className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>

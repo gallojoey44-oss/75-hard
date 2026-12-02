@@ -35,6 +35,8 @@ import { reconciledSegmentBreakdown, toDisplay } from '../utils/xpBreakdown';
 import { CURRENT_ECONOMY_VERSION, economyVersionOf, displayScaleFor } from '../data/xpEconomy';
 import { isBaselineMeta, isEverydayMeta, isForgeDailyMeta, isXPNeutral, neutralizeArchives, EVERYDAY_ID, FORGE_DAILY_ID } from '../utils/baseline.js';
 import { preferredBaseline, everydayOpen, forgeDailyReturn, todayForEveryday, switchingFromForgeDaily } from '../utils/baselineChoice.js';
+import { segmentOfArchive, segmentOfLive, restamp, freshStamp, rowsPaidStamp, mergeStamps } from '../utils/sameDayGuard.js';
+import { hasCredits } from '../utils/xpCredit.js';
 import { displayXP, scaleOfMeta, scaleOfArchive } from '../utils/xpDisplay';
 import { checkStackEras } from '../utils/eraSafety';
 import { promotionBasis, promotedDescriptor } from '../utils/supportPromotion';
@@ -1274,6 +1276,10 @@ export function AppProvider({ children }) {
       comebackHistory: prof.comebackHistory || [],
       xpOffset: prof.xpOffset ?? 0,
       xpStartDay: prof.xpStartDay ?? 1,
+      // What other periods had already paid on dates this one shared with
+      // them (utils/sameDayGuard.js), kept so a recomputation or a restore
+      // prices the archive exactly as it was priced live.
+      ...(hasCredits(prof.xpEarnedElsewhere) ? { xpEarnedElsewhere: prof.xpEarnedElsewhere } : {}),
       // Performance / scoring record (permanent)
       finalScore: scoreObj ? scoreObj.score : null,
       scoreAvailable: !!(scoreObj && scoreObj.hasData),
@@ -1455,6 +1461,24 @@ export function AppProvider({ children }) {
   }, [buildArchiveEntry, carriedSegmentFor]);
 
   /**
+   * Every period of a profile as the same-day guard reads them
+   * (utils/sameDayGuard.js): its archives, less `exceptArchiveId`, and — the
+   * one about to close — the live period with all its rows. Read before the
+   * transition writes anything, so the live period is still live here.
+   */
+  const periodsOf = useCallback((profId, { exceptArchiveId = null, withLive = true } = {}) => {
+    const list = (archives[profId] || [])
+      .filter(a => a && a.id !== exceptArchiveId)
+      .map(segmentOfArchive)
+      .filter(Boolean);
+    if (withLive) {
+      const live = segmentOfLive(profiles[profId], allDays[profId], getTodayStr());
+      if (live) list.push(live);
+    }
+    return list;
+  }, [archives, profiles, allDays]);
+
+  /**
    * Start a new challenge. The current challenge (if any) is archived first —
    * nothing is deleted. Only active-challenge progress resets: day data,
    * challenge XP, and comeback state. Lifetime data (archives, quote
@@ -1475,6 +1499,10 @@ export function AppProvider({ children }) {
     if (!options?.challenge?.templateId) return false;
     if (!options?.tasks?.length) return false;
     if (!beginTransition(profId)) return false;
+
+    // What today has already paid, read before anything closes: the new
+    // attempt pays only for what is new today (utils/sameDayGuard.js).
+    const earnedElsewhere = freshStamp(periodsOf(profId), getTodayStr());
 
     // Archive BOTH lanes before anything is replaced, so a stacked pair leaves
     // two independent records rather than losing the support challenge. A
@@ -1546,6 +1574,7 @@ export function AppProvider({ children }) {
         exerciseLog: [],
         cycleLogs: [],
         lastCompletion: null,
+        xpEarnedElsewhere: earnedElsewhere,
         ...(carried ? { xpLedger: appendCarried(prev[profId]?.xpLedger, carried) } : {}),
       },
     }));
@@ -1556,7 +1585,7 @@ export function AppProvider({ children }) {
       return next;
     });
     return true;
-  }, [activeProfile, beginTransition, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
+  }, [activeProfile, beginTransition, periodsOf, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
 
   // ── Support challenge lifecycle ───────────────────────────────────────────
 
@@ -1682,6 +1711,20 @@ export function AppProvider({ children }) {
     }
     const banked = Math.max(0, transfer.net);
     const moved = transfer.gained !== 0 || transfer.lost !== 0;
+    // The leaving rows' XP is banked just below. Stamp what they paid, date by
+    // date, so adding the same habits back later cannot pay those dates again
+    // (utils/sameDayGuard.js). The rows that stay are different habits by
+    // construction — a shared habit is one row and stays — so nothing they
+    // earn is affected.
+    const keptIds = new Set(nextTasks.map(t => t.id));
+    const earnedElsewhere = dayNum ? mergeStamps(prof.xpEarnedElsewhere, rowsPaidStamp({
+      start: prof.challengeStart,
+      meta: prof.activeChallenge,
+      rows: (prof.tasks || []).filter(t => !keptIds.has(t.id)),
+      days: allDays[profId] || {},
+      firstDay: prof.xpStartDay ?? 1,
+      lastDay: dayNum,
+    })) : prof.xpEarnedElsewhere;
     // The XP was computed under the PRIMARY's rate card, so that is the era
     // the archive's figures are in. The support descriptor carries no stamp of
     // its own, and without this the archive was read as era 1 — ten times its
@@ -1730,6 +1773,7 @@ export function AppProvider({ children }) {
         supportChallenge: null,
         supportChallengeStart: null,
         tasks: nextTasks,
+        xpEarnedElsewhere: earnedElsewhere,
         xpOffset: (prev[profId].xpOffset ?? 0) + transfer.net,
         ...(carried ? { xpLedger: appendCarried(prev[profId]?.xpLedger, carried) } : {}),
       },
@@ -1957,6 +2001,9 @@ export function AppProvider({ children }) {
     if (isScheduled(prof)) return; // never begun — cannot complete
     if (!beginTransition(profId)) return;
 
+    // Read before anything closes: every period this profile has, the finishing
+    // one included, for the new period's same-day stamp (utils/sameDayGuard.js).
+    const periods = periodsOf(profId);
     const { entry, carried } = closeLiveSegment(profId);
     const summary = entry ? buildCompletionSummary(entry, profId) : null;
     if (entry) {
@@ -1990,13 +2037,28 @@ export function AppProvider({ children }) {
         FORGE_DAILY_TASKS.map(t => ({ ...t, source: 'template', challenges: [LANE.PRIMARY] })),
         supportTasks,
       );
+      // The same records carry on under the support's numbering, so the stamp
+      // is worked out over them: what other periods paid on the dates the new
+      // period counts, never what these records already earned.
+      const baselineMeta = stampedBaseline().meta;
+      const earnedElsewhere = restamp({
+        start: supportStart,
+        meta: baselineMeta,
+        tasks,
+        days: rekeyDays(allDays[profId] || {}, prof.challengeStart, supportStart),
+        firstDay: Math.max(1, firstUnbanked),
+        lastDay: dayNumberForDate(supportStart, getTodayStr()) || 0,
+        stamp: prof.xpEarnedElsewhere,
+        others: periods,
+      });
       setProfiles(prev => ({
         ...prev,
         [profId]: {
           ...prev[profId],
           challengeStart: supportStart,
-          activeChallenge: stampedBaseline().meta,
+          activeChallenge: baselineMeta,
           tasks,
+          xpEarnedElsewhere: earnedElsewhere,
           bonusMissions: [],
           lastCompletion: summary,
           pendingPrimaryChoice: {
@@ -2025,6 +2087,9 @@ export function AppProvider({ children }) {
     // chose to run between challenges: Forge Daily unless it chose Everyday
     // (utils/baselineChoice.js). The completion screen offers the other.
     const landing = stampedLanding(preferredBaseline(prof));
+    // Finishing on the final day itself: that day is already paid in the
+    // archive, so the baseline that starts today pays only what is new.
+    const earnedElsewhere = freshStamp(periods, getTodayStr());
     setProfiles(prev => ({
       ...prev,
       [profId]: {
@@ -2036,6 +2101,7 @@ export function AppProvider({ children }) {
         lastCompletion: summary,
         xpOffset: 0,
         xpStartDay: 1,
+        xpEarnedElsewhere: earnedElsewhere,
         comebackMode: { active: false, dayStart: null, dismissedAt: null },
         comebackHistory: [],
         weeklySessions: [],
@@ -2048,7 +2114,7 @@ export function AppProvider({ children }) {
       saveLS('weeklyReflections', next);
       return next;
     });
-  }, [activeProfile, profiles, beginTransition, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
+  }, [activeProfile, profiles, allDays, beginTransition, periodsOf, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
 
   /**
    * The SUPPORT challenge has run past its final day: archive it and clear the
@@ -2097,6 +2163,11 @@ export function AppProvider({ children }) {
     const carriedDays = which === EVERYDAY_ID && opts.carryToday && switchingFromForgeDaily(prof)
       ? todayForEveryday(allDays[profId], getDayNumber(profId), today)
       : null;
+    // What today has already paid, read before anything closes. The baseline
+    // that starts today pays only for what is new today — so leaving Forge
+    // Daily and coming back, or ending a challenge, cannot pay a habit twice.
+    // Everyday pays nothing, but carries the stamp to whatever comes next.
+    const earnedElsewhere = freshStamp(periodsOf(profId), today);
     // Both lanes are archived, so ending everything while a support challenge
     // is stacked leaves two records rather than silently dropping the support.
     const { entry, carried } = closeLiveSegment(profId);
@@ -2119,6 +2190,7 @@ export function AppProvider({ children }) {
         pendingPrimaryChoice: null,
         xpOffset: 0,
         xpStartDay: 1,
+        xpEarnedElsewhere: earnedElsewhere,
         comebackMode: { active: false, dayStart: null, dismissedAt: null },
         comebackHistory: [],
         weeklySessions: [],
@@ -2138,7 +2210,7 @@ export function AppProvider({ children }) {
       return next;
     });
     return true;
-  }, [beginTransition, profiles, allDays, getDayNumber, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
+  }, [beginTransition, profiles, allDays, getDayNumber, periodsOf, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
 
   /**
    * Start Forge Daily because the person chose it (a new profile's first
@@ -2187,12 +2259,13 @@ export function AppProvider({ children }) {
   }, [activeProfile, setProfiles]);
 
   /**
-   * What restoring an archive would bring back as missed days (decision 5).
-   * A restored attempt keeps its original start date, so the days since it
-   * ended count as missed for it, whatever the person was doing meanwhile,
-   * including Everyday. Read with the same engine the restored attempt will
-   * use, so the figure is the one it will show. Null when there is nothing to
-   * say.
+   * What restoring an archive would bring back as missed days. A restored
+   * attempt keeps its original start date, so the days since it ended count
+   * as missed for it, whatever the person was doing meanwhile — Forge Daily,
+   * Everyday or another challenge. Only those days: a day it missed while it
+   * ran was already counted then. Read with the same engine the restored
+   * attempt will use, so the figure is the one it will show. Null when there
+   * is nothing to say.
    */
   const restoreMissedPreview = useCallback((archiveId, profId = activeProfile) => {
     const entry = (archives[profId] || []).find(a => a.id === archiveId);
@@ -2211,7 +2284,8 @@ export function AppProvider({ children }) {
       rawDay,
       dayNum,
       penaltiesEnabled: penaltiesOn,
-      xpStartDay: entry.xpStartDay ?? 1,
+      // Days since it ended only.
+      xpStartDay: Math.max(entry.xpStartDay ?? 1, (Number(entry.endDayNum) || 0) + 1),
     });
     const scale = displayScaleFor(economyVersionOf(entry.challenge));
     return { missedDays: d.missedDays, penalty: Math.round(d.totalPenalty * scale), penaltiesOn };
@@ -2227,6 +2301,28 @@ export function AppProvider({ children }) {
     if (!entry) return;
     if (!beginTransition(profId)) return;
 
+    // The restored attempt comes back over every day since it began, and other
+    // periods may have paid some of those dates — today's included. Its own
+    // records pay exactly what they paid in the archive; anything other periods
+    // already paid on a date cannot be paid there again, even if the person
+    // fills in a missed day later (utils/sameDayGuard.js).
+    const restoredMeta = entry.challenge ? { ...entry.challenge } : { ...DISCIPLINE_75_META };
+    const restoredTasks = entry.tasks?.length ? entry.tasks : (profiles[profId]?.tasks || []);
+    const today = getTodayStr();
+    const rawRestored = entry.challengeStart && entry.challengeStart <= today
+      ? (dayNumberForDate(entry.challengeStart, today) || 0) : 0;
+    const restoredDuration = Number(restoredMeta.durationDays) || 0;
+    const earnedElsewhere = restamp({
+      start: entry.challengeStart,
+      meta: restoredMeta,
+      tasks: restoredTasks,
+      days: entry.days || {},
+      firstDay: entry.xpStartDay ?? 1,
+      lastDay: restoredDuration > 0 ? Math.min(rawRestored, restoredDuration) : rawRestored,
+      stamp: entry.xpEarnedElsewhere,
+      others: periodsOf(profId, { exceptArchiveId: archiveId }),
+    });
+
     let newList = list.filter(a => a.id !== archiveId);
     const { entry: activeEntry, carried } = closeLiveSegment(profId);
     if (activeEntry) newList = [...newList, activeEntry];
@@ -2238,16 +2334,17 @@ export function AppProvider({ children }) {
         ...prev[profId],
         ...(carried ? { xpLedger: appendCarried(prev[profId]?.xpLedger, carried) } : {}),
         challengeStart: entry.challengeStart,
-        activeChallenge: entry.challenge ? { ...entry.challenge } : { ...DISCIPLINE_75_META },
+        activeChallenge: restoredMeta,
         tasks: entry.tasks?.length ? entry.tasks : prev[profId].tasks,
         comebackMode: { active: false, dayStart: null, dismissedAt: null },
         comebackHistory: entry.comebackHistory || [],
         xpOffset: entry.xpOffset ?? 0,
         xpStartDay: entry.xpStartDay ?? 1,
+        xpEarnedElsewhere: earnedElsewhere,
       },
     }));
     setAllDays(prev => ({ ...prev, [profId]: entry.days || {} }));
-  }, [activeProfile, archives, beginTransition, closeLiveSegment, setArchives, setProfiles, setAllDays]);
+  }, [activeProfile, archives, profiles, beginTransition, periodsOf, closeLiveSegment, setArchives, setProfiles, setAllDays]);
 
   /**
    * True when the active challenge was started from an older version of its
@@ -2382,6 +2479,31 @@ export function AppProvider({ children }) {
     clearProfilePhotos(profId);
   }, [activeProfile, setProfiles, setAllDays, setArchives, setQuoteData, setExperiments, setDismissedHints]);
 
+  /**
+   * The live period's same-day stamp once its Day 1 moves to `dateStr`
+   * (utils/sameDayGuard.js). Moving the start onto earlier dates brings in
+   * days other periods may already have paid, and backfilling them must not
+   * pay those habits again. The records it already holds keep paying exactly
+   * what they paid.
+   */
+  const stampForStart = useCallback((profId, dateStr, meta) => {
+    const prof = profiles[profId];
+    const today = getTodayStr();
+    const raw = dateStr <= today ? (dayNumberForDate(dateStr, today) || 0) : 0;
+    const duration = Number(meta?.durationDays) || 0;
+    return restamp({
+      start: dateStr,
+      prevStart: prof?.challengeStart || dateStr,
+      meta,
+      tasks: prof?.tasks || [],
+      days: allDays[profId] || {},
+      firstDay: prof?.xpStartDay ?? 1,
+      lastDay: duration > 0 ? Math.min(raw, duration) : raw,
+      stamp: prof?.xpEarnedElsewhere,
+      others: periodsOf(profId, { withLive: false }),
+    });
+  }, [profiles, allDays, periodsOf]);
+
   // Update start date without wiping saved day data — used for backfilling
   /**
    * Move a SCHEDULED attempt's Day 1 to another date (past-safe: refuses once the
@@ -2392,16 +2514,17 @@ export function AppProvider({ children }) {
     if (!dateStr) return false;
     const prof = profiles[profId];
     if (!isScheduled(prof)) return false;
+    const meta = { ...prof.activeChallenge };
+    // Re-anchor the date-based challenge rules to the new Day 1.
+    if (meta.weeklyRequirementsStartDate) meta.weeklyRequirementsStartDate = dateStr;
+    if (meta.coldExposureUpgradeStartDate) meta.coldExposureUpgradeStartDate = dateStr;
+    const earnedElsewhere = stampForStart(profId, dateStr, meta);
     setProfiles(prev => {
       const p = prev[profId];
-      const meta = { ...p.activeChallenge };
-      // Re-anchor the date-based challenge rules to the new Day 1.
-      if (meta.weeklyRequirementsStartDate) meta.weeklyRequirementsStartDate = dateStr;
-      if (meta.coldExposureUpgradeStartDate) meta.coldExposureUpgradeStartDate = dateStr;
-      return { ...prev, [profId]: { ...p, challengeStart: dateStr, activeChallenge: meta } };
+      return { ...prev, [profId]: { ...p, challengeStart: dateStr, activeChallenge: meta, xpEarnedElsewhere: earnedElsewhere } };
     });
     return true;
-  }, [activeProfile, profiles, setProfiles]);
+  }, [activeProfile, profiles, stampForStart, setProfiles]);
 
   /** Begin a scheduled attempt immediately: today's local date becomes Day 1. */
   const startChallengeNow = useCallback((profId = activeProfile) => {
@@ -2410,11 +2533,15 @@ export function AppProvider({ children }) {
 
   const setChallengeStart = useCallback((dateStr, profId = activeProfile) => {
     if (!dateStr) return;
+    const prof = profiles[profId];
+    const earnedElsewhere = prof?.challengeStart
+      ? stampForStart(profId, dateStr, prof.activeChallenge)
+      : prof?.xpEarnedElsewhere;
     setProfiles(prev => ({
       ...prev,
-      [profId]: { ...prev[profId], challengeStart: dateStr },
+      [profId]: { ...prev[profId], challengeStart: dateStr, xpEarnedElsewhere: earnedElsewhere },
     }));
-  }, [activeProfile, setProfiles]);
+  }, [activeProfile, profiles, stampForStart, setProfiles]);
 
   const updateProfile = useCallback((updates) => {
     if (!activeProfile) return;
@@ -3296,6 +3423,7 @@ export function AppProvider({ children }) {
         weeklySessions: prof.weeklySessions || [],
         comebackHistory: prof.comebackHistory || [],
         getDayCompletion: (n) => getDayCompletion(n, profId),
+        earnedElsewhere: prof.xpEarnedElsewhere,
       });
       return { ...toDisplay(parts), name: prof.activeChallenge.name || 'Current challenge',
         startDate: prof.challengeStart, endDate: null, archived: false };
@@ -3320,6 +3448,7 @@ export function AppProvider({ children }) {
       weeklySessions: entry.weeklySessions || [],
       comebackHistory: entry.comebackHistory || [],
       getDayCompletion: completion,
+      earnedElsewhere: entry.xpEarnedElsewhere,
     });
     return { ...toDisplay(parts), name: entry.challenge?.name || 'Challenge',
       startDate: entry.challengeStart, endDate: entry.endDate || entry.archivedAt,

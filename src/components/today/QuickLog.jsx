@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import RatingSlider from '../RatingSlider';
 import { makeTaskXP } from '../../utils/xpDisplay';
+import { creditedOn, pays, habitCredit } from '../../utils/xpCredit';
 import { isSleepOpportunity } from '../../data/habitPresentation';
 
 /**
@@ -32,7 +33,10 @@ export default function QuickLog({ dayData, onUpdate, profile, activeProfile, lo
 
   const logged = !!dayData?.tasks?.daily_log;
   const logTask = (profile?.tasks || []).find(t => t.id === 'daily_log');
-  const logXP = logTask ? makeTaskXP(meta)(logTask) : null;
+  // No XP is offered for a Daily Log another period already paid today,
+  // before a switch (utils/xpCredit.js): logging still counts, once.
+  const logCredited = creditedOn(profile?.xpEarnedElsewhere, profile?.challengeStart, dayData?.dayNumber);
+  const logXP = logTask && pays(logCredited, habitCredit(logTask)) ? makeTaskXP(meta)(logTask) : null;
 
   // Saved feedback. Every edit here writes straight through to the store, so
   // the only honest thing to show is that it has been written — briefly, then
