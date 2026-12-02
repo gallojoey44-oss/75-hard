@@ -8,7 +8,7 @@ import ActivitySession from './ActivitySession';
 import PathTool from './PathTool';
 import { AVAILABLE_PATHS, LIBRARY_AREAS, getPathSpec } from '../../data/paths';
 import {
-  STAGES, AREAS, LIBRARY, GUIDANCE, FEELING_QUESTION, LIKED_LABEL, ABILITY_CHECK, KEEP_SIMPLE,
+  STAGES, STAGE_NOTE, STAGE_COPY, AREAS, LIBRARY, GUIDANCE, FEELING_QUESTION, LIKED_LABEL, ABILITY_CHECK, KEEP_SIMPLE,
   DEFAULT_RHYTHM, DAYS, TIMES, RHYTHM_COPY, MAKE_IT_YOURS, planSentence, WELCOME_BACK, STUCK,
   ownPracticeBody, MILESTONE_PROMPTS, LOOK_BACK_PROMPTS, CRISIS_LINE, PRIVACY, NOTE_COPY, REFLECTION_COPY,
   forgeDailyDisclosure, focusSwitchCopy, PATH_STATUS, notFocusLine, JOURNEY, milestoneLabel, ON_YOUR_OWN,
@@ -16,7 +16,8 @@ import {
 import {
   readPaths, pathState, withPath, freshPathState, beginPath, setFocus, pausePath, resumePath, clearFocus,
   sessionRecord, addSession, updateSession, addToolUse, addMoment, removeMoment, addReflection, removeReflection,
-  setAbility, markAbilityAsked, markNoteSeen, recognizedAbilities, stageOf, welcomeBackDue, lastActivity,
+  setAbility, markAbilityAsked, markNoteSeen, recognizedAbilities, stageOf, stageOffer, moveStage, declineStageOffer,
+  welcomeBackDue, lastActivity,
   preferredPractice, preferredMinutes, shouldAskFeeling, abilityToAsk, maySuggest, markSuggested,
   firstSessionFor, planVerb, visibleWays, visiblePractices, visibleReasons, visiblePassages, nextPassage,
   getWay, getPractice, getFirstSession, getTool, getAbility, getNote, getPassage, isRhythmDay, practisedOn,
@@ -59,15 +60,43 @@ function RowButton({ icon, title, sub, onClick, testid, right = '›', thumb = n
   );
 }
 
-function StageStrip({ stage }) {
+/** Where the person is. With `onOpen`, a tap opens the stage screen, where they choose. */
+function StageStrip({ stage, onOpen = null }) {
   const idx = STAGES.findIndex(s => s.id === stage.id);
-  return (
-    <div className="pth-stages" data-testid="path-stage" data-stage={stage.id}>
+  const body = (
+    <>
       <div className="pth-stage-dots" aria-hidden="true">
         {STAGES.map((s, i) => <span key={s.id} className={`pth-stage-dot${i < idx ? ' past' : i === idx ? ' here' : ''}`} />)}
       </div>
       <div className="pth-stage-name">{stage.name}</div>
       <div className="pth-stage-line">{stage.line}</div>
+      {onOpen && <div className="pth-stage-change">{STAGE_COPY.open} ›</div>}
+    </>
+  );
+  return onOpen ? (
+    <button type="button" className="pth-stages as-button" data-testid="path-stage" data-stage={stage.id} onClick={onOpen} aria-label={`${STAGE_COPY.title}: ${stage.name}. ${STAGE_COPY.open}`}>
+      {body}
+    </button>
+  ) : (
+    <div className="pth-stages" data-testid="path-stage" data-stage={stage.id}>{body}</div>
+  );
+}
+
+/**
+ * A move the person's own answers point to. Forge offers it; only the person
+ * makes it. "Not now" keeps them exactly where they are.
+ */
+function StageOffer({ offer, ownPractice, onMove, onNotNow }) {
+  return (
+    <div className="pth-card" data-testid="stage-offer" data-stage={offer.id}>
+      <div className="pth-card-kicker">{STAGE_COPY.title}</div>
+      <div className="pth-card-title">{STAGE_COPY.offerTitle(offer)}</div>
+      <p className="pth-small">{offer.line}</p>
+      <p className="pth-small dim">{ownPractice && offer.id === STAGES.at(-1).id ? STAGE_COPY.offerOwn : STAGE_COPY.offerWhy}</p>
+      <div className="pth-run-actions">
+        <button type="button" className="pth-btn ghost" onClick={onNotNow} data-testid="stage-not-now">{STAGE_COPY.notNow}</button>
+        <button type="button" className="pth-btn primary" onClick={onMove} data-testid="stage-move">{STAGE_COPY.move(offer)}</button>
+      </div>
     </div>
   );
 }
@@ -486,6 +515,33 @@ export default function PathsSpace({ entry = null, onBack, onNavigate }) {
         <ToolDone spec={spec} tool={getTool(spec, top.params.id)} state={state} today={today} update={update} onNote={(id) => go('note', { id })} onDone={pop} />
       );
 
+      case 'stage': {
+        const here = stageOf(spec, state);
+        return (
+          <div className="mtx-body" data-testid="paths-stage-choice" data-stage={here.id}>
+            <div className="mtx-kicker">{spec.shortName}</div>
+            <h2 className="mtx-title">{STAGE_COPY.title}</h2>
+            <p className="mtx-lead">{STAGE_COPY.lead}</p>
+            <div className="pth-list">
+              {STAGES.map(st => (
+                <div key={st.id} className={`pth-card${st.id === here.id ? ' primary' : ''}`} data-testid={`stage-${st.id}`} data-here={st.id === here.id ? 'yes' : 'no'}>
+                  <div className="pth-card-title">{st.name}</div>
+                  <p className="pth-small">{st.line}</p>
+                  {st.id === here.id ? (
+                    <p className="pth-small dim">{STAGE_COPY.here}</p>
+                  ) : (
+                    <button type="button" className="pth-btn ghost" onClick={() => { update(s => moveStage(spec, s, st.id, today)); pop(); }} data-testid={`stage-move-${st.id}`}>
+                      {STAGE_COPY.move(st)}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="pth-small dim">{STAGE_NOTE}</p>
+          </div>
+        );
+      }
+
       case 'abilities': return (
         <div className="mtx-body" data-testid="paths-abilities">
           <div className="mtx-kicker">{spec.shortName}</div>
@@ -814,6 +870,9 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
   const trigger = params.offApp ? 'session:offApp' : liked ? 'session:liked' : feeling?.id ? `feeling:${feeling.id}` : null;
   const abilityId = asked && !abilityDone && trigger ? abilityToAsk(spec, state, trigger, today) : null;
   const ability = abilityId ? getAbility(spec, abilityId) : null;
+  // Leaving without answering is fine, and counts as asked: the question waits
+  // its usual week instead of returning after every practice.
+  const leaveUnanswered = () => { if (ability) update(s => markAbilityAsked(s, ability.id, today)); };
   const firstNote = params.first && practice?.notes?.[0] && !state?.notesSeen?.[practice.notes[0]] ? getNote(spec, practice.notes[0]) : null;
   const actions = feeling && !feeling.skipped && canOffer ? actionsFor(feeling) : [];
 
@@ -899,11 +958,11 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
       <div className="pth-after-actions">
         {params.first && !state?.setupDone ? (
           <>
-            <button type="button" className="pth-btn primary wide" onClick={onSetup} data-testid="after-setup">{MAKE_IT_YOURS.title}</button>
-            <button type="button" className="pth-btn ghost wide" onClick={onDone} data-testid="after-done">Not now</button>
+            <button type="button" className="pth-btn primary wide" onClick={() => { leaveUnanswered(); onSetup(); }} data-testid="after-setup">{MAKE_IT_YOURS.title}</button>
+            <button type="button" className="pth-btn ghost wide" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="after-done">Not now</button>
           </>
         ) : (
-          <button type="button" className="pth-btn primary wide" onClick={onDone} data-testid="after-done">Done</button>
+          <button type="button" className="pth-btn primary wide" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="after-done">Done</button>
         )}
       </div>
     </div>
@@ -1020,6 +1079,7 @@ function MakeItYours({ spec, state, faithOn, onSave, onSkip }) {
 
 function PathHome({ spec, state, isFocus, hasFocus, today, faithOn, update, onStart, go, onResume, onFocus }) {
   const stage = stageOf(spec, state);
+  const offer = state.paused ? null : stageOffer(spec, state);
   const practice = preferredPractice(spec, state, faithOn);
   const untimed = isUntimed(practice);
   const minutes = practice && !untimed ? preferredMinutes(spec, state, practice.id) : 0;
@@ -1049,7 +1109,16 @@ function PathHome({ spec, state, isFocus, hasFocus, today, faithOn, update, onSt
           <h2 className="mtx-title">{spec.name}</h2>
         </div>
       </div>
-      <StageStrip stage={stage} />
+      <StageStrip stage={stage} onOpen={() => go('stage')} />
+
+      {offer && (
+        <StageOffer
+          offer={offer}
+          ownPractice={!!state.ownPractice}
+          onMove={() => update(s => moveStage(spec, s, offer.id, today))}
+          onNotNow={() => update(s => declineStageOffer(s, offer.id, today))}
+        />
+      )}
 
       {!isFocus && (
         <div className="pth-card" data-testid="not-focus">
@@ -1249,6 +1318,9 @@ function ToolDone({ spec, tool, state, today, update, onNote, onDone }) {
   const [abilityDone, setAbilityDone] = useState(false);
   const abilityId = tool && !abilityDone ? abilityToAsk(spec, state, saved ? 'moment' : `tool:${tool.id}`, today) : null;
   const ability = abilityId ? getAbility(spec, abilityId) : null;
+  // Leaving without answering is fine, and counts as asked: the question waits
+  // its usual week instead of returning after every practice.
+  const leaveUnanswered = () => { if (ability) update(s => markAbilityAsked(s, ability.id, today)); };
   if (!tool) return null;
   return (
     <div className="mtx-body" data-testid="tool-done-screen">
@@ -1293,7 +1365,7 @@ function ToolDone({ spec, tool, state, today, update, onNote, onDone }) {
           <span className="pth-card-title">{getNote(spec, tool.note).title}</span>
         </button>
       )}
-      <button type="button" className="pth-btn primary wide" onClick={onDone} data-testid="tool-finished">Done</button>
+      <button type="button" className="pth-btn primary wide" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="tool-finished">Done</button>
     </div>
   );
 }
@@ -1342,7 +1414,7 @@ function Journey({ spec, state, today, update, go }) {
       <div className="mtx-kicker">{spec.shortName}</div>
       <h2 className="mtx-title">{JOURNEY.title}</h2>
       <p className="mtx-lead">{JOURNEY.lead}</p>
-      <StageStrip stage={stageOf(spec, state)} />
+      <StageStrip stage={stageOf(spec, state)} onOpen={() => go('stage')} />
 
       <Section title={JOURNEY.milestones}>
         <ul className="pth-milestones">

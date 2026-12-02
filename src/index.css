@@ -9219,6 +9219,10 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 .pth-stage-dot.here { background: var(--pth-accent); }
 .pth-stage-name { margin-top: 8px; font-size: 14px; font-weight: 780; color: var(--pth-accent); }
 .pth-stage-line { font-size: 12.5px; color: var(--text2); }
+/* The strip opens the stage screen, where the person chooses where they are. */
+.pth-stages.as-button { display: block; width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.pth-stages.as-button:focus-visible { outline: 2px solid var(--pth-accent); outline-offset: 2px; }
+.pth-stage-change { margin-top: 6px; font-size: 12.5px; font-weight: 650; color: var(--text); }
 
 .pth-tool-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pth-tool-chip { min-height: 40px; padding: 0 12px; border-radius: 12px; cursor: pointer; background: var(--f4-surface-2); border: 1px solid var(--f4-hairline); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 680; }

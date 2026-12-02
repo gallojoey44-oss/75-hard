@@ -307,10 +307,16 @@ await tap('[data-testid="activity-already"]');
 await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
 check('F: a nap taken without the app is noted, and that is the whole idea', /Practicing on your own is the whole idea\./.test(await text('[data-testid="session-after"]')));
 check('F: …and Forge asks whether practicing on your own has become yours', (await count('[data-testid="ability-check"]')) === 1);
-await tap('[data-testid="ability-not-yet"]');
+const askedAbout = await page.locator('[data-testid="ability-check"]').getAttribute('data-ability');
 const nap = (await ps('recovery')).sessions[2];
 check('F: it is recorded as done on your own', nap.practiceId === 'short_nap' && nap.offApp && nap.seconds === 0);
+// Leaving without answering is fine: no answer is recorded, and the question
+// counts as asked, so it waits its week instead of coming back next time.
 await tap('[data-testid="after-done"]');
+{
+  const R = await ps('recovery');
+  check('F: Done without answering records no answer, and counts as asked', !R.abilities[askedAbout] && R.abilityAsks.length === 1 && R.abilityAsks[0].id === askedAbout && R.abilityAsks[0].on === TODAY);
+}
 
 // ══ G. Calm Mind, made the focus ════════════════════════════════════════════
 console.log('\n── G. Calm Mind');
@@ -399,11 +405,29 @@ console.log('\n── J. Abilities and the journey');
 check('J: one recognized ability is listed, and the stage is still Discover', /Step back when it matters/.test(await text('[data-testid="recognized"]')) && (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
 await tap('[data-testid="open-abilities"]');
 check('J: all ten abilities are listed by stage', (await count('[data-testid^="ability-"]')) === 10);
+await tap('[data-testid="ability-read_slowly"]');
+await tap('[data-testid="ability-not-yet"]');
+check('J: "Not yet" is a fine answer, recorded as such', (await ps('wisdom')).abilities.read_slowly?.status === 'not_yet');
+await tap('.mtx-back');
 await tap('[data-testid="ability-find_reflection"]');
 await tap('[data-testid="ability-yes"]');
 await tap('.mtx-back');
 await tap('.mtx-back');
-check('J: two recognized abilities make Establish', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'establish');
+check('J: two recognized abilities move nothing by themselves: still Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
+check('J: …Forge offers Establish, as a choice', (await page.locator('[data-testid="stage-offer"]').getAttribute('data-stage')) === 'establish'
+  && /Ready for Establish\?/.test(await text('[data-testid="stage-offer"]')) && (await count('[data-testid="stage-not-now"]')) === 1);
+await tap('[data-testid="stage-not-now"]');
+check('J: "Not now" keeps Discover and puts the offer away', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover'
+  && (await count('[data-testid="stage-offer"]')) === 0 && (await ps('wisdom')).stageOfferDeclined?.stageId === 'establish');
+await page.reload(); await page.waitForTimeout(600);
+await tap('[data-testid="home-path-open"]');
+check('J: …and it stays away after a reload', (await count('[data-testid="stage-offer"]')) === 0);
+await tap('[data-testid="path-stage"]');
+check('J: the stage screen shows all four stages, Discover marked as where you are', (await count('[data-testid="paths-stage-choice"] [data-testid^="stage-"][data-here]')) === 4
+  && (await page.locator('[data-testid="stage-discover"]').getAttribute('data-here')) === 'yes');
+await tap('[data-testid="stage-move-establish"]');
+check('J: moving is the person\'s own tap: Establish', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'establish'
+  && (await ps('wisdom')).stage?.id === 'establish' && (await ps('wisdom')).stage?.on === TODAY);
 await tap('[data-testid="open-journey"]');
 const kinds = await page.locator('.pth-ms').evaluateAll(els => els.map(e => e.dataset.milestone));
 check('J: the journey has started, a first practice, two abilities and a stage', ['started', 'first', 'ability', 'stage'].every(k => kinds.includes(k)) && kinds.filter(k => k === 'ability').length === 2, kinds.join());

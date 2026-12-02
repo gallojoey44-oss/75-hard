@@ -14,6 +14,7 @@ import {
   readPaths, pathState, beginPath, setFocus, pausePath, resumePath, clearFocus, withPath, freshPathState,
   startedPathIds, sessionRecord, addSession, updateSession, addToolUse, addMoment, removeMoment, addReflection,
   removeReflection, setAbility, markAbilityAsked, stageThresholds, stageOf, stageHistory,
+  suggestedStage, stageOffer, moveStage, declineStageOffer,
   lastActivity, practisedOn, welcomeBackDue, preferredPractice, preferredMinutes, nextPassage,
   visiblePassages, visibleWays, visiblePractices, visibleReasons, shouldAskFeeling, abilityToAsk, maySuggest,
   markSuggested, milestones, isRhythmDay, weekdayOf, daysBetween, firstSessionFor, planVerb,
@@ -181,7 +182,8 @@ for (const s of [strongBody, attention, character]) {
   st = addSession(st, sessionRecord({ practiceId: s.practices[0].id, kind: s.practices[0].kind, today: T, first: true }));
   // These outlines hold 2, 2, 1 and 1 abilities per stage, so Deepen begins at 4.
   for (const a of s.abilities.slice(0, 4)) st = setAbility(s, st, a.id, 'yes', T);
-  check(`the engine runs ${s.shortName} with no new code`, stageThresholds(s).join() === '0,2,4,5' && stageOf(s, st).id === 'deepen' && preferredPractice(s, st).id === s.practices[0].id && milestones(s, st).some(m => m.kind === 'stage'));
+  const moved = moveStage(s, st, stageOffer(s, st)?.id, T);
+  check(`the engine runs ${s.shortName} with no new code`, stageThresholds(s).join() === '0,2,4,5' && stageOffer(s, st)?.id === 'deepen' && stageOf(s, moved).id === 'deepen' && preferredPractice(s, st).id === s.practices[0].id && milestones(s, moved).some(m => m.kind === 'stage'));
 }
 
 // ── 6. One engine for every Path: state and focus ───────────────────────────
@@ -209,22 +211,41 @@ const big = Array.from({ length: 700 }, (_, i) => sessionRecord({ practiceId: 's
 check('sessions are capped, oldest dropped', big.reduce((s, r) => addSession(s, r), freshPathState('reading', T)).sessions.length === 500);
 check('a session records what happened, kind included', (() => { const r = sessionRecord({ practiceId: 'question_walk', kind: 'activity', minutes: 15, seconds: 912.4, completed: true, offApp: false, today: T }); return r.kind === 'activity' && r.seconds === 912 && r.completed && !r.liked && r.feeling === null; })());
 
-// ── 7. No count unlocks anything ────────────────────────────────────────────
-console.log('\n── 7. Stages follow abilities, never counts');
+// ── 7. No count unlocks anything, and only the person moves a stage ─────────
+console.log('\n── 7. Stages are the person\'s choice, never counts');
 for (const s of THREE) {
   let st = freshPathState(s.ways[0].id, T);
   for (let i = 0; i < 200; i++) st = addSession(st, sessionRecord({ practiceId: s.practices[0].id, minutes: 20, seconds: 1200, completed: true, today: day(i % 60) }));
-  check(`${s.shortName}: 200 sessions leave you in Discover`, stageOf(s, st).id === 'discover');
+  check(`${s.shortName}: 200 sessions leave you in Discover, with nothing offered`, stageOf(s, st).id === 'discover' && stageOffer(s, st) === null);
   const ids = s.abilities.map(a => a.id);
   const rec = (n) => ids.slice(0, n).reduce((x, id) => setAbility(s, x, id, 'yes', T), freshPathState(null, T));
-  check(`${s.shortName}: 2, 5 and 8 abilities move to Establish, Deepen and Embrace`, [1, 2, 5, 8].map(n => stageOf(s, rec(n)).id).join() === 'discover,establish,deepen,embrace');
-  check(`${s.shortName}: any abilities count, in any order`, stageOf(s, ids.slice(-2).reduce((x, id) => setAbility(s, x, id, 'yes', T), freshPathState(null, T))).id === 'establish');
-  check(`${s.shortName}: choosing your own practice is Embrace`, stageOf(s, { ...freshPathState(null, T), ownPractice: true }).id === 'embrace');
-  check(`${s.shortName}: "Not yet" never moves a stage`, stageOf(s, ids.reduce((x, id) => setAbility(s, x, id, 'not_yet', T), freshPathState(null, T))).id === 'discover');
+  check(`${s.shortName}: recognizing abilities never moves the stage by itself`, [1, 2, 5, 8, ids.length].every(n => stageOf(s, rec(n)).id === 'discover'));
+  check(`${s.shortName}: 2, 5 and 8 abilities suggest Establish, Deepen and Embrace`, [1, 2, 5, 8].map(n => suggestedStage(s, rec(n)).id).join() === 'discover,establish,deepen,embrace');
+  check(`${s.shortName}: …and Forge offers the move, only from there`, stageOffer(s, rec(1)) === null && stageOffer(s, rec(2))?.id === 'establish' && stageOffer(s, rec(5))?.id === 'deepen');
+  check(`${s.shortName}: any abilities count, in any order`, suggestedStage(s, ids.slice(-2).reduce((x, id) => setAbility(s, x, id, 'yes', T), freshPathState(null, T))).id === 'establish');
+  check(`${s.shortName}: choosing your own practice offers Embrace, and moves nothing`, stageOf(s, { ...freshPathState(null, T), ownPractice: true }).id === 'discover' && stageOffer(s, { ...freshPathState(null, T), ownPractice: true })?.id === 'embrace');
+  check(`${s.shortName}: "Not yet" never suggests a stage`, suggestedStage(s, ids.reduce((x, id) => setAbility(s, x, id, 'not_yet', T), freshPathState(null, T))).id === 'discover');
+}
+{
+  const two = ['find_reflection', 'read_slowly'].reduce((x, id) => setAbility(wisdom, x, id, 'yes', T), freshPathState(null, T));
+  const moved = moveStage(wisdom, two, 'establish', day(3));
+  check('moving is the person\'s act: the stage changes only through moveStage', stageOf(wisdom, two).id === 'discover' && stageOf(wisdom, moved).id === 'establish' && moved.stage.on === day(3));
+  check('…and once moved, the offer is gone', stageOffer(wisdom, moved) === null);
+  const declined = declineStageOffer(two, 'establish', day(3));
+  check('"Not now" keeps the stage and holds the offer back', stageOf(wisdom, declined).id === 'discover' && stageOffer(wisdom, declined) === null);
+  check('…even after another ability that points nowhere further', stageOffer(wisdom, setAbility(wisdom, declined, 'learn_from_days', 'yes', day(4))) === null);
+  const five = ['learn_from_days', 'other_side', 'perspective'].reduce((x, id) => setAbility(wisdom, x, id, 'yes', day(5)), declined);
+  check('…until the person\'s answers point further, when the further stage is offered', stageOffer(wisdom, five)?.id === 'deepen');
+  check('a person may choose any stage, forward or back, without abilities', stageOf(wisdom, moveStage(wisdom, freshPathState(null, T), 'deepen', T)).id === 'deepen'
+    && stageOf(wisdom, moveStage(wisdom, moved, 'discover', day(4))).id === 'discover');
+  check('an unknown stage is refused', moveStage(wisdom, two, 'mastery', T) === two);
+  const back = moveStage(wisdom, moved, 'discover', day(6));
+  const hist = stageHistory(wisdom, back);
+  check('the journey keeps each stage moved into, dated by the move, even after moving back', hist.length === 1 && hist[0].stageId === 'establish' && hist[0].on === day(3)
+    && milestones(wisdom, back).some(m => m.key === 'stage:establish'));
+  check('recognized abilities alone add no stage to the journey', stageHistory(wisdom, five).length === 0 && !milestones(wisdom, five).some(m => m.kind === 'stage'));
 }
 check('an ability from another Path is ignored', setAbility(wisdom, freshPathState(null, T), 'settle', 'yes', T).abilities.settle === undefined);
-const hist = stageHistory(wisdom, ['find_reflection', 'read_slowly', 'learn_from_days'].reduce((x, id, i) => setAbility(wisdom, x, id, 'yes', day(i)), freshPathState(null, T)));
-check('stage history dates each stage by the ability that reached it', hist.length === 1 && hist[0].stageId === 'establish' && hist[0].on === day(1));
 
 // ── 8. When Forge asks ──────────────────────────────────────────────────────
 console.log('\n── 8. When Forge asks');
@@ -272,6 +293,8 @@ J = withPath(J, 'wisdom', s => addSession(s, sessionRecord({ practiceId: 'evenin
 J = withPath(J, 'wisdom', s => addToolUse(s, 'zoom_out', day(1)));
 for (let i = 0; i < 6; i++) J = withPath(J, 'wisdom', s => addSession(s, sessionRecord({ practiceId: 'evening_review', today: day(2 + i) })));
 J = withPath(J, 'wisdom', s => ['find_reflection', 'learn_from_days'].reduce((x, id) => setAbility(wisdom, x, id, 'yes', day(8)), s));
+// The person takes the offered move to Establish the next day.
+J = withPath(J, 'wisdom', s => moveStage(wisdom, s, 'establish', day(9)));
 J = withPath(J, 'wisdom', s => addSession(s, sessionRecord({ practiceId: 'slow_reading', today: day(30) })));
 const JW = pathState(J, 'wisdom');
 const ms = milestones(wisdom, JW);
@@ -287,7 +310,7 @@ check('forty days of the same practice: still only "started" and "first", and Di
 const ONE = setAbility(wisdom, freshPathState('writing', day(0)), 'learn_from_days', 'yes', day(0));
 check('one ability recognized, with no practice at all, is on the journey', milestones(wisdom, ONE).some(m => m.kind === 'ability' && m.ref === 'learn_from_days'));
 const OWN = { ...freshPathState('writing', day(0)), ownPractice: true, ownPracticeOn: day(1) };
-check('choosing your own practice is Embrace and a milestone, with no sessions needed', stageOf(wisdom, OWN).id === 'embrace' && milestones(wisdom, OWN).some(m => m.kind === 'own'));
+check('choosing your own practice is a milestone with no sessions needed, and offers Embrace without moving there', stageOf(wisdom, OWN).id === 'discover' && stageOffer(wisdom, OWN)?.id === 'embrace' && milestones(wisdom, OWN).some(m => m.kind === 'own'));
 check('welcome back after two weeks away, once', welcomeBackDue(JW, day(44)) && !welcomeBackDue({ ...JW, welcomeBackSeenFor: lastActivity(JW) }, day(44)) && !welcomeBackDue(JW, day(40)));
 check('practised on a date: a session or a tool', practisedOn(JW, day(1)) && !practisedOn(JW, day(20)));
 check('lighter for a while wins until another length is chosen', preferredMinutes(wisdom, { ...freshPathState(null, T), minutesOverride: 2 }, 'slow_reading') === 2);

@@ -86,6 +86,11 @@ export function freshPathState(wayId, today) {
     pausedOn: null,
     ownPractice: false,
     ownPracticeOn: null,
+    // The stage is the person's own choice: { id, on } once they move, and
+    // Discover until then. Forge may offer a move; it never makes one.
+    stage: null,
+    stageMoves: [],
+    stageOfferDeclined: null,
   };
 }
 
@@ -108,6 +113,7 @@ export function pathState(paths, id) {
     sessions: arr(s.sessions), tools: arr(s.tools), moments: arr(s.moments),
     reflections: arr(s.reflections), abilityAsks: arr(s.abilityAsks), reasons: arr(s.reasons),
     abilities: obj(s.abilities), notesSeen: obj(s.notesSeen), passagesRead: obj(s.passagesRead),
+    stageMoves: arr(s.stageMoves),
   };
 }
 
@@ -285,10 +291,22 @@ export function stageThresholds(spec) {
 }
 
 /**
- * Where someone is, from the abilities they recognize in themselves — never
- * from time, sessions or minutes. Choosing your own practice is Embrace.
+ * Where someone is: the stage THEY chose, and Discover until they choose one.
+ * Never moved by time, sessions or minutes, and never moved by Forge either:
+ * recognized abilities can only prompt an offer (`stageOffer`), which the
+ * person may take, put off or ignore.
  */
 export function stageOf(spec, state) {
+  const id = state?.stage?.id;
+  return STAGES.find(s => s.id === id) || STAGES[0];
+}
+
+/**
+ * The stage a person's own answers point to: the furthest stage whose
+ * threshold their recognized abilities meet, or Embrace once they have chosen
+ * their own practice. A suggestion only; see `stageOffer`.
+ */
+export function suggestedStage(spec, state) {
   if (!state) return STAGES[0];
   if (state.ownPractice) return STAGES[STAGES.length - 1];
   const n = recognizedAbilities(spec, state).length;
@@ -298,18 +316,50 @@ export function stageOf(spec, state) {
   return STAGES[idx];
 }
 
-/** The stages reached so far, with the date each was reached, read from when abilities were recognized. */
+/**
+ * The move Forge may offer, or null: the suggested stage when it lies beyond
+ * the chosen one. "Not now" holds that offer back until the person's answers
+ * point further still, so it is never repeated after every practice.
+ */
+export function stageOffer(spec, state) {
+  if (!state) return null;
+  const idx = (st) => STAGES.findIndex(s => s.id === st);
+  const here = idx(stageOf(spec, state).id);
+  const sug = suggestedStage(spec, state);
+  if (idx(sug.id) <= here) return null;
+  const declined = state.stageOfferDeclined?.stageId;
+  if (declined && idx(sug.id) <= idx(declined)) return null;
+  return sug;
+}
+
+/** Move to a stage, forward or back, because the person chose to. Nothing is lost either way. */
+export function moveStage(spec, state, stageId, today) {
+  if (!state || !STAGES.some(s => s.id === stageId)) return state;
+  if (stageOf(spec, state).id === stageId) return state;
+  return {
+    ...state,
+    stage: { id: stageId, on: today },
+    stageMoves: [...(state.stageMoves || []), { id: stageId, on: today }].slice(-40),
+    stageOfferDeclined: null,
+  };
+}
+
+/** "Not now" to an offered move. The stage stays exactly where the person put it. */
+export function declineStageOffer(state, stageId, today) {
+  if (!state || !stageId) return state;
+  return { ...state, stageOfferDeclined: { stageId, on: today } };
+}
+
+/**
+ * The stages a person has moved into, each with the date they first chose it.
+ * Moving back later takes nothing away: a stage once reached stays in the
+ * journey.
+ */
 export function stageHistory(spec, state) {
-  const th = stageThresholds(spec);
-  const dates = recognizedAbilities(spec, state).map(id => state.abilities[id].on).filter(Boolean).sort();
   const out = [];
-  th.forEach((t, i) => {
-    if (i === 0 || t <= 0) return;
-    if (dates.length >= t) out.push({ stageId: STAGES[i].id, on: dates[t - 1] });
-  });
-  if (state?.ownPractice) {
-    const last = STAGES[STAGES.length - 1].id;
-    if (!out.some(s => s.stageId === last)) out.push({ stageId: last, on: state.ownPracticeOn || null });
+  for (const m of state?.stageMoves || []) {
+    if (!m || m.id === STAGES[0].id || !STAGES.some(s => s.id === m.id)) continue;
+    if (!out.some(s => s.stageId === m.id)) out.push({ stageId: m.id, on: m.on || null });
   }
   return out;
 }
@@ -484,7 +534,7 @@ export function markSuggested(state, today) {
 /**
  * The person's journey, newest first, read entirely from what they have done
  * and chosen: starting, a first practice, each ability they recognize in
- * themselves, each stage that follows from those, coming back after a break,
+ * themselves, each stage they chose to move into, coming back after a break,
  * choosing their own practice. None comes from a count of sessions or
  * minutes: doing the same practice again earns nothing, and none is ever taken
  * away for absence. Each carries a stable key so a reflection can be attached.

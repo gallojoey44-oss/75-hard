@@ -9,9 +9,9 @@
  */
 
 // ── Progression ─────────────────────────────────────────────────────────────
-// Every Path moves through the same four stages, read from the abilities a
-// person recognizes in themselves — never from time, sessions or minutes, and
-// never as a gate.
+// Every Path has the same four stages. A person moves between them only by
+// choosing to: the abilities they recognize in themselves can prompt an offer,
+// never a move. Never from time, sessions or minutes, and never as a gate.
 
 export const STAGES = [
   { id: 'discover', name: 'Discover', line: 'Finding a way to practice that you enjoy.' },
@@ -21,6 +21,19 @@ export const STAGES = [
 ];
 export const STAGE_IDS = STAGES.map(s => s.id);
 export const STAGE_NOTE = "Nothing unlocks and nothing is required. It's simply where you are.";
+
+/** Moving between stages: the person's choice, offered and never made for them. */
+export const STAGE_COPY = {
+  title: 'Your stage',
+  lead: 'Stages describe where you are, not what you have earned. You choose when to move, forward or back. The abilities you recognize can suggest a move.',
+  here: 'Where you are now',
+  move: (s) => `Move to ${s.name}`,
+  open: 'Change your stage',
+  offerTitle: (s) => `Ready for ${s.name}?`,
+  offerWhy: 'The abilities you have recognized point here. Move when it feels true for you.',
+  offerOwn: 'You chose your own practice. Embrace is here when it feels true for you.',
+  notNow: 'Not now',
+};
 
 // ── The library ─────────────────────────────────────────────────────────────
 // Paths are ordered by area of life, the whole person from body to character.

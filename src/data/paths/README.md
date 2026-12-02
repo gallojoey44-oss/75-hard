@@ -45,8 +45,12 @@ runnable: false })`) but cannot be made available until that runner exists.
 
 - Enjoyment first; choice, never a schedule; one practice can be enough.
 - Nothing is unlocked, scored or lost: no XP, no streaks, no counts that gate.
-  Stages and milestones follow the abilities a person recognizes in
-  themselves and the choices they make, never a count of sessions.
+  A stage changes only when the person chooses to move, forward or back.
+  The abilities they recognize in themselves can prompt an offer, which
+  "Not now" puts away; Forge never moves a stage itself. Milestones follow
+  what the person recognizes and chooses, never a count of sessions.
+- No answer is ever required. An ability question left unanswered counts
+  as asked, so it waits its week rather than returning after every practice.
 - Honest claims, with the strength of the evidence named.
 - Everything optional; notes and moments stay on the phone.
 - A crisis line in "Is this for you?", and safety that says when to stop.
