@@ -1,11 +1,12 @@
 /**
  * The Pursuit of Wisdom — one Path of Growth.
  *
- * Content only, in the shared Path format (utils/pathSpec.js checks it). The
- * final draft for approval: "The Pursuit of Wisdom: Path Content" holds the
- * same text for review. It follows the seven Paths rules: enjoyment first,
- * choice not a schedule, one practice can be enough, skills for real life,
- * honest claims, independence, safe and kind. This module imports nothing.
+ * Content only, in the shared Path format (utils/pathSpec.js checks it).
+ * Approved for the initial beta on 2 December 2026; "The Pursuit of Wisdom:
+ * Path Content" holds the same text. It follows the seven Paths rules:
+ * enjoyment first, choice not a schedule, one practice can be enough, skills
+ * for real life, honest claims, independence, safe and kind. This module
+ * imports nothing.
  *
  * SOURCES. Every research note was checked against its sources in December
  * 2026 (bibliographic details, and each claim against the abstract, the
@@ -879,7 +880,7 @@ export default {
   accentStrong: '#E0A53E',
   scene: 'peak',
   time: 'A few unhurried minutes, a few times a week',
-  contentStatus: 'draft',
+  contentStatus: 'approved',
   sourcesVerified: true,
   passagesVerified: true,
   available: true,

@@ -1,11 +1,12 @@
 /**
  * The Art of Recovery — one Path of Growth.
  *
- * Content only, in the shared Path format (utils/pathSpec.js checks it). The
- * final draft for approval: "The Art of Recovery: Path Content" holds the same
- * text for review. It follows the seven Paths rules: enjoyment first, choice
- * not a schedule, one practice can be enough, skills for real life, honest
- * claims, independence, safe and kind. This module imports nothing.
+ * Content only, in the shared Path format (utils/pathSpec.js checks it).
+ * Approved for the initial beta on 2 December 2026; "The Art of Recovery: Path
+ * Content" holds the same text. It follows the seven Paths rules: enjoyment
+ * first, choice not a schedule, one practice can be enough, skills for real
+ * life, honest claims, independence, safe and kind. This module imports
+ * nothing.
  *
  * SOURCES. Every research note and health claim was checked against its
  * sources in December 2026 (bibliographic details, and each claim against the
@@ -629,7 +630,7 @@ export default {
   accentStrong: '#818CF8',
   scene: 'pool',
   time: 'A few minutes, most days or evenings',
-  contentStatus: 'draft',
+  contentStatus: 'approved',
   sourcesVerified: true,
   available: true,
   promise: 'Practices for resting well: winding down at night, recovering during the day, and coming back to yourself after hard effort.',

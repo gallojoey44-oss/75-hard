@@ -108,8 +108,8 @@ check('Wisdom: 6 ways, 9 practices, 6 tools, 10 abilities, 9 notes, 5 first sess
   check('Recovery: Awake at Night is learned by day, so the phone stays away at night',
     /^Best learned by day, so the phone can stay out of reach at night\./.test(night.how) && /^Leave the clock and the phone alone/.test(night.steps[0]));
 }
-check('content status: Calm Mind approved; Recovery and Wisdom are drafts for review',
-  calmMind.contentStatus === 'approved' && recovery.contentStatus === 'draft' && wisdom.contentStatus === 'draft');
+check('content status: all three Paths approved (Recovery and Wisdom for the initial beta)',
+  calmMind.contentStatus === 'approved' && recovery.contentStatus === 'approved' && wisdom.contentStatus === 'approved');
 check('Recovery uses guided practices and activities', [...new Set(recovery.practices.map(p => p.kind))].sort().join() === 'activity,guided');
 check('Wisdom uses reflections and activities', [...new Set(wisdom.practices.map(p => p.kind))].sort().join() === 'activity,reflection');
 check('Wisdom: 21 passages, 4 of them faith passages', wisdom.passages.length === 21 && wisdom.passages.filter(p => p.faith).length === 4);
@@ -125,6 +125,16 @@ check('Wisdom: every quotation\'s translator died before 1956', wisdom.passages.
 check('Wisdom: no Ross, Gummere or King James text; scripture is the American Standard Version',
   !wisdom.passages.some(p => /Ross|Gummere/.test(p.translator || '') || /King James/.test(p.work))
   && wisdom.passages.filter(p => p.faith).every(p => p.work === 'American Standard Version' && p.year === 1901));
+{
+  // Calm Mind's one verse: the words quoted are the ASV's, and every Path names
+  // the ASV, never the King James Version, wherever Scripture appears.
+  const prayer = calmMind.practices.find(p => p.id === 'prayerful_stillness');
+  const stillness = calmMind.firstSessions.find(f => f.id === 'first_stillness');
+  const verse = '"Be still, and know that I am God" (Psalm 46:10, ASV)';
+  check('Calm Mind: Psalm 46:10 is cited from the ASV, in the practice and its first session',
+    prayer.steps.some(s => s.includes(verse)) && stillness.phases.some(ph => ph.text.includes(verse)));
+  check('no Path cites the King James Version anywhere', ![calmMind, recovery, wisdom].some(s => /\bKJV\b|King James/.test(JSON.stringify(s))));
+}
 check('Wisdom: three passages are retold in our words (Seneca and Aristotle), 18 are quotations',
   wisdom.passages.filter(p => p.retold).map(p => p.id).join() === 'seneca_time,aristotle_habit,aristotle_swallow');
 check('Wisdom: the conversation way has no set length, and its plan says so',

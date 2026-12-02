@@ -259,7 +259,7 @@ const PRACTICES = [
     goodFor: 'people who want stillness to be part of their prayer life.',
     steps: [
       'Sit comfortably and quiet your body with a few slow breaths.',
-      'Choose a short word or phrase that is meaningful to you, or a single verse, such as "Be still, and know that I am God" (Psalm 46:10, KJV).',
+      'Choose a short word or phrase that is meaningful to you, or a single verse, such as "Be still, and know that I am God" (Psalm 46:10, ASV).',
       'Say it quietly once, then rest in silence.',
       'When your mind wanders, return gently to your word.',
       'Close with a short prayer of your own, or a moment of thanks.',
@@ -314,7 +314,7 @@ const FIRST_SESSIONS = [
     intro: 'Sit comfortably and quiet your body with a few slow breaths.',
     phases: [
       { at: 0, label: 'Settle', text: 'Sit comfortably and quiet your body with a few slow breaths.' },
-      { at: 60, label: 'Your word', text: 'Choose a short word or phrase that is meaningful to you, or a single verse, such as "Be still, and know that I am God" (Psalm 46:10, KJV). Say it quietly once, then rest in silence.' },
+      { at: 60, label: 'Your word', text: 'Choose a short word or phrase that is meaningful to you, or a single verse, such as "Be still, and know that I am God" (Psalm 46:10, ASV). Say it quietly once, then rest in silence.' },
       { at: 150, label: 'Rest', text: 'When your mind wanders, return gently to your word.' },
       { at: 300, label: 'Close', text: 'Close with a short prayer of your own, or a moment of thanks.' },
     ],
