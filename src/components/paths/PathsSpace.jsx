@@ -11,7 +11,7 @@ import {
   STAGES, STAGE_NOTE, STAGE_COPY, AREAS, LIBRARY, GUIDANCE, FEELING_QUESTION, LIKED_LABEL, ABILITY_CHECK, KEEP_SIMPLE,
   DEFAULT_RHYTHM, DAYS, TIMES, RHYTHM_COPY, MAKE_IT_YOURS, planSentence, WELCOME_BACK, STUCK,
   ownPracticeBody, MILESTONE_PROMPTS, LOOK_BACK_PROMPTS, CRISIS_LINE, PRIVACY, NOTE_COPY, REFLECTION_COPY,
-  forgeDailyDisclosure, focusSwitchCopy, PATH_STATUS, notFocusLine, JOURNEY, milestoneLabel, ON_YOUR_OWN,
+  forgeDailyDisclosure, EVERYDAY_OFFER, focusSwitchCopy, PATH_STATUS, notFocusLine, JOURNEY, milestoneLabel, ON_YOUR_OWN,
 } from '../../data/paths/framework';
 import {
   readPaths, pathState, withPath, freshPathState, beginPath, setFocus, pausePath, resumePath, clearFocus,
@@ -26,6 +26,7 @@ import {
 import { pathThemeStyle } from '../../utils/pathTheme';
 import { endLine } from '../../utils/pathSession';
 import { forgeDailyMissedDayXP } from '../../utils/forgeDailyRate';
+import { everydayOpen } from '../../utils/baselineChoice';
 
 /**
  * Paths of Growth — a space of its own, opened from Home or Today.
@@ -131,7 +132,11 @@ const isUntimed = (p) => !!p && p.kind === 'activity' && !(p.minutes || []).leng
 
 // ── The space ───────────────────────────────────────────────────────────────
 
-export default function PathsSpace({ entry = null, onBack, onNavigate }) {
+/**
+ * `onChooseEveryday`: the host's switch to Everyday, offered by the Forge
+ * Daily note. Paths themselves never run an app transition.
+ */
+export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseEveryday = null }) {
   const { profile, updatePaths, getChallengeMeta, isForgeDaily } = useApp();
   const today = getTodayStr();
   const faithOn = !!profile?.faithEnabled;
@@ -139,12 +144,16 @@ export default function PathsSpace({ entry = null, onBack, onNavigate }) {
   const focusSpec = paths.focus ? getPathSpec(paths.focus) : null;
   const focusId = focusSpec && focusSpec.available !== false && pathState(paths, focusSpec.id) ? focusSpec.id : null;
 
-  // The Forge Daily note, once per profile: Paths never earn or cost XP, but
-  // Forge Daily may be running beside one, and with XP Penalties on its missed
-  // days cost XP.
+  // The Forge Daily note, once per Forge Daily period: Paths never earn or
+  // cost XP, but Forge Daily may be running beside one, and with XP Penalties
+  // on its missed days cost XP. The note offers Everyday, where nothing is
+  // gained or lost, so a Path is never practiced under deductions nobody
+  // chose. Keyed by the period's start, so landing in Forge Daily again later
+  // (after a challenge, say) brings the note back once.
   const fdRunning = !!isForgeDaily?.() && profile?.xpPenalties !== false;
-  const disclosureSeen = !!paths.disclosureSeen || startedPathIds(paths).some(id => paths[id]?.disclosureSeen);
+  const disclosureSeen = !!profile?.challengeStart && paths.disclosureSeenFor === profile.challengeStart;
   const needsDisclosure = fdRunning && !disclosureSeen;
+  const markDisclosed = () => updatePaths(p => ({ ...p, disclosureSeenFor: profile?.challengeStart || null }));
 
   const LIB = { name: 'library', params: {} };
   const homeOf = (id) => ({ name: 'home', params: { pathId: id } });
@@ -285,26 +294,44 @@ export default function PathsSpace({ entry = null, onBack, onNavigate }) {
         );
       }
 
-      case 'disclosure': return (
-        <div className="mtx-body" data-testid="fd-disclosure">
-          <div className="mtx-kicker">Before you start</div>
-          <h2 className="mtx-title">{spec.shortName} and Forge Daily</h2>
-          <p className="mtx-lead">{forgeDailyDisclosure(forgeDailyMissedDayXP(getChallengeMeta?.()))}</p>
-          <div className="pth-run-actions">
-            <button type="button" className="pth-btn ghost" onClick={() => { updatePaths(p => ({ ...p, disclosureSeen: true })); onNavigate?.('settings'); }}>
-              Review
-            </button>
-            <button
-              type="button"
-              className="pth-btn primary"
-              data-testid="fd-keep"
-              onClick={() => { updatePaths(p => ({ ...p, disclosureSeen: true })); replace(top.params.next.name, top.params.next.params); }}
-            >
-              Keep it
-            </button>
+      case 'disclosure': {
+        const next = () => replace(top.params.next.name, top.params.next.params);
+        const open = onChooseEveryday ? everydayOpen(profile) : { ok: false, reason: 'unavailable' };
+        return (
+          <div className="mtx-body" data-testid="fd-disclosure">
+            <div className="mtx-kicker">Before you start</div>
+            <h2 className="mtx-title">{spec.shortName} and Forge Daily</h2>
+            <p className="mtx-lead">{forgeDailyDisclosure(forgeDailyMissedDayXP(getChallengeMeta?.()))}</p>
+            {open.ok ? (
+              <>
+                <p className="pth-p" data-testid="everyday-offer">{EVERYDAY_OFFER.body}</p>
+                <div className="pth-run-actions">
+                  <button type="button" className="pth-btn ghost" data-testid="fd-keep" onClick={() => { markDisclosed(); next(); }}>
+                    {EVERYDAY_OFFER.keep}
+                  </button>
+                  <button
+                    type="button"
+                    className="pth-btn primary"
+                    data-testid="fd-switch-everyday"
+                    onClick={() => { if (onChooseEveryday?.()) { markDisclosed(); next(); } }}
+                  >
+                    {EVERYDAY_OFFER.switch}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                {open.reason === 'support' && <p className="pth-p" data-testid="everyday-after-support">{EVERYDAY_OFFER.support(profile?.supportChallenge?.name)}</p>}
+                <div className="pth-run-actions">
+                  <button type="button" className="pth-btn primary" data-testid="fd-keep" onClick={() => { markDisclosed(); next(); }}>
+                    {EVERYDAY_OFFER.ok}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
-        </div>
-      );
+        );
+      }
 
       case 'session': {
         const fs = top.params.first ? getFirstSession(spec, top.params.first) : null;

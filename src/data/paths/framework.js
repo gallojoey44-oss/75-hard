@@ -215,6 +215,19 @@ export const PRIVACY = "Your moments, notes and answers stay on this phone. Path
 export const forgeDailyDisclosure = (rate) =>
   `Your Path never earns or costs XP. Forge Daily is separate: it's running, and with XP Penalties on, a missed day there costs ${Number(rate).toLocaleString()} XP. Practicing a Path doesn't log a day or tick a habit there.`;
 
+/**
+ * Beside that note, the non-punitive choice, so a Path is never practiced
+ * under deductions nobody chose. Everyday keeps Today, the Daily Log and
+ * Paths with nothing gained or lost.
+ */
+export const EVERYDAY_OFFER = {
+  body: 'Prefer no XP at all? Everyday keeps Today, the Daily Log and your Paths, with nothing gained or lost. Your rank and Lifetime XP stay where they are.',
+  keep: 'Keep Forge Daily',
+  switch: 'Switch to Everyday',
+  support: (name) => `Everyday opens once ${name || 'your support challenge'} ends. Its habits are scored with Forge Daily until then.`,
+  ok: 'Continue',
+};
+
 /** Switching focus between Paths: nothing is lost, nothing is penalized. */
 export const focusSwitchCopy = (next, current) => ({
   title: `Make ${next.shortName} your focus?`,

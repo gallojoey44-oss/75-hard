@@ -9099,6 +9099,27 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
   margin: -12px auto 22px; max-width: 340px; font-size: 12.5px; line-height: 1.5; color: var(--text2);
 }
 
+/* ═══ Everyday or Forge Daily: the choice between challenges ══════════════ */
+.start-challenge .baseline-option {
+  margin: 0 auto 14px; max-width: 380px; padding: 14px 14px 12px; text-align: left;
+  border: 1px solid var(--border); border-radius: 14px; background: var(--card2);
+}
+.baseline-option .bo-name { font-size: 15px; font-weight: 750; color: var(--text); }
+.start-challenge .baseline-option .bo-what { margin: 4px 0 10px; font-size: 13px; line-height: 1.5; }
+.start-challenge .baseline-option .fd-penalty-note { margin: -4px 0 10px; max-width: none; font-size: 12px; }
+.start-challenge > .btn-primary { max-width: 380px; margin: 4px auto 0; display: block; }
+/* The other baseline, under a Home banner's text: a link, with room to tap. */
+.ncb-switch {
+  display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; padding: 0;
+  background: none; border: none; font: inherit; font-size: 13px; font-weight: 650;
+  color: var(--accent2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.ncb-switch-note { margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--text3); }
+.cc-landed { margin: 10px 0 4px; font-size: 12.5px; color: var(--text2); text-align: center; }
+.settings-choice { display: flex; gap: 8px; }
+.settings-choice .toggle-btn { flex: 1; min-height: 44px; }
+.cc-actions .ncb-switch-note { text-align: center; }
+
 /* ════════════════════════════════════════════════════════════════════════════
    Paths of Growth — a calmer room than Challenges.
    Built on the Mental Training space (.mtx). Each Path brings its own accent

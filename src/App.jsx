@@ -352,7 +352,9 @@ function ChallengeLifecycle() {
 }
 
 function AppContent() {
-  const { activeProfile } = useApp();
+  // startEveryday is held here, not inside Paths: a Path's screens write only
+  // their own state, so the one transition the Paths note offers is the host's.
+  const { activeProfile, startEveryday } = useApp();
   const [view, setView] = useState('home');
   // Letters to My Future Self is a place, not a tab: it remembers which screen
   // it was opened from so Back returns there, and which of its parts to show.
@@ -441,6 +443,7 @@ function AppContent() {
             entry={space.paths}
             onBack={() => setView(space.from || 'home')}
             onNavigate={(v) => navigate(v)}
+            onChooseEveryday={() => startEveryday()}
           />
         )}
       </main>

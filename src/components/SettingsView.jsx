@@ -10,6 +10,10 @@ import BuildBanner, { BUILD_VERSION } from './BuildBanner';
 import { computeTotalXP, BADGE_DEFS, LEGACY_PASSING_SCORE } from '../utils/gamification';
 import { displayXP, scaleOfMeta, scaleOfArchive } from '../utils/xpDisplay';
 import { dayRules } from '../data/xpEconomy';
+import BaselineSwitch from './BaselineSwitch';
+import { BASELINE_COPY } from '../data/baselineCopy';
+import { preferredBaseline } from '../utils/baselineChoice';
+import { EVERYDAY_ID, FORGE_DAILY_ID } from '../utils/baseline';
 
 const LS_KEYS = ['profiles', 'allDays', 'activeProfile', 'quoteData', 'experiments', 'dismissedHints', 'archives', 'notifPrefs', 'weeklyReflections'];
 
@@ -31,15 +35,19 @@ function exportData() {
 export default function SettingsView({ setView, onOpenFutureSelf = null }) {
   const {
     activeProfile, profile, profiles, allDays,
-    updateProfile, startForgeDaily, setChallengeStart,
+    updateProfile, endToBaseline, setBetweenChallenges, restoreMissedPreview, setChallengeStart,
     getChallengeMeta, getDayNumber, getDayCompletion,
     setActiveProfile,
     resetXP,
     archives, restoreArchive, deleteArchive, deleteAllProfileData,
     isChallengeTemplateOutdated, syncActiveChallengeWithTemplate,
     isChallengeScheduled, rescheduleChallenge, startChallengeNow, getDaysUntilStart,
-    getRankState, isEveryday,
+    getRankState, isEveryday, isForgeDaily,
   } = useApp();
+  // What this profile runs between challenges (utils/baselineChoice.js).
+  const preferred = preferredBaseline(profile);
+  const preferredName = preferred === EVERYDAY_ID ? BASELINE_COPY.everyday : BASELINE_COPY.forgeDaily;
+  const inBaseline = !!isForgeDaily?.() || !!isEveryday?.();
 
   const [editingName, setEditingName] = useState(false);
   const [nameVal, setNameVal] = useState(profile?.name || '');
@@ -86,7 +94,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
   // CHOOSE one. It never activates a challenge itself — selection, configuration
   // and confirmation are the user's, and happen in the Challenges tab.
   function handleStartNew() {
-    startForgeDaily();
+    endToBaseline();
     setShowStartNew(false);
     setView('challenges');
   }
@@ -569,6 +577,40 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
       </div>
 
       {/* XP System */}
+      {/* Between challenges: Everyday or Forge Daily (Everyday Release 2). */}
+      <div className="settings-section" data-testid="between-challenges">
+        <div className="section-title">🌿 {BASELINE_COPY.betweenTitle}</div>
+        <p style={{ fontSize: 12.5, color: 'var(--text2)', margin: '0 0 10px', lineHeight: 1.5 }}>{BASELINE_COPY.betweenLead}</p>
+        {inBaseline ? (
+          <>
+            <div className="settings-row">
+              <span className="settings-row-label">Now</span>
+              <span className="settings-row-value" data-testid="between-now">{isEveryday?.() ? BASELINE_COPY.everyday : BASELINE_COPY.forgeDaily}</span>
+            </div>
+            <BaselineSwitch variant="button" />
+          </>
+        ) : (
+          <>
+            <div className="settings-choice" role="radiogroup" aria-label={BASELINE_COPY.betweenTitle}>
+              {[FORGE_DAILY_ID, EVERYDAY_ID].map(id => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={preferred === id}
+                  className={`toggle-btn${preferred === id ? ' on' : ''}`}
+                  onClick={() => setBetweenChallenges(id)}
+                  data-testid={`between-${id}`}
+                >
+                  {id === EVERYDAY_ID ? BASELINE_COPY.everyday : BASELINE_COPY.forgeDaily}
+                </button>
+              ))}
+            </div>
+            <p style={{ fontSize: 12, color: 'var(--text3)', margin: '8px 0 0' }} data-testid="between-next">{BASELINE_COPY.betweenNext(preferredName)}</p>
+          </>
+        )}
+      </div>
+
       <div className="settings-section">
         <div className="section-title">⚡ XP System</div>
         {(() => {
@@ -623,7 +665,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
             <div style={{ fontWeight: 600, fontSize: 14 }}>XP Penalties</div>
             <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }} data-testid="xp-penalties-desc">
               Lose XP for missed days and for habits left unticked, in challenges and in Forge
-              Daily. A Minimum Warrior Day cuts that day&apos;s penalty by 70%.
+              Daily. A Minimum Warrior Day cuts that day&apos;s penalty by 70%.{BASELINE_COPY.penaltiesEveryday}
               {/* Broken streaks cost nothing under the current XP rules. An
                   attempt started under the earlier rules still charges for
                   one, so it is said only where it is true. */}
@@ -825,7 +867,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
               Challenge Library, and nothing starts until you confirm it.
             </p>
             <p style={{ fontSize: 12, color: 'var(--text3)' }}>
-              Until then you&apos;re on Forge Daily, so you can keep logging while you decide.
+              {BASELINE_COPY.untilThen(preferredName)}
             </p>
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setShowStartNew(false)}>Cancel</button>
@@ -844,6 +886,12 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
               The challenge from {formatDateShort(restoreTarget.challengeStart)} will become your active challenge again.
               {profile?.challengeStart ? ' Your current challenge will be archived first — nothing is lost.' : ''}
             </p>
+            {isEveryday?.() && (() => {
+              // Decision 5: a restored attempt keeps its start date, so the days since
+              // it ended count as missed for it, Everyday days included. Say so first.
+              const m = restoreMissedPreview(restoreTarget.id);
+              return m ? <p style={{ fontSize: 12.5 }} data-testid="restore-missed">{BASELINE_COPY.restoreMissed(m.missedDays, m.penalty, m.penaltiesOn)}</p> : null;
+            })()}
             <div className="modal-actions">
               <button className="btn btn-ghost" onClick={() => setRestoreTarget(null)}>Cancel</button>
               <button className="btn btn-primary" onClick={() => { restoreArchive(restoreTarget.id); setRestoreTarget(null); setExpandedArchive(null); }}>

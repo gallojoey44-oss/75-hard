@@ -42,6 +42,8 @@ import { formatDateShort, dayNumberForDate } from '../utils/dateUtils';
 import ScheduledStartCard from './ScheduledStart';
 import { HomePathCard } from './paths/PathEntry';
 import { forgeDailyMissedDayXP } from '../utils/forgeDailyRate';
+import BaselineSwitch from './BaselineSwitch';
+import { BASELINE_COPY } from '../data/baselineCopy';
 
 // ── Forge Daily: what missed days cost ─────────────────────────────────────
 
@@ -76,7 +78,7 @@ function capMode(v) {
   return v ? v.charAt(0).toUpperCase() + v.slice(1) : '';
 }
 
-function ChallengeComplete({ summary, onStartNew, onViewArchive, onContinue, onRetry }) {
+function ChallengeComplete({ summary, onStartNew, onViewArchive, onContinue, onRetry, landedOn = 'Forge Daily', baselineSwitch = null }) {
   // Energy Reset says something different for each of its four lengths — none of
   // which frames a shorter run as a lesser one.
   const energyCompletion = summary?.energySummary?.tracked
@@ -418,7 +420,12 @@ function ChallengeComplete({ summary, onStartNew, onViewArchive, onContinue, onR
           )}
           <button className={`btn btn-full ${onRetry ? 'btn-ghost' : 'btn-primary'}`} onClick={onStartNew}>Start New Challenge</button>
           <button className="btn btn-ghost btn-full" onClick={onViewArchive}>Review Performance / Archive</button>
-          <button className="btn btn-ghost btn-full" onClick={onContinue}>Return to Forge Daily</button>
+          <button className="btn btn-ghost btn-full" onClick={onContinue} data-testid="cc-continue">
+            {landedOn === BASELINE_COPY.everyday ? 'Continue in Everyday' : 'Return to Forge Daily'}
+          </button>
+          {/* The profile has already landed on its baseline; the other is one tap away. */}
+          <p className="cc-landed" data-testid="cc-landed">{BASELINE_COPY.landedOn(landedOn)}</p>
+          {baselineSwitch}
         </div>
       </div>
     </div>
@@ -844,7 +851,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
   const {
     activeProfile, profile, profiles, days, allDays, archives, todayStr,
     getChallengeMeta, getDayNumber, getRawDayNumber, getDayCompletion, getStreak, getLongestStreak, getWeeklyRequirements,
-    startChallenge, isForgeDaily, isEveryday, completeChallenge, dismissCompletion, startForgeDaily,
+    startChallenge, isForgeDaily, isEveryday, completeChallenge, dismissCompletion, startForgeDaily, startEveryday,
     isChallengeScheduled,
     setActiveProfile,
     startComeback, dismissComeback, completeComeback,
@@ -1110,6 +1117,8 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
           onViewArchive={() => setView('settings')}
           onContinue={() => dismissCompletion()}
           onRetry={profile.lastCompletion?.templateId ? handleRetry : null}
+          landedOn={isEveryday() ? BASELINE_COPY.everyday : BASELINE_COPY.forgeDaily}
+          baselineSwitch={<BaselineSwitch variant="button" />}
         />
       </>
     );
@@ -1200,20 +1209,34 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
           />
         )}
 
-        <div className="start-challenge">
+        {/* First start (decision 3): the person chooses what to run between
+            challenges, Everyday or Forge Daily, with what each means beside it.
+            Neither is preselected; a challenge is a third, separate choice. */}
+        <div className="start-challenge" data-testid="first-start">
           <div className="start-challenge-emoji">🔥</div>
           <h2>No Active Challenge</h2>
-          <p>Continue building yourself with Forge Daily — light daily habits that keep your streak alive.</p>
-          <ForgeDailyPenaltyNote
-            penaltiesOn={profile?.xpPenalties !== false}
-            missedDayXP={forgeDailyMissedDayXP(null)}
-            running={false}
-          />
+          <p>{BASELINE_COPY.firstStartLead}</p>
+          <div className="baseline-option" data-testid="option-everyday">
+            <div className="bo-name">🌿 {BASELINE_COPY.everyday}</div>
+            <p className="bo-what">{BASELINE_COPY.everydayWhat}</p>
+            <button className="btn btn-secondary btn-full" onClick={() => startEveryday()} data-testid="start-everyday">
+              🌿 {BASELINE_COPY.startEveryday}
+            </button>
+          </div>
+          <div className="baseline-option" data-testid="option-forge-daily">
+            <div className="bo-name">🔥 {BASELINE_COPY.forgeDaily}</div>
+            <p className="bo-what">{BASELINE_COPY.forgeDailyWhat}</p>
+            <ForgeDailyPenaltyNote
+              penaltiesOn={profile?.xpPenalties !== false}
+              missedDayXP={forgeDailyMissedDayXP(null)}
+              running={false}
+            />
+            <button className="btn btn-secondary btn-full" onClick={() => startForgeDaily()} data-testid="start-forge-daily">
+              🔥 Start Forge Daily
+            </button>
+          </div>
           <button className="btn btn-primary btn-full" onClick={() => goToLibrary()}>
             Start New Challenge
-          </button>
-          <button className="btn btn-ghost btn-full" style={{ marginTop: 8 }} onClick={() => startForgeDaily()}>
-            🔥 Start Forge Daily
           </button>
         </div>
 
@@ -1278,6 +1301,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         <div className="no-challenge-banner" data-testid="everyday-banner">
           <div className="ncb-text">
             <strong>Everyday: no XP earned or lost.</strong> Your rank and Lifetime XP stay where they are.
+            <BaselineSwitch />
           </div>
           <button className="btn btn-primary" onClick={() => goToLibrary()}>Start New Challenge</button>
         </div>
@@ -1293,6 +1317,8 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
               missedDayXP={forgeDailyMissedDayXP(meta)}
               running
             />
+            {/* The non-punitive alternative, always one tap away (Everyday). */}
+            <BaselineSwitch />
           </div>
           <button className="btn btn-primary" onClick={() => goToLibrary()}>Start New Challenge</button>
         </div>

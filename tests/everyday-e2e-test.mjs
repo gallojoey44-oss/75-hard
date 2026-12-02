@@ -5,12 +5,14 @@
  * Run against a production build:  npx vite preview --port 4173
  * then:                            node tests/everyday-e2e-test.mjs
  *
- * This build cannot start Everyday. A period arrives the way it would from a
- * backup or a later build: written straight into storage. Each section seeds
+ * Release 2 adds the choice of Everyday (tests/everyday-choice-e2e-test.mjs
+ * drives it). Here a period arrives the way it would from a backup or another
+ * device: written straight into storage. Each section seeds
  * the same day pattern on Forge Daily first, as a control, so every "absent"
  * assertion is one the guard is actually responsible for.
  *
- *   A. An existing user sees nothing new: no Everyday anywhere.
+ *   A. An existing user's Forge Daily is unchanged; Everyday appears only as a
+ *      choice (Home's switch, Settings), and a new profile is offered both.
  *   B. An Everyday period: Lifetime XP and rank unchanged; Home, Today, habit
  *      rows, the Daily Log, Challenges and Insights show no XP, no penalty
  *      note, no missed-day notice, no comeback plan, no setback prompt.
@@ -146,13 +148,17 @@ await page.evaluate(() => { localStorage.setItem('activeProfile', JSON.stringify
 await page.reload();
 await page.waitForSelector('.dashboard', { timeout: 15000 });
 
-// ══ A. An existing user sees nothing new ═════════════════════════════════════
+// ══ A. An existing user: Forge Daily unchanged, Everyday only as a choice ═════
 console.log('\n── A. Existing users');
 await seed({ me: segment(FD_META), allDays: { me: patternDays(), girlfriend: {} }, archives: { me: [FD_ARCHIVE], girlfriend: [] } });
 const words = [await tabText('Home'), await tabText('Today'), await tabText('Challenges'), await tabText('Insights'), await tabText('Settings')];
 check('A (control): Settings shows Challenge XP on Forge Daily', /Challenge XP/.test(words[4]));
-check('A: nothing on Home, Today, Challenges, Insights or Settings mentions Everyday',
-  words.every(w => !/Everyday/.test(w)), words.map((w, i) => /Everyday/.test(w) ? i : null).filter(x => x != null).join(','));
+check('A: Today, Challenges and Insights say nothing about Everyday',
+  [words[1], words[2], words[3]].every(w => !/Everyday/.test(w)));
+check('A: Home offers Everyday only as a switch, under the Forge Daily banner',
+  /Switch to Everyday/.test(words[0]) && !/Everyday: no XP/.test(words[0]) && /No Active Challenge\./.test(words[0]));
+check('A: Settings offers it under Between challenges, and says Everyday never costs XP',
+  /Between challenges/i.test(words[4]) && /Everyday never costs XP/.test(words[4]));
 await gotoTab('Home');
 check('A: Forge Daily keeps its banner and penalty note', (await count('[data-testid="fd-penalty-note"]')) === 1
   && /−?60 XP|60 XP/.test(await text('[data-testid="fd-penalty-note"]')));
@@ -169,11 +175,12 @@ check('A (control): the header says Daily Baseline', /Daily Baseline/.test(await
 await gotoTab('Insights');
 check('A (control): Insights offers the setback prompt on Forge Daily', (await count('.setback-card')) === 1);
 
-// A brand-new profile: the no-challenge screen offers Forge Daily only.
+// A brand-new profile chooses: Everyday or Forge Daily, neither preselected
+// (decision 3), and a challenge separately.
 await seed({});
 const fresh = await tabText('Home');
-check('A: a new profile is still offered Forge Daily, and nothing else new',
-  /Start Forge Daily/.test(fresh) && !/Everyday/.test(fresh));
+check('A: a new profile is offered Everyday and Forge Daily, side by side',
+  /Start Forge Daily/.test(fresh) && /Start Everyday/.test(fresh) && (await count('[data-testid="option-everyday"]')) === 1 && (await count('[data-testid="option-forge-daily"]')) === 1);
 
 // ══ B. An Everyday period ═══════════════════════════════════════════════════
 console.log('\n── B. An Everyday period');

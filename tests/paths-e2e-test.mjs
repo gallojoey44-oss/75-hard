@@ -168,6 +168,8 @@ await page.waitForSelector('[data-testid="fd-disclosure"]', { timeout: 5000 });
 const disc = await text('[data-testid="fd-disclosure"]');
 check('B: the Forge Daily note comes first, with the real rate', /Your Path never earns or costs XP/.test(disc) && /missed day there costs 60 XP/.test(disc), disc.replace(/\s+/g, ' ').slice(0, 160));
 check("B: …and says practicing a Path doesn't log a Forge Daily day or tick a habit", /Practicing a Path doesn't log a day or tick a habit there\./.test(disc));
+check('B: …and offers Everyday, with nothing gained or lost, beside Keep Forge Daily', /Everyday keeps Today, the Daily Log and your Paths, with nothing gained or lost/.test(disc)
+  && /Keep Forge Daily/.test(await text('[data-testid="fd-keep"]')) && /Switch to Everyday/.test(await text('[data-testid="fd-switch-everyday"]')));
 await tap('[data-testid="fd-keep"]');
 check('B: First Reading opens with its own words', /Read slowly; there's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
 check('B: …and names today\'s passage', /What is up to you/.test(await text('[data-testid="passage-preview"]')));
@@ -213,7 +215,7 @@ check('B: the reading is recorded by date, as it happened',
 check('B: the passage is remembered as read, so the next one is new', w1.passagesRead.epictetus_control === TODAY);
 check('B: the note is kept in the person\'s words', w1.reflections.length === 1 && w1.reflections[0].text === 'What is up to me, and what is not.' && w1.reflections[0].key === `session:${firstRead.id}`);
 check('B: reasons, rhythm and plan are saved', w1.reasons.join() === 'decisions' && w1.rhythm.freq === 'few' && w1.rhythm.days.join() === String(TOMORROW_WD) && w1.rhythm.time === 'morning' && w1.plan.minutes === 10 && w1.setupDone);
-check('B: the Forge Daily note is remembered for the profile, not the Path', (await paths()).disclosureSeen === true && (await paths()).focus === 'wisdom');
+check('B: the Forge Daily note is remembered for this Forge Daily period, for every Path', (await paths()).disclosureSeenFor === d(-4) && (await paths()).focus === 'wisdom');
 check('B: the stage is Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
 check('B: the Path home leads with the practice and the plan', /Slow Reading/.test(await text('[data-testid="your-practice"]')) && /I'll read for 10 minutes\./.test(await text('[data-testid="home-plan"]')));
 

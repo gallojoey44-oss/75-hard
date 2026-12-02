@@ -19,7 +19,7 @@
  *   profile.paths = {
  *     version: 1,
  *     focus: '<path id>' | null,          // the one Path Home and Today show
- *     disclosureSeen: true?,              // the Forge Daily note, once
+ *     disclosureSeenFor: 'YYYY-MM-DD'?,   // the Forge Daily note, once per Forge Daily period (its start date)
  *     '<path id>': { …that Path's state… },
  *   }
  */
@@ -30,7 +30,7 @@ export const WELCOME_BACK_GAP_DAYS = 14;
 export const ABILITY_ASK_GAP_DAYS = 7;
 export const ABILITY_REASK_DAYS = 14;
 export const SUGGESTION_GAP_DAYS = 7;
-const META_KEYS = new Set(['version', 'focus', 'disclosureSeen']);
+const META_KEYS = new Set(['version', 'focus', 'disclosureSeen', 'disclosureSeenFor']);
 const MAX_SESSIONS = 500;
 const MAX_TOOLS = 500;
 const MAX_MOMENTS = 100;

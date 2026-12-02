@@ -25,7 +25,7 @@ import { HORMONE_HEALTH_TEMPLATE_ID } from '../data/hormoneHealthConfig';
 import { ENERGY_RESET_TEMPLATE_ID, LAGGED_HABIT_KEYS, windowForDuration, insightDepth } from '../data/energyResetConfig';
 import { buildEnergySummary } from '../utils/energyTracking';
 import { clearProfilePhotos } from '../utils/photoStore';
-import { getTemplateById, FORGE_DAILY_META, FORGE_DAILY_TASKS, DAILY_LOG_TASK, consolidateDailyLogTasks, applyColdExposureUpgrade, isColdExposureEnabled, MENTAL_TRAINING_TEMPLATE_ID, COLD_SHOWER_BONUS_ID } from '../data/challengeTemplates';
+import { getTemplateById, FORGE_DAILY_META, FORGE_DAILY_TASKS, EVERYDAY_META, EVERYDAY_TASKS, DAILY_LOG_TASK, consolidateDailyLogTasks, applyColdExposureUpgrade, isColdExposureEnabled, MENTAL_TRAINING_TEMPLATE_ID, COLD_SHOWER_BONUS_ID } from '../data/challengeTemplates';
 import { applyTrainingSetup, trainingConfigOf, lengthChoiceLane, profileWithLengthChoice } from '../data/mentalPractices';
 import { makeDefaultNotifPrefs, migrateAllNotifPrefs } from '../utils/notificationUtils';
 import { keystoneHabitsOf, RANKS } from '../utils/gamification';
@@ -33,7 +33,8 @@ import { computeXPBreakdown, previewReconciliation, buildReconciliation, makeLed
 import { stampAttempt, repriceTasks, archiveEraOf, ledgerDisplayAmount, forgivenDisplayAmount, toDisplayXP } from '../utils/xpAttempt';
 import { reconciledSegmentBreakdown, toDisplay } from '../utils/xpBreakdown';
 import { CURRENT_ECONOMY_VERSION, economyVersionOf, displayScaleFor } from '../data/xpEconomy';
-import { isBaselineMeta, isEverydayMeta, isForgeDailyMeta, isXPNeutral, neutralizeArchives } from '../utils/baseline.js';
+import { isBaselineMeta, isEverydayMeta, isForgeDailyMeta, isXPNeutral, neutralizeArchives, EVERYDAY_ID, FORGE_DAILY_ID } from '../utils/baseline.js';
+import { preferredBaseline, everydayOpen, forgeDailyReturn, todayForEveryday, switchingFromForgeDaily } from '../utils/baselineChoice.js';
 import { displayXP, scaleOfMeta, scaleOfArchive } from '../utils/xpDisplay';
 import { checkStackEras } from '../utils/eraSafety';
 import { promotionBasis, promotedDescriptor } from '../utils/supportPromotion';
@@ -97,6 +98,23 @@ function stampedBaseline(extraTaskFields = {}) {
     meta: st.meta,
     tasks: st.tasks.map((t, i) => ({ ...t, source: 'template', order: i, ...extraTaskFields })),
   };
+}
+
+/**
+ * Everyday, stamped the same way: the current economy, no budget, and Forge
+ * Daily's habits at 0 XP (stampAttempt keeps an XP-neutral attempt at zero).
+ */
+function stampedEveryday(extraTaskFields = {}) {
+  const st = stampAttempt({ meta: { ...EVERYDAY_META }, tasks: EVERYDAY_TASKS, template: null });
+  return {
+    meta: st.meta,
+    tasks: st.tasks.map((t, i) => ({ ...t, source: 'template', order: i, ...extraTaskFields })),
+  };
+}
+
+/** The stamped baseline for `which`: Everyday, or Forge Daily for anything else. */
+function stampedLanding(which, extraTaskFields = {}) {
+  return which === EVERYDAY_ID ? stampedEveryday(extraTaskFields) : stampedBaseline(extraTaskFields);
 }
 
 export const DISCIPLINE_75_ID = '75_day_discipline_challenge';
@@ -1928,8 +1946,9 @@ export function AppProvider({ children }) {
 
   /**
    * Complete the active challenge: archive it (with completion metadata), store
-   * a Challenge Complete summary, and automatically return to Forge Daily so
-   * the app never stays frozen on the final day. Lifetime data is preserved.
+   * a Challenge Complete summary, and land on the profile's baseline (Forge
+   * Daily, or Everyday if chosen) so the app never stays frozen on the final
+   * day. Lifetime data is preserved.
    */
   const completeChallenge = useCallback((profId = activeProfile) => {
     const prof = profiles[profId];
@@ -2002,13 +2021,17 @@ export function AppProvider({ children }) {
       return;
     }
 
+    // With no support challenge running, the profile lands on the baseline it
+    // chose to run between challenges: Forge Daily unless it chose Everyday
+    // (utils/baselineChoice.js). The completion screen offers the other.
+    const landing = stampedLanding(preferredBaseline(prof));
     setProfiles(prev => ({
       ...prev,
       [profId]: {
         ...prev[profId],
         challengeStart: getTodayStr(),
-        activeChallenge: stampedBaseline().meta,
-        tasks: stampedBaseline().tasks,
+        activeChallenge: landing.meta,
+        tasks: landing.tasks,
         bonusMissions: [],
         lastCompletion: summary,
         xpOffset: 0,
@@ -2045,34 +2068,49 @@ export function AppProvider({ children }) {
   }, [activeProfile, setProfiles]);
 
   /**
-   * Drop to Forge Daily — the app's NO ACTIVE CHALLENGE state.
+   * Enter a baseline — Forge Daily or Everyday — the app's NO ACTIVE CHALLENGE
+   * state. Every baseline transition comes through here.
    *
-   * This is the whole of what "Start New Challenge" does to stored state: it
-   * archives the running attempt(s) exactly once and leaves the profile with no
-   * challenge. It deliberately does NOT instantiate anything — the user then
-   * picks a challenge from the library and configures it, and only that
-   * confirmation creates the next attempt.
+   * It archives the running attempt(s) exactly once, through the same guard
+   * and closing step every transition uses, and starts the baseline today. It
+   * deliberately does NOT instantiate a challenge: the person picks one from
+   * the library, and only that confirmation creates the next attempt.
    *
-   * Forge Daily is open-ended (durationDays null), so this period is never
-   * counted as "Day 1 of" any challenge, and the user can keep logging while
-   * they decide. Archives, lifetime XP, rank and every previous attempt are
-   * untouched; only the live attempt's own slate is cleared.
+   * A baseline is open-ended (durationDays null), so this period is never
+   * counted as "Day 1 of" any challenge, and the person can keep logging while
+   * they decide. Archives, Lifetime XP, rank and every previous attempt are
+   * untouched; only the live attempt's own slate is cleared. Nothing here
+   * prices anything: Forge Daily's rules and Everyday's zero both come from
+   * the stamped descriptor, as before.
+   *
+   * opts.carryToday  going from Forge Daily into Everyday, copy today's record
+   *                  into Everyday's Day 1 (utils/baselineChoice.js). Forge
+   *                  Daily's archive keeps today's XP. Never into Forge Daily.
+   * opts.choose      record `which` as what the profile runs between challenges.
+   * opts.returning   a return from Everyday to Forge Daily: dated, for the
+   *                  once-every-7-days limit.
    */
-  const startForgeDaily = useCallback((profId = activeProfile) => {
-    if (!beginTransition(profId)) return;
+  const enterBaseline = useCallback((profId, which, opts = {}) => {
+    if (!beginTransition(profId)) return false;
+    const prof = profiles[profId];
+    const today = getTodayStr();
+    const carriedDays = which === EVERYDAY_ID && opts.carryToday && switchingFromForgeDaily(prof)
+      ? todayForEveryday(allDays[profId], getDayNumber(profId), today)
+      : null;
     // Both lanes are archived, so ending everything while a support challenge
     // is stacked leaves two records rather than silently dropping the support.
     const { entry, carried } = closeLiveSegment(profId);
     const entries = [entry, buildSupportArchiveEntry(profId, 'ended_early')].filter(Boolean);
     if (entries.length) setArchives(prev => ({ ...prev, [profId]: [...(prev[profId] || []), ...entries] }));
+    const landing = stampedLanding(which, { challenges: [LANE.PRIMARY] });
     setProfiles(prev => ({
       ...prev,
       [profId]: {
         ...prev[profId],
         ...(carried ? { xpLedger: appendCarried(prev[profId]?.xpLedger, carried) } : {}),
-        challengeStart: getTodayStr(),
-        activeChallenge: stampedBaseline().meta,
-        tasks: stampedBaseline({ challenges: [LANE.PRIMARY] }).tasks,
+        challengeStart: today,
+        activeChallenge: landing.meta,
+        tasks: landing.tasks,
         bonusMissions: [],
         // The support lane is chosen to complement one specific primary, so it
         // never survives that primary ending. (Archived just above.)
@@ -2089,15 +2127,95 @@ export function AppProvider({ children }) {
         volumeSets: [],
         exerciseLog: [],
         cycleLogs: [],
+        ...(opts.choose ? { betweenChallenges: which } : {}),
+        ...(opts.returning ? { forgeDailyReturnedAt: today } : {}),
       },
     }));
-    setAllDays(prev => ({ ...prev, [profId]: {} }));
+    setAllDays(prev => ({ ...prev, [profId]: carriedDays || {} }));
     setWeeklyReflectionsState(prev => {
       const next = { ...prev, [profId]: {} };
       saveLS('weeklyReflections', next);
       return next;
     });
-  }, [activeProfile, beginTransition, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
+    return true;
+  }, [beginTransition, profiles, allDays, getDayNumber, closeLiveSegment, buildSupportArchiveEntry, setArchives, setProfiles, setAllDays]);
+
+  /**
+   * Start Forge Daily because the person chose it (a new profile's first
+   * start). It becomes what they run between challenges.
+   */
+  const startForgeDaily = useCallback((profId = activeProfile) => (
+    enterBaseline(profId, FORGE_DAILY_ID, { choose: true })
+  ), [activeProfile, enterBaseline]);
+
+  /**
+   * Start Everyday because the person chose it: at first start, from Forge
+   * Daily (Home, Settings, the completion screen, a Path's note), never while
+   * a support challenge runs. Coming from Forge Daily, today's record comes
+   * along and Forge Daily keeps today's XP. It becomes what they run between
+   * challenges. Nothing is earned or lost in it; rank and Lifetime XP wait.
+   */
+  const startEveryday = useCallback((profId = activeProfile) => {
+    if (!everydayOpen(profiles[profId]).ok) return false;
+    return enterBaseline(profId, EVERYDAY_ID, { choose: true, carryToday: true });
+  }, [activeProfile, profiles, enterBaseline]);
+
+  /**
+   * From Everyday back to Forge Daily: a fresh Forge Daily starting today, so
+   * no penalty is backdated. Open at most once every 7 days, so switching back
+   * and forth cannot restart Forge Daily's streak bonuses (decision 4).
+   */
+  const returnToForgeDaily = useCallback((profId = activeProfile) => {
+    const prof = profiles[profId];
+    if (!isEverydayMeta(prof?.activeChallenge)) return false;
+    if (!forgeDailyReturn(prof, getTodayStr()).ok) return false;
+    return enterBaseline(profId, FORGE_DAILY_ID, { choose: true, returning: true });
+  }, [activeProfile, profiles, enterBaseline]);
+
+  /**
+   * "Start New Challenge": archive the running attempt(s) and land on the
+   * profile's own baseline while the person chooses the next challenge.
+   */
+  const endToBaseline = useCallback((profId = activeProfile) => (
+    enterBaseline(profId, preferredBaseline(profiles[profId]))
+  ), [activeProfile, profiles, enterBaseline]);
+
+  /** What the profile runs between challenges, chosen without switching now (e.g. during a challenge). */
+  const setBetweenChallenges = useCallback((which, profId = activeProfile) => {
+    if (which !== EVERYDAY_ID && which !== FORGE_DAILY_ID) return;
+    setProfiles(prev => ({ ...prev, [profId]: { ...prev[profId], betweenChallenges: which } }));
+  }, [activeProfile, setProfiles]);
+
+  /**
+   * What restoring an archive would bring back as missed days (decision 5).
+   * A restored attempt keeps its original start date, so the days since it
+   * ended count as missed for it, whatever the person was doing meanwhile,
+   * including Everyday. Read with the same engine the restored attempt will
+   * use, so the figure is the one it will show. Null when there is nothing to
+   * say.
+   */
+  const restoreMissedPreview = useCallback((archiveId, profId = activeProfile) => {
+    const entry = (archives[profId] || []).find(a => a.id === archiveId);
+    const prof = profiles[profId];
+    if (!entry?.challengeStart) return null;
+    const rawDay = dayNumberForDate(entry.challengeStart, getTodayStr());
+    if (!(rawDay >= 1)) return null;
+    const duration = Number(entry.challenge?.durationDays) || 0;
+    const dayNum = duration > 0 ? Math.min(rawDay, duration) : rawDay;
+    const penaltiesOn = prof?.xpPenalties !== false;
+    const d = missedDayDetail({
+      days: entry.days || {},
+      tasks: entry.tasks || [],
+      meta: entry.challenge,
+      challengeStart: entry.challengeStart,
+      rawDay,
+      dayNum,
+      penaltiesEnabled: penaltiesOn,
+      xpStartDay: entry.xpStartDay ?? 1,
+    });
+    const scale = displayScaleFor(economyVersionOf(entry.challenge));
+    return { missedDays: d.missedDays, penalty: Math.round(d.totalPenalty * scale), penaltiesOn };
+  }, [activeProfile, archives, profiles]);
 
   /**
    * Restore an archived challenge as the active one. If a challenge is
@@ -3453,6 +3571,8 @@ export function AppProvider({ children }) {
       setActiveProfile,
       getChallengeMeta, hasActiveChallenge, getDayNumber, getRawDayNumber, isForgeDaily, isBaseline, isEveryday, isSupportScheduled, getDayData, getTodayData,
       completeChallenge, dismissCompletion, startForgeDaily,
+      // Everyday Release 2: choosing a baseline (utils/baselineChoice.js)
+      startEveryday, returnToForgeDaily, endToBaseline, setBetweenChallenges, restoreMissedPreview,
       getDayCompletion, getStreak, getLongestStreak,
       updateDay, toggleTask,
       startChallenge, setChallengeStart, updateProfile, updatePastSelf, updatePaths,
