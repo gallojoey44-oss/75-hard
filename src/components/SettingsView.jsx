@@ -13,7 +13,7 @@ import { dayRules } from '../data/xpEconomy';
 import BaselineSwitch from './BaselineSwitch';
 import { BASELINE_COPY } from '../data/baselineCopy';
 import { preferredBaseline } from '../utils/baselineChoice';
-import { EVERYDAY_ID, FORGE_DAILY_ID } from '../utils/baseline';
+import { EVERYDAY_ID, FORGE_DAILY_ID, isBaselineMeta } from '../utils/baseline';
 
 const LS_KEYS = ['profiles', 'allDays', 'activeProfile', 'quoteData', 'experiments', 'dismissedHints', 'archives', 'notifPrefs', 'weeklyReflections'];
 
@@ -499,7 +499,10 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
                         </div>
                       ) : (
                         <div className="archive-row-meta">
-                          Day {arch.endDayNum} of {arch.challenge?.durationDays || 75} · {daysLogged} days logged · {axp(arch.xpEarned)} XP
+                          {/* Forge Daily and Everyday are open-ended: no "of N". */}
+                          {isBaselineMeta(arch.challenge)
+                            ? `${arch.endDayNum} ${arch.endDayNum === 1 ? 'day' : 'days'}`
+                            : `Day ${arch.endDayNum} of ${arch.challenge?.durationDays || 75}`} · {daysLogged} days logged · {axp(arch.xpEarned)} XP
                         </div>
                       )}
                       {arch.endedEarly ? (
@@ -514,6 +517,8 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
                           <span className={`archive-perf-result ${arch.passed ? 'pass' : 'fail'}`}>{arch.passed ? 'Passed' : 'Did Not Pass'}</span>
                           <span className="archive-perf-bonus">Completion Bonus: {arch.bonusEarned ? `+${axp(arch.completionBonus)} XP` : 'Not Earned'}</span>
                         </div>
+                      ) : isBaselineMeta(arch.challenge) ? (
+                        <div className="archive-row-perf muted">Not scored: {arch.challenge?.name || 'this period'} has no pass or fail.</div>
                       ) : (
                         <div className="archive-row-perf muted">Performance score unavailable for this past challenge.</div>
                       )}

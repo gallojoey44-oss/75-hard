@@ -149,6 +149,8 @@ check('the restore warning counts the days, and names Everyday', /3 days since i
 check('the Paths note keeps its approved sentence and adds the Everyday choice beside it',
   /Your Path never earns or costs XP\. Forge Daily is separate/.test(forgeDailyDisclosure(60)) && /Everyday keeps Today, the Daily Log and your Paths/.test(EVERYDAY_OFFER.body)
   && EVERYDAY_OFFER.keep === 'Keep Forge Daily' && EVERYDAY_OFFER.switch === 'Switch to Everyday');
+check('Everyday\'s habits say nothing about XP: the Daily Log line drops "awards XP once"',
+  EVERYDAY_TASKS.every(t => !/XP/.test(t.desc || '')) && /awards XP once/.test(FORGE_DAILY_TASKS.find(t => t.id === 'daily_log').desc));
 check('nothing promises more than the engine does: no "earn" or "bonus" in what Everyday offers',
   ![BASELINE_COPY.everydayWhat, BASELINE_COPY.toEverydayBody, EVERYDAY_OFFER.body].some(s => /\bearn(s|ed)? (XP|more)|bonus/i.test(s.replace('XP you earned in Forge Daily', ''))));
 
