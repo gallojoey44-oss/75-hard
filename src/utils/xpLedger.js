@@ -3,6 +3,7 @@ import { missedDayDetail } from './missedDays';
 import { dayNumberForDate, getDayNumberFromStart } from './dateUtils';
 import { toDisplayXP, archiveEraOf, ledgerDisplayAmount, forgivenDisplayAmount } from './xpAttempt';
 import { displayScaleFor, CURRENT_ECONOMY_VERSION } from '../data/xpEconomy';
+import { isXPNeutral, isXPNeutralArchive } from './baseline.js';
 
 /**
  * The XP penalty ledger.
@@ -81,6 +82,8 @@ export function hasGrossAccounting(entry) {
  * one-time reconciliation exists for.
  */
 export function archiveContribution(entry) {
+  // An Everyday archive contributes nothing, whatever figures it holds.
+  if (isXPNeutralArchive(entry)) return { gained: 0, lost: 0 };
   const era = archiveEraOf(entry);
   if (hasGrossAccounting(entry)) {
     return { gained: toDisplayXP(entry.xpGained, era), lost: toDisplayXP(entry.xpLost, era) };
@@ -105,9 +108,18 @@ export function appendCarried(ledger, entry) {
   return { ...(ledger || makeLedger()), carried: [...carriedSegments(ledger), entry] };
 }
 
-/** The carried segments' combined earned and lost XP, in display units. */
+/** True for a carried record of an XP-neutral (Everyday) period. */
+export function isXPNeutralCarried(entry) {
+  return isXPNeutral({ templateId: entry?.templateId, xpNeutral: entry?.xpNeutral });
+}
+
+/**
+ * The carried segments' combined earned and lost XP, in display units.
+ * An Everyday period is never carried with figures in it, and one that was
+ * (hand-made data) counts for nothing.
+ */
 export function carriedTotals(ledger) {
-  return carriedSegments(ledger).reduce((s, c) => ({
+  return carriedSegments(ledger).filter(c => !isXPNeutralCarried(c)).reduce((s, c) => ({
     gained: s.gained + (Number(c.gained) || 0),
     lost: s.lost + (Number(c.lost) || 0),
   }), { gained: 0, lost: 0 });
@@ -211,6 +223,10 @@ export function archiveDeficit(entry) {
   };
   if (!entry || !entry.days || !entry.endDayNum) {
     return { ...base, reason: 'no day records stored' };
+  }
+  // An Everyday period earned and cost nothing, so nothing was discarded.
+  if (isXPNeutralArchive(entry)) {
+    return { ...base, stored: 0, verified: true, reason: 'XP-neutral period' };
   }
 
   let withPenalties;

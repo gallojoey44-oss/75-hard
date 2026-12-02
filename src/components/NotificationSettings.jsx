@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { challengeOf, isSharedTask, LANE } from '../utils/challengeStack';
+import { isBaselineMeta, isXPNeutral } from '../utils/baseline.js';
 import {
   makeDefaultNotifPrefs,
   getNotificationSupport, permissionLabel,
@@ -187,9 +188,10 @@ export default function NotificationSettings({ onOpenFutureSelf = null }) {
       dayNumber: dayNum,
       challengeName: meta?.name || null,
       // A challenge contributes reminders only while it is genuinely running:
-      // not on Forge Daily, not before a scheduled start date, not after it
-      // has finished.
-      challengeActive: !!dayNum && !!meta?.templateId && meta.templateId !== 'forge_daily',
+      // not on a baseline (Forge Daily or Everyday), not before a scheduled
+      // start date, not after it has finished.
+      challengeActive: !!dayNum && !!meta?.templateId && !isBaselineMeta(meta),
+      xpNeutral: isXPNeutral(meta),
       supportChallengeName: challengeOf(profile, LANE.SUPPORT)?.name || null,
       // The attempt's display scale, so the XP in a reminder's "supports" line
       // reads on the same ladder as the task row the reminder is about.

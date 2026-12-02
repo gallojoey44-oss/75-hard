@@ -50,7 +50,7 @@ function ScoreRing({ score, passing, color }) {
  * renders it unchanged, which is why this is opt-in rather than a rewrite.
  */
 export default function ChallengePerformance({ setView, compact = false }) {
-  const { activeProfile, profile, profiles, allDays, getChallengeMeta, getDayNumber, getRawDayNumber, isForgeDaily } = useApp();
+  const { activeProfile, profile, profiles, allDays, getChallengeMeta, getDayNumber, getRawDayNumber, isBaseline } = useApp();
   const [expanded, setExpanded] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const prevScoreRef = useRef(null);
@@ -87,7 +87,7 @@ export default function ChallengePerformance({ setView, compact = false }) {
   }, [feedback]);
 
   // Only scorable active challenges (fixed-duration, not the Forge Daily baseline).
-  if (isForgeDaily() || !score) return null;
+  if (isBaseline() || !score) return null;
 
   const status = getPerformanceStatus(score.score, cfg.passingScore);
   const color = STATUS_COLOR[status.key];

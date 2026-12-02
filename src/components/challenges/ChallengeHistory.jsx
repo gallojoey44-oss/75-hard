@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { formatDateShort } from '../../utils/dateUtils';
 import { displayXP, scaleOfArchive, scaleOfMeta } from '../../utils/xpDisplay';
 import { LEGACY_PASSING_SCORE } from '../../utils/gamification';
+import { isXPNeutralArchive } from '../../utils/baseline.js';
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -37,17 +38,17 @@ export default function ChallengeHistory({ onBack, onOpenActive }) {
   const {
     activeProfile, archives, profile, getChallengeMeta, getDayNumber,
     getSupportMeta, getSupportDayNumber, getSupportStart,
-    isChallengeScheduled, isSupportScheduled, isForgeDaily,
+    isChallengeScheduled, isSupportScheduled, isBaseline,
   } = useApp();
   const [filter, setFilter] = useState('all');
 
   const rows = useMemo(() => {
     const out = [];
     const meta = getChallengeMeta();
-    const baseline = isForgeDaily();
+    const baseline = isBaseline();
     const scheduled = isChallengeScheduled();
 
-    // The live primary, unless it is the Forge Daily baseline — that is not a
+    // The live primary, unless it is a baseline (Forge Daily or Everyday) — that is not a
     // challenge and has no result to report.
     if (profile?.challengeStart && !baseline) {
       out.push({
@@ -92,7 +93,8 @@ export default function ChallengeHistory({ onBack, onOpenActive }) {
         endDate: a.endDate || a.archivedAt,
         dayNum: a.daysActive ?? a.endDayNum,
         durationDays: a.challenge?.durationDays ?? null,
-        xpEarned: displayXP(a.xpEarned || 0, scaleOfArchive(a)),
+        // An Everyday period earned nothing by design: shown as "—", not "+0".
+        xpEarned: isXPNeutralArchive(a) ? null : displayXP(a.xpEarned || 0, scaleOfArchive(a)),
         // Two separate facts, never merged: whether it ran its course, and
         // whether it met the bar.
         ranFullLength: !endedEarly && a.endDayNum >= (a.challenge?.durationDays || a.endDayNum),
@@ -104,7 +106,7 @@ export default function ChallengeHistory({ onBack, onOpenActive }) {
     }
     return out;
   }, [activeProfile, archives, profile, getChallengeMeta, getDayNumber, getSupportMeta,
-    getSupportDayNumber, getSupportStart, isChallengeScheduled, isSupportScheduled, isForgeDaily]);
+    getSupportDayNumber, getSupportStart, isChallengeScheduled, isSupportScheduled, isBaseline]);
 
   const counts = useMemo(() => {
     const c = {};

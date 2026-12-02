@@ -18,6 +18,7 @@ import { RANKS } from '../../utils/gamification';
  */
 export default function RankCard({
   rankInfo, challengeXP, todayXP, onToggleLadder, onToggleDetails, showLadder, showDetails,
+  xpNeutral = false,
 }) {
   const { current, next, xp, xpToNext, progress, floored, floorXP, atFloor } = rankInfo;
   const tierIndex = RANKS.findIndex(r => r.rank === current.rank);
@@ -104,10 +105,18 @@ export default function RankCard({
           "Challenge:"/"Lifetime:" wording are the handle eleven suites read
           these numbers by, so both stay exactly as they were. */}
       <div className="f41-rank-split xp-split-row">
-        <div className="f41-rank-stat xp-split-item">
-          <span className="f41-rank-stat-label">🔥 Challenge:</span>
-          <strong className="f41-rank-stat-value">{challengeXP.toLocaleString()}</strong>
-        </div>
+        {xpNeutral ? (
+          // Everyday earns and costs nothing, so there is no figure to show.
+          <div className="f41-rank-stat xp-split-item" data-testid="everyday-xp-note">
+            <span className="f41-rank-stat-label">🌿 Everyday:</span>
+            <strong className="f41-rank-stat-value">no XP earned or lost</strong>
+          </div>
+        ) : (
+          <div className="f41-rank-stat xp-split-item">
+            <span className="f41-rank-stat-label">🔥 Challenge:</span>
+            <strong className="f41-rank-stat-value">{challengeXP.toLocaleString()}</strong>
+          </div>
+        )}
         <div className="f41-rank-stat xp-split-item">
           <span className="f41-rank-stat-label">🏛 Lifetime:</span>
           <strong className="f41-rank-stat-value">{xp.toLocaleString()}</strong>

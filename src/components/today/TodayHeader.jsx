@@ -97,7 +97,7 @@ export default function TodayHeader({
 }) {
   const {
     activeProfile, profile, getChallengeMeta, getDayNumber, getStreak,
-    getRankState, getSupportMeta, getSupportDayNumber, isForgeDaily,
+    getRankState, getSupportMeta, getSupportDayNumber, isForgeDaily, isEveryday,
   } = useApp();
   const [showXP, setShowXP] = useState(false);
 
@@ -107,7 +107,9 @@ export default function TodayHeader({
   const rank = getRankState();
   const supportMeta = getSupportMeta?.();
   const supportDay = supportMeta ? getSupportDayNumber?.() : null;
-  const baseline = isForgeDaily?.();
+  // Everyday is a baseline too, and the one that earns and costs nothing.
+  const everyday = !!isEveryday?.();
+  const baseline = isForgeDaily?.() || everyday;
 
   const rules = dayRules(meta);
   const penaltiesOn = profile?.xpPenalties !== false;
@@ -147,7 +149,7 @@ export default function TodayHeader({
         <div className="f4-challenge-head">
           <span className="f4-live-dot" aria-hidden="true" />
           <span className="f4-challenge-kicker">
-            {baseline ? 'Daily Baseline' : supportMeta ? 'Active Challenges' : 'Active Challenge'}
+            {everyday ? 'Everyday' : baseline ? 'Daily Baseline' : supportMeta ? 'Active Challenges' : 'Active Challenge'}
           </span>
           {streak > 0 && (
             <span className="f4-streak" title={`${streak}-day streak`}>
@@ -180,8 +182,9 @@ export default function TodayHeader({
           <div className="f4-progress-msg">{encouragement({ done, total, isMWD, isPast, isFuture })}</div>
         </div>
 
-        {/* The arithmetic is a tap away rather than always on screen. */}
-        <button
+        {/* The arithmetic is a tap away rather than always on screen.
+            Everyday has none: nothing is earned or lost, so no XP is shown. */}
+        {!everyday && <button
           type="button"
           className="f4-xp-stack"
           aria-expanded={showXP}
@@ -198,10 +201,10 @@ export default function TodayHeader({
               <span className="f4-xp-lbl">left</span>
             </span>
           )}
-        </button>
+        </button>}
       </div>
 
-      {showXP && (
+      {showXP && !everyday && (
         <div className="f4-xp-note" role="region" aria-label="Today's XP breakdown">
           {remaining > 0 ? (
             <>

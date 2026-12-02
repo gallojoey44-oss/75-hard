@@ -844,7 +844,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
   const {
     activeProfile, profile, profiles, days, allDays, archives, todayStr,
     getChallengeMeta, getDayNumber, getRawDayNumber, getDayCompletion, getStreak, getLongestStreak, getWeeklyRequirements,
-    startChallenge, isForgeDaily, completeChallenge, dismissCompletion, startForgeDaily,
+    startChallenge, isForgeDaily, isEveryday, completeChallenge, dismissCompletion, startForgeDaily,
     isChallengeScheduled,
     setActiveProfile,
     startComeback, dismissComeback, completeComeback,
@@ -861,7 +861,9 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
   const rankHandledRef = useRef({}); // { [profileId]: rank } — guards duplicate triggers this session
 
   const meta        = getChallengeMeta();
-  const isBaseline  = isForgeDaily();
+  // Everyday is the other baseline: no challenge, and no XP either way.
+  const everyday    = isEveryday();
+  const isBaseline  = isForgeDaily() || everyday;
   const duration    = meta.durationDays || 75;
   const dayNum    = getDayNumber();
   const streak    = getStreak();
@@ -1260,7 +1262,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
             <h2>{profile.name}</h2>
             <p className="text-muted dash-challenge-label">
               {isBaseline
-                ? `${meta.emoji} Forge Daily`
+                ? `${meta.emoji} ${everyday ? 'Everyday' : 'Forge Daily'}`
                 : `${meta.emoji} Active Challenge: ${meta.name}${meta.variant ? ` · ${capMode(meta.variant)}` : ''}`}
             </p>
           </div>
@@ -1270,8 +1272,19 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         </button>
       </div>
 
+      {/* Everyday: no challenge, and nothing earned or lost. No penalty note,
+          because there are no penalties to describe. */}
+      {everyday && (
+        <div className="no-challenge-banner" data-testid="everyday-banner">
+          <div className="ncb-text">
+            <strong>Everyday: no XP earned or lost.</strong> Your rank and Lifetime XP stay where they are.
+          </div>
+          <button className="btn btn-primary" onClick={() => goToLibrary()}>Start New Challenge</button>
+        </div>
+      )}
+
       {/* No Active Challenge banner (Forge Daily baseline) */}
-      {isBaseline && (
+      {isBaseline && !everyday && (
         <div className="no-challenge-banner">
           <div className="ncb-text">
             <strong>No Active Challenge.</strong> Continue building yourself with Forge Daily.
@@ -1301,6 +1314,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
           showDetails={showRankDetails}
           onToggleLadder={() => setShowRankLadder(v => !v)}
           showLadder={showRankLadder}
+          xpNeutral={everyday}
         />
         {xpAnim && (
           <div key={xpAnim.key} className="xp-float">{xpAnim.text} XP</div>
@@ -1343,6 +1357,7 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         dayNum={dayNum}
         duration={duration}
         baseline={isBaseline}
+        baselineName={everyday ? 'Everyday' : 'Forge Daily'}
         habitsDone={habitCount?.done ?? null}
         habitsTotal={habitCount?.total ?? null}
         todayPct={todayPct}
@@ -1398,14 +1413,14 @@ export default function Dashboard({ setView, onOpenFutureSelf = null, onReadPast
         />
       )}
 
-      {showWarning && !isDone && (
+      {showWarning && !isDone && !everyday && (
         <div className="warn-banner">
           ⚠️ Day {prevDay} wasn&apos;t fully completed — you can still edit it with the Day Selector on the Today tab.
         </div>
       )}
 
       {/* Comeback card */}
-      {!isDone && showComebackCard && (
+      {!isDone && showComebackCard && !everyday && (
         <ComebackCard
           dayNum={dayNum}
           comebackMode={comebackMode}

@@ -38,7 +38,7 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
     archives, restoreArchive, deleteArchive, deleteAllProfileData,
     isChallengeTemplateOutdated, syncActiveChallengeWithTemplate,
     isChallengeScheduled, rescheduleChallenge, startChallengeNow, getDaysUntilStart,
-    getRankState,
+    getRankState, isEveryday,
   } = useApp();
 
   const [editingName, setEditingName] = useState(false);
@@ -591,10 +591,18 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
                   {rankInfo.current.name}
                 </span>
               </div>
-              <div className="settings-row">
-                <span className="settings-row-label">Challenge XP</span>
-                <span className="settings-row-value">{challengeXP.toLocaleString()} XP</span>
-              </div>
+              {/* Everyday has no figure to show: it earns and costs nothing. */}
+              {isEveryday?.() ? (
+                <div className="settings-row">
+                  <span className="settings-row-label">Everyday</span>
+                  <span className="settings-row-value">No XP earned or lost</span>
+                </div>
+              ) : (
+                <div className="settings-row">
+                  <span className="settings-row-label">Challenge XP</span>
+                  <span className="settings-row-value">{challengeXP.toLocaleString()} XP</span>
+                </div>
+              )}
               <div className="settings-row" style={{ marginBottom: rankInfo.floorXP > 0 ? 4 : 12 }}>
                 <span className="settings-row-label">Lifetime XP</span>
                 <span className="settings-row-value">{lifetimeXP.toLocaleString()} XP</span>
@@ -632,17 +640,20 @@ export default function SettingsView({ setView, onOpenFutureSelf = null }) {
             {profile?.xpPenalties !== false ? 'On' : 'Off'}
           </button>
         </div>
-        <div style={{ marginTop: 14 }}>
-          <button
-            className="btn btn-danger btn-full"
-            onClick={() => setShowResetXP(true)}
-          >
-            Reset Challenge XP to Zero
-          </button>
-          <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6, textAlign: 'center' }}>
-            Only affects the current challenge's XP. Lifetime XP, rank, progress, and day data are not affected.
-          </p>
-        </div>
+        {/* Everyday holds no XP, so there is nothing to reset. */}
+        {!isEveryday?.() && (
+          <div style={{ marginTop: 14 }}>
+            <button
+              className="btn btn-danger btn-full"
+              onClick={() => setShowResetXP(true)}
+            >
+              Reset Challenge XP to Zero
+            </button>
+            <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6, textAlign: 'center' }}>
+              Only affects the current challenge's XP. Lifetime XP, rank, progress, and day data are not affected.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Install instructions */}

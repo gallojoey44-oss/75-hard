@@ -4,6 +4,7 @@ import {
   TEMPLATE_TIER_FALLBACK,
 } from '../data/xpEconomy';
 import { getWeeklyRequirementDefs } from './weeklyRequirements';
+import { isXPNeutral } from './baseline.js';
 
 /**
  * Stamping an attempt with its economy.
@@ -61,6 +62,11 @@ function resolveTier(meta, template, mode) {
   return TEMPLATE_TIER_FALLBACK[meta?.templateId] || 'medium';
 }
 
+/** Habits as Everyday stores them: worth 0 XP, and no keystones to score. */
+function neutralTasks(tasks) {
+  return (tasks || []).map(t => (t.xp === 0 && !t.keystone ? t : { ...t, xp: 0, keystone: 0 }));
+}
+
 /**
  * Stamp a new attempt: descriptor fields plus repriced tasks.
  *
@@ -80,6 +86,15 @@ export function stampAttempt({ meta, tasks, template, version = CURRENT_ECONOMY_
   const economy = economyFor(version);
   const mode = meta.variant || 'standard';
   const tier = resolveTier(meta, template, mode);
+
+  // Everyday is stamped with the current economy, so an era migration knows it
+  // is current, but it has no budget and its habits stay at 0 XP.
+  if (isXPNeutral(meta)) {
+    const neutral = { ...meta, xpEconomyVersion: version, effortTier: tier, dailyBudget: 0, completionBonusXP: 0 };
+    if ('rewardXP' in neutral) delete neutral.rewardXP;
+    return { meta: neutral, tasks: neutralTasks(tasks) };
+  }
+
   const budget = tierBudget(tier, mode, economy);
   const duration = Number(meta.durationDays) || 0;
 
@@ -124,6 +139,7 @@ export function stampAttempt({ meta, tasks, template, version = CURRENT_ECONOMY_
  * Era-1 attempts are returned untouched: their task XP is historical.
  */
 export function repriceTasks(meta, tasks) {
+  if (isXPNeutral(meta)) return neutralTasks(tasks);   // Everyday: always 0 XP
   if (economyVersionOf(meta) < 2) return tasks;
   const economy = economyFor(economyVersionOf(meta));
   const budget = Number(meta?.dailyBudget) || tierBudget(meta?.effortTier || 'medium', meta?.variant || 'standard', economy);

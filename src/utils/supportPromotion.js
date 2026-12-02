@@ -2,6 +2,7 @@ import { economyVersionOf } from '../data/xpEconomy';
 import { getTemplateById } from '../data/challengeTemplates';
 import { archiveEraOf, stampAttempt } from './xpAttempt';
 import { dayNumberForDate } from './dateUtils';
+import { isBaselineMeta } from './baseline.js';
 
 /**
  * Promoting a Support Challenge to primary.
@@ -21,7 +22,6 @@ import { dayNumberForDate } from './dateUtils';
  * challenge keeps exactly the habit values it was paying as a support.
  */
 
-const BASELINE = 'forge_daily';
 
 /**
  * The primary the support ran beside, now finished: the newest primary-lane
@@ -33,7 +33,7 @@ export function finishedPrimaryArchive(archives, supportStart) {
   if (!supportStart) return null;
   const candidates = (archives || []).filter(a => a
     && a.lane !== 'support'
-    && a.challenge?.templateId !== BASELINE
+    && !isBaselineMeta(a.challenge)
     && (a.challengeStart || '') <= supportStart
     && (a.endDate || '') >= supportStart);
   candidates.sort((a, b) => String(b.endDate || '').localeCompare(String(a.endDate || '')));

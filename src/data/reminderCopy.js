@@ -88,7 +88,10 @@ function universalPayload(reminder, ctx) {
       if (ctx.dayData?.tasks?.[logTask.id]) return null;
       return {
         title: '📊 Daily Log', tag, view: 'today',
-        body: `Log how today went — one rating is enough. +${displayXP(getTaskXP(logTask), ctx.xpScale).toLocaleString()} XP.`,
+        // Everyday earns nothing, so its reminder quotes no XP.
+        body: ctx.xpNeutral
+          ? 'Log how today went — one rating is enough.'
+          : `Log how today went — one rating is enough. +${displayXP(getTaskXP(logTask), ctx.xpScale).toLocaleString()} XP.`,
       };
     }
     case 'u_encouragement': {
@@ -147,9 +150,10 @@ function challengePayload(reminder, ctx) {
     ? String(task.name).split(':').slice(1).join(':').trim()
     : null;
 
+  const reward = ctx.xpNeutral ? '' : ` +${xp} XP.`;
   const body = target
-    ? `${target} — still open today. +${xp} XP.`
-    : `Still open today. +${xp} XP.`;
+    ? `${target} — still open today.${reward}`
+    : `Still open today.${reward}`;
 
   return {
     title: `${task.icon || '⚔️'} ${name}${keystone ? ' · keystone' : ''}`,

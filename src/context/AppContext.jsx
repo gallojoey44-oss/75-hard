@@ -29,10 +29,11 @@ import { getTemplateById, FORGE_DAILY_META, FORGE_DAILY_TASKS, DAILY_LOG_TASK, c
 import { applyTrainingSetup, trainingConfigOf, lengthChoiceLane, profileWithLengthChoice } from '../data/mentalPractices';
 import { makeDefaultNotifPrefs, migrateAllNotifPrefs } from '../utils/notificationUtils';
 import { keystoneHabitsOf, RANKS } from '../utils/gamification';
-import { computeXPBreakdown, previewReconciliation, buildReconciliation, makeLedger, isReconciled, capToFloor, archiveDeficit, GROSS_ACCOUNTING, forgivenessUpdate, forgivenessRatchet, forgivenessBasisStamp, carriedSegments, hasGrossAccounting, appendCarried } from '../utils/xpLedger';
+import { computeXPBreakdown, previewReconciliation, buildReconciliation, makeLedger, isReconciled, capToFloor, archiveDeficit, GROSS_ACCOUNTING, forgivenessUpdate, forgivenessRatchet, forgivenessBasisStamp, carriedSegments, hasGrossAccounting, appendCarried, isXPNeutralCarried } from '../utils/xpLedger';
 import { stampAttempt, repriceTasks, archiveEraOf, ledgerDisplayAmount, forgivenDisplayAmount, toDisplayXP } from '../utils/xpAttempt';
 import { reconciledSegmentBreakdown, toDisplay } from '../utils/xpBreakdown';
 import { CURRENT_ECONOMY_VERSION, economyVersionOf, displayScaleFor } from '../data/xpEconomy';
+import { isBaselineMeta, isEverydayMeta, isForgeDailyMeta, isXPNeutral, neutralizeArchives } from '../utils/baseline.js';
 import { displayXP, scaleOfMeta, scaleOfArchive } from '../utils/xpDisplay';
 import { checkStackEras } from '../utils/eraSafety';
 import { promotionBasis, promotedDescriptor } from '../utils/supportPromotion';
@@ -643,6 +644,7 @@ export function migrateProfiles(stored, days = {}) {
     const prof = profiles[profId];
     const meta = prof?.activeChallenge;
     if (!meta) continue;
+    if (isXPNeutral(meta)) continue;   // Everyday has no rates to migrate
     if (Number(meta.xpEconomyVersion) >= CURRENT_ECONOMY_VERSION) continue;
 
     if (meta.durationDays != null) {
@@ -753,7 +755,9 @@ export function AppProvider({ children }) {
   const [dismissedHints, setDismissedHintsState] = useState(() => loadLS('dismissedHints', { me: {}, girlfriend: {} }));
   // Challenge archives: { me: [archiveEntry], girlfriend: [] } — never wiped by
   // starting a new challenge; feeds lifetime XP and long-term Insights trends.
-  const [archives, setArchivesState] = useState(() => loadLS('archives', { me: [], girlfriend: [] }));
+  // Everyday archives are read at zero XP, whatever figures were stored in
+  // them (see utils/baseline.js).
+  const [archives, setArchivesState] = useState(() => neutralizeArchives(loadLS('archives', { me: [], girlfriend: [] })));
   // Notification preferences, per profile — all reminders default OFF
   // Migrated on load: v1 stored twelve fixed reminder ids, v2 stores decisions
   // against the derived plan. The migration never turns anything ON that the
@@ -865,7 +869,7 @@ export function AppProvider({ children }) {
 
   const setArchives = useCallback((updater) => {
     setArchivesState(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
+      const next = neutralizeArchives(typeof updater === 'function' ? updater(prev) : updater);
       saveLS('archives', next);
       return next;
     });
@@ -934,7 +938,7 @@ export function AppProvider({ children }) {
   const hasActiveChallenge = useCallback((profId = activeProfile) => {
     const prof = profiles[profId];
     if (!prof?.challengeStart) return false;
-    return prof.activeChallenge?.templateId !== 'forge_daily';
+    return !isBaselineMeta(prof.activeChallenge);
   }, [activeProfile, profiles]);
 
   // Raw days since the challenge/baseline began — uncapped. Used to detect
@@ -955,7 +959,17 @@ export function AppProvider({ children }) {
   const getDaysUntilStart = useCallback((profId = activeProfile) => daysUntilStart(profiles[profId]?.challengeStart), [activeProfile, profiles]);
 
   const isForgeDaily = useCallback((profId = activeProfile) => {
-    return profiles[profId]?.activeChallenge?.templateId === 'forge_daily';
+    return isForgeDailyMeta(profiles[profId]?.activeChallenge);
+  }, [activeProfile, profiles]);
+
+  /** Either baseline (Forge Daily or Everyday): no challenge is running. */
+  const isBaseline = useCallback((profId = activeProfile) => {
+    return isBaselineMeta(profiles[profId]?.activeChallenge);
+  }, [activeProfile, profiles]);
+
+  /** Everyday: the baseline that earns and costs nothing. */
+  const isEveryday = useCallback((profId = activeProfile) => {
+    return isEverydayMeta(profiles[profId]?.activeChallenge);
   }, [activeProfile, profiles]);
 
   // ── Challenge Combination: the optional SUPPORT lane ──────────────────────
@@ -1545,7 +1559,7 @@ export function AppProvider({ children }) {
     const prof = profiles[profId];
     if (!prof?.challengeStart || !options?.challenge) return false;
     if (hasSupportChallenge(prof)) return false;                 // never more than two
-    if (prof.activeChallenge?.templateId === 'forge_daily') return false;
+    if (isBaselineMeta(prof.activeChallenge)) return false;     // a support needs a real primary
     const primaryId = prof.activeChallenge?.templateId;
     if (primaryId && primaryId === options.challenge.templateId) return false;
     if (!canStack(primaryId, options.challenge.templateId)) return false;
@@ -1920,7 +1934,7 @@ export function AppProvider({ children }) {
   const completeChallenge = useCallback((profId = activeProfile) => {
     const prof = profiles[profId];
     if (!prof?.challengeStart) return;
-    if (prof.activeChallenge?.templateId === 'forge_daily') return; // baseline never "completes"
+    if (isBaselineMeta(prof.activeChallenge)) return; // a baseline never "completes"
     if (isScheduled(prof)) return; // never begun — cannot complete
     if (!beginTransition(profId)) return;
 
@@ -2899,6 +2913,7 @@ export function AppProvider({ children }) {
       const meta = prof?.activeChallenge;
       if (!meta || !prof?.challengeStart) continue;
       if (meta.durationDays != null) continue;                  // finite: left alone
+      if (isXPNeutral(meta)) continue;                          // Everyday: nothing to reprice
       if (economyVersionOf(meta) >= CURRENT_ECONOMY_VERSION) continue;
       if (isScheduled(prof)) continue;
 
@@ -3105,7 +3120,10 @@ export function AppProvider({ children }) {
     // Periods that ended with nothing to archive are part of the record too —
     // a Forge Daily stretch spent entirely away is exactly what the balance
     // has to be able to explain. Already in display units.
-    const carriedRows = carriedSegments(prof?.xpLedger).map(c => ({
+    // An Everyday record is listed at zero, as carriedTotals counts it.
+    const carriedRows = carriedSegments(prof?.xpLedger).map(c => isXPNeutralCarried(c) ? ({
+      ...c, gained: 0, lost: 0, missedPenalty: 0, missedDays: 0,
+    }) : c).map(c => ({
       id: c.id,
       name: c.name || 'Forge Daily',
       startDate: c.challengeStart || null,
@@ -3433,7 +3451,7 @@ export function AppProvider({ children }) {
     <AppContext.Provider value={{
       activeProfile, profile, profiles, days, allDays, todayStr,
       setActiveProfile,
-      getChallengeMeta, hasActiveChallenge, getDayNumber, getRawDayNumber, isForgeDaily, isSupportScheduled, getDayData, getTodayData,
+      getChallengeMeta, hasActiveChallenge, getDayNumber, getRawDayNumber, isForgeDaily, isBaseline, isEveryday, isSupportScheduled, getDayData, getTodayData,
       completeChallenge, dismissCompletion, startForgeDaily,
       getDayCompletion, getStreak, getLongestStreak,
       updateDay, toggleTask,

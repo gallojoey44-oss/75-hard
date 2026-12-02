@@ -215,7 +215,7 @@ export default function ChallengesView({ setView }) {
  */
 function ManageChallenge({ onBack, setView, onEndSupport, onAddSupport, onSync, onCold }) {
   const {
-    profile, getChallengeMeta, getDayNumber, isChallengeScheduled, isForgeDaily,
+    profile, getChallengeMeta, getDayNumber, isChallengeScheduled, isBaseline,
     getSupportMeta, getSupportDayNumber, getSupportStart, isSupportScheduled,
     isChallengeTemplateOutdated, supportEraCheck,
   } = useApp();
@@ -236,7 +236,7 @@ function ManageChallenge({ onBack, setView, onEndSupport, onAddSupport, onSync, 
 
       {scheduled && <ScheduledStartCard />}
 
-      {!isForgeDaily() && profile?.challengeStart && (
+      {!isBaseline() && profile?.challengeStart && (
         <section className="f4c-card">
           <div className="f4c-review-id">
             <span className="f4c-active-emoji" aria-hidden="true">{meta.emoji}</span>
@@ -278,7 +278,7 @@ function ManageChallenge({ onBack, setView, onEndSupport, onAddSupport, onSync, 
             {isSupportScheduled?.() ? 'Cancel Support Challenge' : 'End Support Challenge'}
           </button>
         </section>
-      ) : profile?.challengeStart && !isForgeDaily() && (
+      ) : profile?.challengeStart && !isBaseline() && (
         <section className="f4c-card">
           <h3 className="f4c-card-h">Support Challenge</h3>
           {era.ok ? (
