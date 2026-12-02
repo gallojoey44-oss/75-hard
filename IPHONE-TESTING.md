@@ -83,6 +83,15 @@ happened if it failed.
       date it opens again.
 - [ ] On Forge Daily with XP Penalties on, the first Path practice shows the
       note offering Switch to Everyday or Keep Forge Daily.
+- [ ] Forge Daily with some habits ticked, Switch to Everyday, then back to
+      Forge Daily the same day: those habits show "Earned earlier today",
+      ticking them again leaves Lifetime XP where it was, and a habit not yet
+      done today still pays what its row says.
+- [ ] Restore an archived challenge that ended a few days ago, from Forge
+      Daily and from Everyday: the dialog warns how many days will count as
+      missed before anything changes.
+- [ ] The Forge Daily note before a first Path practice explains both
+      choices; Switch to Everyday is the highlighted one.
 - [ ] Switching one profile leaves the other exactly as it was.
 - [ ] Installed over existing data: a Forge Daily user sees only the new
       switch (on Home and in Settings); their XP, archives and notices are
