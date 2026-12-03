@@ -9402,7 +9402,10 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
    ════════════════════════════════════════════════════════════════════════════ */
 .pth { --pth-bg: #070914; --pth-sky: #0E1536; --pth-glow: #CFE4FF; --pth-mark: #F2FFFB; background: var(--pth-bg); }
 .pth > .pth-sky, .pth > .pth-sheet-wrap, .pth > .pm-veil { max-width: none; margin: 0; }
-.pth > .mtx-body, .pth > .pth-session { position: relative; z-index: 1; }
+.pth > .mtx-body { position: relative; z-index: 1; }
+/* A session makes no stacking layer of its own, so its dimmed veil covers
+   everything, the header included. It still paints above the sky. */
+.pth > .pth-session { position: relative; z-index: auto; }
 .pth-sky {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
@@ -9776,7 +9779,7 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 .pth-dim-veil {
   position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  padding: 32px; border: 0; cursor: pointer; text-align: center; background: rgba(0,0,0,0.95); color: rgba(240,240,255,0.2); font: inherit;
+  padding: 32px; border: 0; cursor: pointer; text-align: center; background: #000; color: rgba(240,240,255,0.2); font: inherit;
   animation: mtxFade 1.2s ease both;
 }
 .pth-dim-text { font-size: 19px; line-height: 1.5; max-width: 320px; }
