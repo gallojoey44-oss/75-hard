@@ -474,14 +474,16 @@ check('Calm Mind and Wisdom have no bedtime practices', ['body_scan', 'breath_fo
   const noting = getVariation(bf, 'noting');
   const full = buildTimeline({ practice: bf, minutes: 10, guidance: 'full', technique: noting });
   const tc = full.find(c => c.technique);
-  check('Full guidance brings the technique in after the opening steps', !!tc && tc.label === 'Noting' && /^When you drift/.test(tc.text) && tc.at > 0);
+  check('Full guidance brings the technique in early, right after the first step', !!tc && tc.label === 'Noting' && /^When you drift/.test(tc.text) && tc.at > 0 && full.filter(c => c.at < tc.at).length === 1);
+  const five = buildTimeline({ practice: bf, minutes: 5, guidance: 'full', technique: noting });
+  check('…even in a short session, within the first minute', five.find(c => c.technique).at <= 60);
   check('…and names it under each return', full.filter(c => c.returnCue).every(c => c.sub === 'Noting'));
   const light = buildTimeline({ practice: bf, minutes: 10, guidance: 'light', technique: noting });
   check('Light guidance names it too', light.some(c => c.technique) && light.some(c => c.sub === 'Noting'));
   check('Bells only stays silent', buildTimeline({ practice: bf, minutes: 10, guidance: 'bells', technique: noting }).length === 0);
   const longer = getVariation(bf, 'longer_breath_out');
   const lt = buildTimeline({ practice: bf, minutes: 10, guidance: 'full', technique: longer });
-  check('a paced technique opens the session with its breath', lt.find(c => c.technique)?.at === 0 && lt.filter(c => c.at === 0).length === 1);
+  check('a paced technique opens the session with its breath', lt.find(c => c.technique)?.at === 0 && lt.filter(c => c.at === 0).length === 1 && lt[1].text === bf.steps[0]);
   check('…and the breathing orb shows for its first minutes only', orbAt({ cue: cueAt(lt, 30), practice: bf, technique: longer, guidance: 'full', elapsedSec: 30 })?.pace.out === 6
     && orbAt({ cue: cueAt(lt, 400), practice: bf, technique: longer, guidance: 'full', elapsedSec: 400 }) === null);
   const scan = getPractice(calmMind, 'body_scan');

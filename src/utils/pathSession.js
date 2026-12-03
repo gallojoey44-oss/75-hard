@@ -59,36 +59,36 @@ export function buildTimeline({ firstSession = null, practice = null, minutes, g
   }
 
   // Full: the opening steps, at most about ninety seconds apart; then the
-  // return cue every minute or so; then the closing step.
+  // return cue every minute or so; then the closing step. A technique is
+  // part of the opening, right after the first step, given the same time as
+  // any step; with a paced breath it opens the session instead.
   // The closing step is never an opening one; only a practice whose last
   // step is its return (Listening) carries that step through to the end.
   const opening = rc == null || rc < last ? last : last + 1;
   const end = hasClose ? closeAt : total;
+  const items = steps.slice(0, opening).map(text => ({ text }));
+  const paced = !!technique?.orb;
+  if (technique) {
+    const cue = { label: technique.name, text: techniqueText(technique), technique: true, orb: technique.orb || null, orbUntil };
+    if (paced) items.unshift(cue);
+    else items.splice(Math.min(1, items.length), 0, cue);
+  }
+  const n = items.length;
   // Long sessions: the first ~45%, capped at ninety seconds a step. Short
   // ones may use more of the session, so no step shows for under 15 seconds.
-  const steps15 = Math.min(15 * (opening - 1), end - 15);
-  const openSpan = Math.max(0, Math.min(90 * Math.max(1, opening - 1), Math.max(Math.round(total * 0.45), steps15), end - 15));
-  const out = [];
-  for (let i = 0; i < opening; i++) {
-    out.push({ at: Math.round((openSpan * i) / Math.max(1, opening - 1)), text: steps[i] });
-  }
-  // A technique comes in once the opening steps are done (and, with a paced
-  // breath, from the start), then carries through the return cues.
-  const techAt = technique ? (technique.orb ? 0 : Math.min(openSpan + 20, Math.max(0, end - 30))) : null;
+  const steps15 = Math.min(15 * (n - 1), end - 15);
+  const openSpan = Math.max(0, Math.min(90 * Math.max(1, n - 1), Math.max(Math.round(total * 0.45), steps15), end - 15));
+  // Once introduced, the technique's name stays under the steps that follow.
+  const ti = items.findIndex(c => c.technique);
+  const out = items.map((c, i) => ({
+    ...c,
+    at: Math.round((openSpan * i) / Math.max(1, n - 1)),
+    ...(ti >= 0 && i > ti ? { sub: technique.name } : {}),
+  }));
   if (rc != null) {
     for (let t = openSpan + RETURN_EVERY; t <= end - 45; t += RETURN_EVERY) {
-      if (techAt != null && Math.abs(t - techAt) < 20) continue;
       out.push({ at: t, text: steps[rc], returnCue: true, sub: technique ? technique.name : null });
     }
-  }
-  if (technique) {
-    const cue = { at: techAt, label: technique.name, text: techniqueText(technique), technique: true, orb: technique.orb || null, orbUntil };
-    if (techAt === 0) {
-      // With a paced breath the technique opens the session, and the first
-      // step follows a breath or two later.
-      out.forEach(c => { if (c.at === 0) c.at = Math.min(12, Math.max(1, end - 1)); });
-    }
-    out.push(cue);
   }
   if (hasClose) out.push({ at: closeAt, text: steps[last] });
   return out.sort((a, b) => a.at - b.at);

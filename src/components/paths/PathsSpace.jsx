@@ -216,7 +216,8 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
     setStack([LIB, homeOf(id)]);
     if (fs) { goSession({ pathId: id, first: fs.id, way: st.way }); return; }
     const practice = preferredPractice(s, st, faithOn);
-    if (!practice) { push('tools', { pathId: id }); return; }
+    const toolsOnly = st.way && !(getWay(s, st.way)?.practices || []).length && st.sessions.length === 0;
+    if (!practice || toolsOnly) { push('tools', { pathId: id }); return; }
     goSession({ pathId: id, practiceId: practice.id, minutes: isUntimed(practice) ? undefined : preferredMinutes(s, st, practice.id) });
   }
 
@@ -224,6 +225,9 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
     const s = getPathSpec(id);
     const st = pathState(paths, id) || freshPathState(fs?.way || null, today);
     const way = wayId || st.way || fs?.way || null;
+    // The day the session began: a bedtime practice ending after midnight
+    // still belongs to the night it started.
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(result.startedOn || '') && result.startedOn <= today ? result.startedOn : today;
     const rec = sessionRecord({
       practiceId: practice.id,
       kind: practice.kind,
@@ -236,7 +240,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
       stayedPast: !!result.stayedPast,
       passageId: result.passageId || null,
       variationId: fs ? null : variationId,
-      today,
+      today: day,
     });
     const ask = !result.offApp && shouldAskFeeling(addSession(st, rec));
     // At bedtime the questions wait for the morning, and the screen stays dim.
@@ -244,7 +248,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
     const newTechnique = !!rec.variationId && !triedTechniques(st).has(`${practice.id}:${rec.variationId}`);
     updatePaths(p => withPath(p, id, x => {
       const n = addSession(x || st, rec);
-      return night ? setPendingReflection(n, rec.id, today, ask) : n;
+      return night ? setPendingReflection(n, rec.id, day, ask) : n;
     }));
     replace('after', {
       pathId: id, sessionId: rec.id, ask: night ? false : ask, first: !!fs, practiceId: practice.id, way: rec.way,
@@ -1055,8 +1059,9 @@ function AfterPractice({ spec, params, state, today, faithOn, update, onSetup, o
           <p className="pth-after-line">{params.offApp ? COMPLETION_COPY.offApp : endLine(practice)}</p>
           {featured && (
             <p className="pth-after-builds" data-testid="after-builds">
-              {COMPLETION_COPY.builds(practiceName, featured.name)}
-              {params.newTechnique && technique ? ` ${COMPLETION_COPY.newTechnique(technique.name, look.techniqueVerb, featured.name)}` : ''}
+              {params.newTechnique && technique
+                ? COMPLETION_COPY.newTechnique(technique.name, look.techniqueVerb, featured.name)
+                : COMPLETION_COPY.builds(practiceName, featured.name)}
             </p>
           )}
         </>

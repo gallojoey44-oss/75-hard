@@ -57,7 +57,7 @@ export function treeLayout(spec, look) {
         // A garden: plants along each terrace.
         y += 14 + (i % 2 ? 6 : 0);
       }
-      pos[a.id] = { x: Math.max(30, Math.min(VW - 30, x)), y, band: b, index: seq };
+      pos[a.id] = { x: Math.max(30, Math.min(VW - 30, x)), y, band: b, index: seq, inBand: list.length };
       seq += 1;
     });
   });
@@ -202,7 +202,8 @@ function InkMark({ status, id }) {
       <g className="st-node lit">
         <circle r="22" fill={`url(#${id}lit)`} className="st-glow" />
         <rect x="-13" y="-13" width="26" height="26" rx="5" className="st-seal" style={{ fill: 'var(--pth-mark, #B8432A)' }} />
-        <path d="M-6 -1 h12 M0 -7 v13 M-5 6 h10" stroke="#F6E9DF" strokeWidth="1.8" strokeLinecap="round" />
+        <circle r="6.5" fill="none" stroke="#F6E9DF" strokeWidth="1.8" />
+        <circle r="1.9" fill="#F6E9DF" />
       </g>
     );
   }
@@ -324,7 +325,7 @@ export default function SkillTree({ spec, state, faithOn = false, onNode = null,
         {lines.map(([a, b]) => {
           const both = status(a) === 'recognized' && status(b) === 'recognized';
           const one = status(a) === 'recognized' || status(b) === 'recognized';
-          return <line key={`${a}-${b}`} x1={pos[a].x} y1={pos[a].y} x2={pos[b].x} y2={pos[b].y} className={`st-line${both ? ' lit' : one ? ' half' : ''}`} />;
+          return <line key={`${a}-${b}`} x1={pos[a].x} y1={pos[a].y} x2={pos[b].x} y2={pos[b].y} className={`st-line${both ? ' lit' : one ? ' half' : ''}`} data-a={a} data-b={b} />;
         })}
 
         {/* Ink: the trail, inked where it runs between sealed stations. */}
@@ -382,7 +383,8 @@ export default function SkillTree({ spec, state, faithOn = false, onNode = null,
                 key={ability.id}
                 type="button"
                 className={`st-node-btn ${st}`}
-                style={{ left: `${(p.x / VW) * 100}%`, top: `${((p.y - 22) / VH) * 100}%` }}
+                // A stage with many abilities gets narrower labels, so they never overlap.
+                style={{ left: `${(p.x / VW) * 100}%`, top: `${((p.y - 22) / VH) * 100}%`, width: `${Math.min(31, Math.floor(100 / Math.max(1, p.inBand)) - 3)}%` }}
                 onClick={() => onNode?.(ability.id)}
                 data-testid={`tree-node-${ability.id}`}
                 data-status={st}

@@ -8,6 +8,7 @@ import {
 } from '../../utils/sessionTimer';
 import { buildTimeline, cueAt, orbAt, endLine, STAYED_PAST_SECONDS } from '../../utils/pathSession';
 import { ringBell } from '../../utils/ambientSound';
+import { getTodayStr } from '../../utils/dateUtils';
 import { SESSION_COPY } from '../../data/paths/framework';
 
 // Kept here too, for screens that import them from the session.
@@ -43,6 +44,8 @@ export default function PathSession({
   const [now, setNow] = useState(() => Date.now());
   const rangRef = useRef({ end: false, mid: false });
   const rootRef = useRef(null);
+  // A session belongs to the day it began, even if it ends after midnight.
+  const startedOn = useRef(getTodayStr());
 
   const targetMs = minutes * 60000;
   const elapsed = elapsedMs(timer, now);
@@ -59,8 +62,9 @@ export default function PathSession({
   const scene = first?.scene || pr?.scene || 'lake';
   const name = first?.name || practice?.name;
   const { dimmed, wake, toggle } = useDim(quietEnd, timer.running && !finished);
+  const ended = useRef(false);
 
-  useWakeLock(timer.running);
+  useWakeLock(timer.running && !(quietEnd && finished));
   useAmbient(sound, timer.running);
 
   // The opening bell, and the preferences this session was begun with.
@@ -93,14 +97,27 @@ export default function PathSession({
   const savePrefs = (patch) => onPrefs?.({ guidance, bell, minutes, sound, ...patch });
 
   function finish() {
+    if (ended.current) return;
     const sec = Math.round(elapsedMs(timer, Date.now()) / 1000);
     if (sec < 10) { onCancel?.(); return; }
+    ended.current = true;
     const completed = timerFinished(timer, targetMs, Date.now());
     onFinish?.({
-      minutes, guidance, seconds: sec, completed,
+      minutes, guidance, seconds: sec, completed, startedOn: startedOn.current,
       stayedPast: completed && sec - minutes * 60 >= STAYED_PAST_SECONDS,
     });
   }
+
+  // At bedtime the session simply ends at its length, with no closing cue
+  // and no bell: it records itself and lets the phone sleep, so someone who
+  // has drifted off isn't kept awake by a lit screen, and the session isn't
+  // stretched into the night.
+  useEffect(() => {
+    if (!quietEnd || !finished || ended.current) return;
+    const sec = Math.round(elapsedMs(timer, Date.now()) / 1000);
+    ended.current = true;
+    onFinish?.({ minutes, guidance, seconds: Math.min(sec, minutes * 60), completed: true, stayedPast: false, startedOn: startedOn.current });
+  }, [quietEnd, finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const remaining = remainingMs(timer, targetMs, now);
   const past = Math.max(0, elapsed - targetMs);

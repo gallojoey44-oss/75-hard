@@ -23,9 +23,13 @@ function IgniteArt({ look, id }) {
         <circle cx="120" cy="86" r="70" fill={`url(#${id}g)`} className="pm-glow" />
         <path d="M120 176 V96" className="pm-stem" />
         <path d="M120 150 q -22 -4 -28 -20 M120 158 q 22 -4 28 -20" className="pm-leaves" />
-        <g transform="translate(120 86)" className="pm-bloom">
+        {/* Each petal is placed by its own group and animated inside it, so
+            the animation never replaces where the petal sits. */}
+        <g transform="translate(120 86)">
           {[0, 45, 90, 135].map((r, i) => (
-            <ellipse key={r} rx="9" ry="20" transform={`rotate(${r})`} className="pm-petal" style={{ animationDelay: `${0.55 + i * 0.12}s` }} />
+            <g key={r} transform={`rotate(${r})`}>
+              <ellipse rx="9" ry="20" className="pm-petal" style={{ animationDelay: `${0.55 + i * 0.12}s` }} />
+            </g>
           ))}
           <circle r="7" className="pm-heart" />
         </g>
@@ -44,9 +48,12 @@ function IgniteArt({ look, id }) {
         <circle cx="120" cy="100" r="86" fill={`url(#${id}g)`} />
         <path d="M24 170 C 70 150, 96 136, 120 100 C 140 70, 180 54, 216 30" className="pm-trail" />
         <circle cx="120" cy="100" r="48" className="pm-splash" />
-        <g className="pm-seal" transform="translate(120 100)">
-          <rect x="-30" y="-30" width="60" height="60" rx="10" />
-          <path d="M-14 -2 h28 M0 -16 v30 M-12 14 h24" className="pm-seal-mark" />
+        <g transform="translate(120 100)">
+          <g className="pm-seal">
+            <rect x="-30" y="-30" width="60" height="60" rx="10" />
+            <circle r="15" className="pm-seal-mark" />
+            <circle r="4.5" className="pm-seal-dot" />
+          </g>
         </g>
       </svg>
     );
@@ -128,7 +135,7 @@ export function CompletionArt({ spec, lit = false, night = false }) {
         <g transform="translate(180 78)">
           <path d="M-150 54 C -90 40, -40 30, 0 0 C 40 -28, 100 -40, 150 -56" fill="none" stroke="#EFE6D2" strokeOpacity="0.3" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" />
           {lit
-            ? <g><rect x="-15" y="-15" width="30" height="30" rx="6" style={{ fill: 'var(--pth-mark, #B8432A)' }} /><path d="M-7 -1 h14 M0 -8 v15 M-6 7 h12" stroke="#F6E9DF" strokeWidth="2" strokeLinecap="round" /></g>
+            ? <g><rect x="-15" y="-15" width="30" height="30" rx="6" style={{ fill: 'var(--pth-mark, #B8432A)' }} /><circle r="7.5" fill="none" stroke="#F6E9DF" strokeWidth="2" /><circle r="2.2" fill="#F6E9DF" /></g>
             : <g><circle r="14" fill="none" strokeWidth="1.8" style={{ stroke: 'var(--pth-accent)' }} /><circle r="7" fill="#13100C" stroke="#EFE6D2" strokeWidth="1.5" /></g>}
         </g>
       ) : (
