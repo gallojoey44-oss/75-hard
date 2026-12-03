@@ -1,30 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getTodayStr } from '../../utils/dateUtils';
-import TrainingScene from '../training/TrainingScene';
+import NightScene from './NightScene';
 import PathSession from './PathSession';
 import ReflectionSession from './ReflectionSession';
 import ActivitySession from './ActivitySession';
 import PathTool from './PathTool';
-import { AVAILABLE_PATHS, LIBRARY_AREAS, getPathSpec } from '../../data/paths';
+import PathMain, { Library, StageStrip, PathMenu } from './PathMain';
+import { AbilitySheet, ExperienceSheet, treeModel } from './SkillTree';
+import { RecognitionMoment, CompletionArt } from './PathMoments';
+import { getPathSpec } from '../../data/paths';
 import {
   STAGES, STAGE_NOTE, STAGE_COPY, AREAS, LIBRARY, GUIDANCE, FEELING_QUESTION, LIKED_LABEL, ABILITY_CHECK, KEEP_SIMPLE,
-  DEFAULT_RHYTHM, DAYS, TIMES, RHYTHM_COPY, MAKE_IT_YOURS, planSentence, WELCOME_BACK, STUCK,
+  DEFAULT_RHYTHM, DAYS, TIMES, MAKE_IT_YOURS, planSentence, STUCK,
   ownPracticeBody, MILESTONE_PROMPTS, LOOK_BACK_PROMPTS, CRISIS_LINE, PRIVACY, NOTE_COPY, REFLECTION_COPY,
-  forgeDailyDisclosure, EVERYDAY_OFFER, focusSwitchCopy, PATH_STATUS, notFocusLine, JOURNEY, milestoneLabel, ON_YOUR_OWN,
+  forgeDailyDisclosure, EVERYDAY_OFFER, focusSwitchCopy, PATH_STATUS, JOURNEY, milestoneLabel, ON_YOUR_OWN,
+  lookOf, COMPLETION_COPY, BEDTIME_COPY, EXPLORE_COPY, PRACTICE_COPY, SOUNDS, SESSION_COPY, ACTIVITY_COPY,
 } from '../../data/paths/framework';
 import {
   readPaths, pathState, withPath, freshPathState, beginPath, setFocus, pausePath, resumePath, clearFocus,
   sessionRecord, addSession, updateSession, addToolUse, addMoment, removeMoment, addReflection, removeReflection,
-  setAbility, markAbilityAsked, markNoteSeen, recognizedAbilities, stageOf, stageOffer, moveStage, declineStageOffer,
-  welcomeBackDue, lastActivity,
+  setAbility, markAbilityAsked, markNoteSeen, stageOf, stageOffer, moveStage,
   preferredPractice, preferredMinutes, shouldAskFeeling, abilityToAsk, maySuggest, markSuggested,
   firstSessionFor, planVerb, visibleWays, visiblePractices, visibleReasons, visiblePassages, nextPassage,
-  getWay, getPractice, getFirstSession, getTool, getAbility, getNote, getPassage, isRhythmDay, practisedOn,
-  milestones, startedPathIds,
+  getWay, getPractice, getFirstSession, getTool, getAbility, getNote, getPassage, milestones,
+  getVariation, variationKey, buildsOf, triedTechniques, towardAbility, setToward, markExperience,
+  isBedtime, setPendingReflection, clearPendingReflection, pendingReflectionDue, defaultWay,
 } from '../../utils/paths';
 import { pathThemeStyle } from '../../utils/pathTheme';
 import { endLine } from '../../utils/pathSession';
+import { unlockAudio } from '../../utils/ambientSound';
 import { forgeDailyMissedDayXP, forgeDailyHabitMissXP } from '../../utils/forgeDailyRate';
 import { everydayOpen } from '../../utils/baselineChoice';
 
@@ -35,6 +40,9 @@ import { everydayOpen } from '../../utils/baselineChoice';
  * definition and its progress from `profile.paths`, and writes through
  * updatePaths and nowhere else. No habit is ticked, no day record is touched,
  * and no XP is earned or lost. The library opens with nothing chosen.
+ *
+ * Inside a Path there are three places (Practice, Skill tree, Explore) and a
+ * menu for the rest; a practice is two taps from Home: open, Begin.
  */
 
 // ── Small pieces ────────────────────────────────────────────────────────────
@@ -58,47 +66,6 @@ function RowButton({ icon, title, sub, onClick, testid, right = '›', thumb = n
       </span>
       {right && <span className="pth-row-go" aria-hidden="true">{right}</span>}
     </button>
-  );
-}
-
-/** Where the person is. With `onOpen`, a tap opens the stage screen, where they choose. */
-function StageStrip({ stage, onOpen = null }) {
-  const idx = STAGES.findIndex(s => s.id === stage.id);
-  const body = (
-    <>
-      <div className="pth-stage-dots" aria-hidden="true">
-        {STAGES.map((s, i) => <span key={s.id} className={`pth-stage-dot${i < idx ? ' past' : i === idx ? ' here' : ''}`} />)}
-      </div>
-      <div className="pth-stage-name">{stage.name}</div>
-      <div className="pth-stage-line">{stage.line}</div>
-      {onOpen && <div className="pth-stage-change">{STAGE_COPY.open} ›</div>}
-    </>
-  );
-  return onOpen ? (
-    <button type="button" className="pth-stages as-button" data-testid="path-stage" data-stage={stage.id} onClick={onOpen} aria-label={`${STAGE_COPY.title}: ${stage.name}. ${STAGE_COPY.open}`}>
-      {body}
-    </button>
-  ) : (
-    <div className="pth-stages" data-testid="path-stage" data-stage={stage.id}>{body}</div>
-  );
-}
-
-/**
- * A move the person's own answers point to. Forge offers it; only the person
- * makes it. "Not now" keeps them exactly where they are.
- */
-function StageOffer({ offer, ownPractice, onMove, onNotNow }) {
-  return (
-    <div className="pth-card" data-testid="stage-offer" data-stage={offer.id}>
-      <div className="pth-card-kicker">{STAGE_COPY.title}</div>
-      <div className="pth-card-title">{STAGE_COPY.offerTitle(offer)}</div>
-      <p className="pth-small">{offer.line}</p>
-      <p className="pth-small dim">{ownPractice && offer.id === STAGES.at(-1).id ? STAGE_COPY.offerOwn : STAGE_COPY.offerWhy}</p>
-      <div className="pth-run-actions">
-        <button type="button" className="pth-btn ghost" onClick={onNotNow} data-testid="stage-not-now">{STAGE_COPY.notNow}</button>
-        <button type="button" className="pth-btn primary" onClick={onMove} data-testid="stage-move">{STAGE_COPY.move(offer)}</button>
-      </div>
-    </div>
   );
 }
 
@@ -156,20 +123,25 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
   const markDisclosed = () => updatePaths(p => ({ ...p, disclosureSeenFor: profile?.challengeStart || null }));
 
   const LIB = { name: 'library', params: {} };
-  const homeOf = (id) => ({ name: 'home', params: { pathId: id } });
+  const homeOf = (id, tab = 'practice') => ({ name: 'home', params: { pathId: id, tab } });
 
   // Where the space opens: the library, or the focus Path's home over it.
   const initial = useMemo(() => {
     if (!focusId || entry?.library) return [LIB];
     const home = homeOf(focusId);
-    if (entry?.start) {
-      const next = { name: 'session', params: { pathId: focusId, practiceId: entry.start, minutes: entry.minutes } };
+    if (entry?.start || entry?.first) {
+      const next = entry.first
+        ? { name: 'session', params: { pathId: focusId, first: entry.first, way: entry.way || null } }
+        : { name: 'session', params: { pathId: focusId, practiceId: entry.start, minutes: entry.minutes, variationId: entry.variationId || null } };
       return [LIB, home, needsDisclosure ? { name: 'disclosure', params: { pathId: focusId, next } } : next];
     }
     if (entry?.screen) return [LIB, home, { name: entry.screen, params: { pathId: focusId, ...(entry.params || {}) } }];
     return [LIB, home];
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [stack, setStack] = useState(initial);
+  const [sheet, setSheet] = useState(null);       // { kind: 'ability' | 'exp', id }
+  const [moment, setMoment] = useState(null);     // { pathId, abilityId }
+  const [menu, setMenu] = useState(false);
   const top = stack[stack.length - 1];
   const rootRef = useRef(null);
 
@@ -180,6 +152,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
   const spec = top.params.pathId ? getPathSpec(top.params.pathId) : null;
   const state = spec ? pathState(paths, spec.id) : null;
   const isFocus = !!spec && focusId === spec.id;
+  const look = lookOf(spec).id;
 
   /** Write one Path's state, and nothing else. */
   const updateFor = (id) => (fn) => updatePaths(p => withPath(p, id, s => fn(s || freshPathState(null, today))));
@@ -190,12 +163,20 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
 
   useEffect(() => { rootRef.current?.scrollTo?.(0, 0); }, [top]);
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onBack?.(); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (moment) { setMoment(null); return; }
+      if (sheet) { setSheet(null); return; }
+      if (menu) { setMenu(false); return; }
+      onBack?.();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onBack]);
+  }, [onBack, moment, sheet, menu]);
 
+  /** Open a session, after the Forge Daily note if it's due. Called from a tap, so sound may start. */
   function goSession(params) {
+    unlockAudio();
     const next = { name: 'session', params };
     if (needsDisclosure) push('disclosure', { pathId: params.pathId, next });
     else push('session', params);
@@ -203,6 +184,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
 
   /** Start a Path with one of its first experiences (or straight to its tools). */
   function startFirst(id, wayId, focus) {
+    unlockAudio();
     updatePaths(p => beginPath(p, id, wayId, today, { focus }));
     const s = getPathSpec(id);
     const fs = firstSessionFor(s, wayId);
@@ -212,18 +194,40 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
     setStack([...base, needsDisclosure ? { name: 'disclosure', params: { pathId: id, next } } : next]);
   }
 
-  /** From a Path's page. Another Path in focus? Ask, and carry on either way. */
+  /** Begin a Path for the first time. Another Path in focus? Ask, and carry on either way. */
   function requestStart(id, wayId) {
+    unlockAudio();
     if (focusId && focusId !== id) push('switch', { pathId: id, wayId, mode: 'start' });
     else startFirst(id, wayId, true);
   }
 
-  function finishSession(id, practice, fs, result, wayId) {
+  /** The library's Begin: a new Path's first practice, or a started Path's own. */
+  function libraryBegin(id) {
+    const s = getPathSpec(id);
+    const st = pathState(paths, id);
+    if (!st) {
+      const way = defaultWay(s, faithOn);
+      if (way) requestStart(id, way.id);
+      else push('home', { pathId: id, tab: 'practice' });
+      return;
+    }
+    if (st.paused) { push('home', { pathId: id, tab: 'practice' }); return; }
+    const fs = !st.firstSessionDone ? firstSessionFor(s, st.way) : null;
+    setStack([LIB, homeOf(id)]);
+    if (fs) { goSession({ pathId: id, first: fs.id, way: st.way }); return; }
+    const practice = preferredPractice(s, st, faithOn);
+    if (!practice) { push('tools', { pathId: id }); return; }
+    goSession({ pathId: id, practiceId: practice.id, minutes: isUntimed(practice) ? undefined : preferredMinutes(s, st, practice.id) });
+  }
+
+  function finishSession(id, practice, fs, result, wayId, variationId = null) {
+    const s = getPathSpec(id);
     const st = pathState(paths, id) || freshPathState(fs?.way || null, today);
+    const way = wayId || st.way || fs?.way || null;
     const rec = sessionRecord({
       practiceId: practice.id,
       kind: practice.kind,
-      way: wayId || st.way || fs?.way || null,
+      way,
       minutes: result.minutes,
       seconds: result.seconds,
       completed: result.completed,
@@ -231,14 +235,46 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
       offApp: !!result.offApp,
       stayedPast: !!result.stayedPast,
       passageId: result.passageId || null,
+      variationId: fs ? null : variationId,
       today,
     });
     const ask = !result.offApp && shouldAskFeeling(addSession(st, rec));
-    updatePaths(p => withPath(p, id, s => addSession(s || st, rec)));
-    replace('after', { pathId: id, sessionId: rec.id, ask, first: !!fs, practiceId: practice.id, way: rec.way, offApp: !!result.offApp });
+    // At bedtime the questions wait for the morning, and the screen stays dim.
+    const night = !result.offApp && isBedtime(s, practice.id, way);
+    const newTechnique = !!rec.variationId && !triedTechniques(st).has(`${practice.id}:${rec.variationId}`);
+    updatePaths(p => withPath(p, id, x => {
+      const n = addSession(x || st, rec);
+      return night ? setPendingReflection(n, rec.id, today, ask) : n;
+    }));
+    replace('after', {
+      pathId: id, sessionId: rec.id, ask: night ? false : ask, first: !!fs, practiceId: practice.id, way: rec.way,
+      offApp: !!result.offApp, night, variationId: rec.variationId, newTechnique,
+    });
+  }
+
+  /** The person says an ability is theirs: record it, and mark the moment. */
+  function recognize(abilityId, { asked = false } = {}) {
+    if (!spec) return;
+    update(s => {
+      const next = setAbility(spec, s, abilityId, 'yes', today);
+      return asked ? markAbilityAsked(next, abilityId, today) : next;
+    });
+    setSheet(null);
+    setMoment({ pathId: spec.id, abilityId });
   }
 
   // ── Screens ──────────────────────────────────────────────────────────────
+
+  const sessionPrefs = (fs) => (p) => update(s => ({
+    ...s,
+    ...(p.bell === undefined ? {} : { bell: p.bell }),
+    ...(p.sound === undefined ? {} : { sound: p.sound }),
+    ...(fs || !p.guidance ? {} : { guidance: p.guidance }),
+    // "Lighter for a while" lasts until a different length is chosen.
+    ...(s.minutesOverride && p.minutes && p.minutes !== s.minutesOverride ? { minutesOverride: null } : {}),
+  }));
+
+  const pendingFor = (st) => (st ? pendingReflectionDue(st, today) : null);
 
   const screen = (() => {
     if (top.name !== 'library' && !spec) return null;
@@ -247,12 +283,14 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
         <Library
           paths={paths}
           focusId={focusId}
-          onOpen={(id) => (pathState(paths, id) ? push('home', { pathId: id }) : push('path', { pathId: id }))}
+          faithOn={faithOn}
+          onOpen={(id) => push('home', { pathId: id, tab: 'practice' })}
+          onBegin={libraryBegin}
         />
       );
 
       case 'path': return (
-        <PathPage
+        <PathAbout
           spec={spec}
           state={state}
           isFocus={isFocus}
@@ -295,7 +333,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
       }
 
       case 'disclosure': {
-        const next = () => replace(top.params.next.name, top.params.next.params);
+        const next = () => { unlockAudio(); replace(top.params.next.name, top.params.next.params); };
         const open = onChooseEveryday ? everydayOpen(profile) : { ok: false, reason: 'unavailable' };
         return (
           <div className="mtx-body" data-testid="fd-disclosure">
@@ -345,20 +383,18 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
         const fs = top.params.first ? getFirstSession(spec, top.params.first) : null;
         const practice = getPractice(spec, fs ? fs.practiceId : top.params.practiceId);
         if (!practice) return null;
+        const technique = fs ? null : getVariation(practice, top.params.variationId);
+        const wayId = top.params.way || state?.way || fs?.way || null;
+        const bedtime = isBedtime(spec, practice.id, wayId);
         const defaults = {
           minutes: top.params.minutes || (fs ? fs.minutes : preferredMinutes(spec, state, practice.id)),
           guidance: state?.guidance || 'full',
           bell: state?.bell !== false,
+          sound: state?.sound || 'off',
         };
         const key = `${spec.id}:${top.params.first || top.params.practiceId}:${top.params.passageId || ''}:${stack.length}`;
-        const onPrefs = (p) => update(s => ({
-          ...s,
-          bell: p.bell,
-          ...(fs || !p.guidance ? {} : { guidance: p.guidance }),
-          // "Lighter for a while" lasts until a different length is chosen.
-          ...(s.minutesOverride && p.minutes !== s.minutesOverride ? { minutesOverride: null } : {}),
-        }));
-        const onFinish = (r) => finishSession(spec.id, practice, fs, r, top.params.way);
+        const onPrefs = sessionPrefs(fs);
+        const onFinish = (r) => finishSession(spec.id, practice, fs, r, top.params.way, technique ? variationKey(technique) : null);
         if (practice.kind === 'reflection') {
           const passage = practice.usesPassage
             ? (getPassage(spec, top.params.passageId || fs?.passageId) || nextPassage(spec, state, faithOn, practice.usesPassage === 'faith'))
@@ -369,23 +405,27 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
               practice={practice}
               first={fs}
               passage={passage}
+              technique={technique}
+              look={look}
               defaults={defaults}
               onCancel={pop}
               onPrefs={onPrefs}
               onFinish={onFinish}
-              onOtherPassage={() => replace('passages', { pathId: spec.id, practiceId: practice.id, minutes: top.params.minutes })}
+              onOtherPassage={() => replace('passages', { pathId: spec.id, practiceId: practice.id, minutes: top.params.minutes, variationId: top.params.variationId })}
             />
           );
         }
         if (practice.kind === 'activity') {
-          return <ActivitySession key={key} practice={practice} first={fs} defaults={defaults} onCancel={pop} onPrefs={onPrefs} onFinish={onFinish} />;
+          return <ActivitySession key={key} practice={practice} first={fs} technique={technique} look={look} defaults={defaults} onCancel={pop} onPrefs={onPrefs} onFinish={onFinish} />;
         }
         return (
           <PathSession
             key={key}
             practice={practice}
             first={fs}
-            autostart={!!top.params.autostart}
+            technique={technique}
+            look={look}
+            bedtime={bedtime}
             defaults={defaults}
             onCancel={pop}
             onPrefs={onPrefs}
@@ -409,7 +449,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
                   title={p.theme}
                   sub={`${p.author}${p.retold ? ` · ${REFLECTION_COPY.retold}` : ''}${state?.passagesRead?.[p.id] ? ' · read before' : ''}`}
                   testid={`passage-${p.id}`}
-                  onClick={() => replace('session', { pathId: spec.id, practiceId: practice.id, passageId: p.id, minutes: top.params.minutes })}
+                  onClick={() => { unlockAudio(); replace('session', { pathId: spec.id, practiceId: practice.id, passageId: p.id, minutes: top.params.minutes, variationId: top.params.variationId }); }}
                 />
               ))}
             </div>
@@ -424,11 +464,13 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
           params={top.params}
           state={state}
           today={today}
+          faithOn={faithOn}
           update={update}
           onSetup={() => replace('setup', { pathId: spec.id })}
           onDone={() => setStack([LIB, homeOf(spec.id)])}
           goFromHome={fromHome}
           onTryWay={(wayId) => { updatePaths(p => withPath(p, spec.id, s => ({ ...s, way: wayId }))); const fs = firstSessionFor(spec, wayId); setStack([LIB, homeOf(spec.id)]); if (fs) goSession({ pathId: spec.id, first: fs.id, way: wayId }); }}
+          onRecognized={(abilityId) => setMoment({ pathId: spec.id, abilityId })}
         />
       );
 
@@ -442,34 +484,61 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
         />
       );
 
-      case 'home':
-        if (!state) return <PathPage spec={spec} state={null} isFocus={false} faithOn={faithOn} onTry={(wayId) => requestStart(spec.id, wayId)} onOpenHome={() => {}} />;
+      case 'home': {
+        const pending = pendingFor(state);
+        const morning = pending ? (
+          <AfterPractice
+            key={`morning:${pending.id}`}
+            morning
+            spec={spec}
+            params={{ sessionId: pending.id, ask: !!state.pendingReflection?.ask, practiceId: pending.practiceId, way: pending.way, variationId: pending.variationId }}
+            state={state}
+            today={today}
+            faithOn={faithOn}
+            update={update}
+            onSetup={() => {}}
+            onDone={() => update(s => clearPendingReflection(s))}
+            goFromHome={fromHome}
+            onTryWay={() => {}}
+            onRecognized={(abilityId) => setMoment({ pathId: spec.id, abilityId })}
+          />
+        ) : null;
         return (
-          <PathHome
+          <PathMain
             spec={spec}
             state={state}
+            tab={top.params.tab || 'practice'}
             isFocus={isFocus}
             hasFocus={!!focusId}
             today={today}
             faithOn={faithOn}
             update={update}
-            onStart={(practiceId, extra = {}) => goSession({ pathId: spec.id, practiceId, ...extra })}
+            morning={morning}
+            onTab={(tab) => replace('home', { pathId: spec.id, tab })}
+            onBegin={(practiceId, extra = {}) => goSession({ pathId: spec.id, practiceId, ...extra })}
+            onFirst={(fs, wayId) => goSession({ pathId: spec.id, first: fs.id, way: wayId || fs.way })}
+            onTry={(wayId) => requestStart(spec.id, wayId)}
             go={go}
             onResume={() => updatePaths(p => resumePath(p, spec.id))}
             onFocus={() => (focusId && focusId !== spec.id ? go('switch', { mode: 'focus' }) : updatePaths(p => setFocus(p, spec.id)))}
+            onRecognize={(id) => recognize(id)}
+            onNode={(id) => setSheet({ kind: 'ability', id })}
+            onExperience={(id) => setSheet({ kind: 'exp', id })}
+            onMenu={() => setMenu(true)}
           />
         );
+      }
 
       case 'practices': return (
         <div className="mtx-body" data-testid="paths-practices">
           <div className="mtx-kicker">{spec.shortName}</div>
           <h2 className="mtx-title">{top.params.way ? `${getWay(spec, top.params.way)?.name} practices` : 'Practices'}</h2>
-          <p className="mtx-lead">Every practice can build every ability. Stay with one for as long as you like it.</p>
+          <p className="mtx-lead">{EXPLORE_COPY.practicesLead}</p>
           <div className="pth-list">
             {visiblePractices(spec, faithOn).filter(p => !top.params.way || p.ways.includes(top.params.way)).map(p => (
               <RowButton
                 key={p.id}
-                thumb={<TrainingScene scene={p.scene} still />}
+                thumb={<NightScene look={look} scene={p.scene} variant="thumb" still />}
                 title={p.name}
                 sub={p.tag}
                 testid={`practice-${p.id}`}
@@ -488,9 +557,14 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
             spec={spec}
             practice={p}
             state={state}
-            onStart={() => goSession({ pathId: spec.id, practiceId: p.id })}
+            onBegin={(extra) => (state
+              ? goSession({ pathId: spec.id, practiceId: p.id, ...extra })
+              : requestStart(spec.id, p.ways[0]))}
+            onDid={() => finishSession(spec.id, p, null, { minutes: 0, seconds: 0, completed: true, offApp: true }, state?.way)}
             onPassages={() => go('passages', { practiceId: p.id })}
             onNote={(id) => go('note', { id })}
+            onAbility={(id) => setSheet({ kind: 'ability', id })}
+            onExperience={(key, on) => update(s => markExperience(s, key, today, on))}
           />
         );
       }
@@ -547,7 +621,16 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
       }
 
       case 'toolDone': return (
-        <ToolDone spec={spec} tool={getTool(spec, top.params.id)} state={state} today={today} update={update} onNote={(id) => go('note', { id })} onDone={pop} />
+        <ToolDone
+          spec={spec}
+          tool={getTool(spec, top.params.id)}
+          state={state}
+          today={today}
+          update={update}
+          onNote={(id) => go('note', { id })}
+          onDone={pop}
+          onRecognized={(abilityId) => setMoment({ pathId: spec.id, abilityId })}
+        />
       );
 
       case 'stage': {
@@ -621,7 +704,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
                 <button type="button" className="pth-link" onClick={() => update(s => setAbility(spec, s, a.id, null, today))}>Change my answer</button>
               </div>
             ) : (
-              <AbilityCheck ability={a} onAnswer={(st) => update(s => setAbility(spec, s, a.id, st, today))} />
+              <AbilityCheck ability={a} onAnswer={(st) => (st === 'yes' ? recognize(a.id) : update(s => setAbility(spec, s, a.id, st, today)))} />
             )}
           </div>
         );
@@ -631,7 +714,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
         <div className="mtx-body" data-testid="paths-notes">
           <div className="mtx-kicker">{spec.shortName}</div>
           <h2 className="mtx-title">Understanding</h2>
-          <p className="mtx-lead">Short reads on why these practices can help, and how strong the evidence is.</p>
+          <p className="mtx-lead">{EXPLORE_COPY.understandingLead}</p>
           <div className="pth-list">
             {spec.notes.map(n => (
               <RowButton key={n.id} title={n.title} sub={state?.notesSeen?.[n.id] ? 'Read' : 'Two-minute read'} testid={`note-${n.id}`} onClick={() => go('note', { id: n.id })} />
@@ -640,7 +723,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
         </div>
       );
 
-      case 'note': return <NoteView note={getNote(spec, top.params.id)} onSeen={(id) => update(s => markNoteSeen(s, id, today))} />;
+      case 'note': return <NoteView note={getNote(spec, top.params.id)} onSeen={(id) => (state ? update(s => markNoteSeen(s, id, today)) : null)} />;
 
       case 'stuck': {
         const practice = preferredPractice(spec, state, faithOn);
@@ -675,7 +758,7 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
               {visiblePractices(spec, faithOn).map(p => (
                 <RowButton
                   key={p.id}
-                  thumb={<TrainingScene scene={p.scene} still />}
+                  thumb={<NightScene look={look} scene={p.scene} variant="thumb" still />}
                   title={p.name}
                   testid={`own-${p.id}`}
                   onClick={() => finishSession(spec.id, p, null, { minutes: 0, seconds: 0, completed: true, offApp: true }, state?.way)}
@@ -738,11 +821,23 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
     }
   })();
 
+  // Back says where it goes: to the library, or to this Path.
+  const below = stack.length > 1 ? stack[stack.length - 2] : null;
+  const backLabel = !below ? 'Back' : below.name === 'library' ? 'Paths' : below.name === 'home' && spec ? spec.shortName : 'Back';
+  const inSession = top.name === 'session';
   const title = top.name === 'library' ? LIBRARY.title : spec?.shortName || LIBRARY.title;
+
+  // Overlays: a tapped ability or refinement, the menu, and the moment an ability becomes the person's.
+  const sheetAbility = sheet?.kind === 'ability' && spec ? getAbility(spec, sheet.id) : null;
+  const sheetPractice = sheet?.kind === 'exp' && spec ? getPractice(spec, sheet.id) : null;
+  const momentSpec = moment ? getPathSpec(moment.pathId) : null;
+  const momentState = momentSpec ? pathState(paths, momentSpec.id) : null;
+  const momentAbility = momentSpec ? getAbility(momentSpec, moment.abilityId) : null;
+
   return (
     <div
       ref={rootRef}
-      className={`mtx pth${top.name === 'session' ? ' in-session' : ''}`}
+      className={`mtx pth look-${look}${inSession ? ' in-session' : ''}${top.name === 'library' ? ' at-library' : ''}`}
       style={pathThemeStyle(spec)}
       role="dialog"
       aria-modal="true"
@@ -751,63 +846,73 @@ export default function PathsSpace({ entry = null, onBack, onNavigate, onChooseE
       data-screen={top.name}
       data-path={spec?.id || ''}
     >
+      <div className="pth-sky" aria-hidden="true" />
       <header className="mtx-head">
         {/* No Back during a session or just after it: the session's own
             controls end it properly, so a stray tap never drops one. */}
-        {stack.length > 1 && top.name !== 'after' && top.name !== 'session' ? (
-          <button type="button" className="mtx-back" onClick={pop}><span aria-hidden="true">‹</span> Back</button>
-        ) : <span className="mtx-head-title">{title}</span>}
+        {stack.length > 1 && top.name !== 'after' && !inSession ? (
+          <button type="button" className="mtx-back" onClick={pop}><span aria-hidden="true">‹</span> {backLabel}</button>
+        ) : <span className="mtx-head-title">{inSession || top.name === 'library' ? '' : title}</span>}
         <button type="button" className="mtx-close" onClick={onBack} aria-label="Close Paths">✕</button>
       </header>
       {screen}
-    </div>
-  );
-}
 
-// ── The library ─────────────────────────────────────────────────────────────
-
-function Library({ paths, focusId, onOpen }) {
-  const [area, setArea] = useState('all');
-  const list = AVAILABLE_PATHS.filter(p => area === 'all' || p.area === area);
-  const chips = [{ id: 'all', name: LIBRARY.all }, ...LIBRARY_AREAS];
-  return (
-    <div className="mtx-body" data-testid="paths-library">
-      <div className="mtx-kicker">{LIBRARY.title}</div>
-      <h2 className="mtx-title">{LIBRARY.growQuestion}</h2>
-      <p className="mtx-lead">{LIBRARY.lead}</p>
-      {LIBRARY_AREAS.length > 1 && (
-        <div className="pth-chips wrap" role="radiogroup" aria-label="Areas of life" data-testid="library-areas">
-          {chips.map(a => (
-            <button key={a.id} type="button" role="radio" aria-checked={area === a.id} className={`pth-chip${area === a.id ? ' on' : ''}`} onClick={() => setArea(a.id)} data-area={a.id}>
-              {a.name}
-            </button>
-          ))}
-        </div>
+      {menu && spec && state && (
+        <PathMenu
+          spec={spec}
+          state={state}
+          isFocus={isFocus}
+          onClose={() => setMenu(false)}
+          go={go}
+          onPause={() => updatePaths(p => pausePath(p, spec.id, today))}
+          onResume={() => updatePaths(p => resumePath(p, spec.id))}
+          onFocus={() => (focusId && focusId !== spec.id ? go('switch', { mode: 'focus' }) : updatePaths(p => setFocus(p, spec.id)))}
+          onLeave={() => { updatePaths(p => clearFocus(p)); setStack([LIB]); }}
+        />
       )}
-      <div className="pth-lib">
-        {list.map(p => {
-          const st = pathState(paths, p.id);
-          const status = !st ? null : focusId === p.id ? 'focus' : st.paused ? 'paused' : 'kept';
-          return (
-            <button key={p.id} type="button" className="pth-lib-card" style={pathThemeStyle(p)} onClick={() => onOpen(p.id)} data-testid={`library-${p.id}`} data-status={status || 'new'}>
-              <span className="pth-lib-scene" aria-hidden="true"><TrainingScene scene={p.scene} still /></span>
-              <span className="pth-lib-text">
-                <span className="pth-lib-area">{areaName(p.area)}</span>
-                <span className="pth-lib-name"><span aria-hidden="true">{p.emoji}</span> {p.name}</span>
-                <span className="pth-lib-promise">{p.promise}</span>
-                <span className="pth-lib-meta">{status ? PATH_STATUS[status] : p.time}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {sheetAbility && (
+        <AbilitySheet
+          spec={spec}
+          state={state}
+          ability={sheetAbility}
+          model={treeModel(spec, state, faithOn)}
+          faithOn={faithOn}
+          shortDate={shortDate}
+          onClose={() => setSheet(null)}
+          onRecognize={() => recognize(sheetAbility.id)}
+          onNotYet={() => { update(s => setAbility(spec, s, sheetAbility.id, 'not_yet', today)); setSheet(null); }}
+          onClear={() => update(s => setAbility(spec, s, sheetAbility.id, null, today))}
+          onToward={() => { update(s => setToward(spec, s, sheetAbility.id, today)); setSheet(null); }}
+          onTool={(id) => { setSheet(null); go('tool', { id }); }}
+          onPractice={(practiceId, variationId) => { setSheet(null); goSession({ pathId: spec.id, practiceId, variationId }); }}
+        />
+      )}
+      {sheetPractice && (
+        <ExperienceSheet
+          spec={spec}
+          state={state}
+          practice={sheetPractice}
+          onClose={() => setSheet(null)}
+          onToggle={(key, on) => update(s => markExperience(s, key, today, on))}
+          onOpenPractice={() => { setSheet(null); go('practice', { id: sheetPractice.id }); }}
+        />
+      )}
+      {momentAbility && (
+        <RecognitionMoment
+          spec={momentSpec}
+          ability={momentAbility}
+          next={towardAbility(momentSpec, momentState, faithOn)?.ability || null}
+          offer={momentState ? stageOffer(momentSpec, momentState) : null}
+          onContinue={() => setMoment(null)}
+        />
+      )}
     </div>
   );
 }
 
-// ── A Path's page ───────────────────────────────────────────────────────────
+// ── About a Path ────────────────────────────────────────────────────────────
 
-function PathPage({ spec, state, isFocus, faithOn, onTry, onOpenHome }) {
+function PathAbout({ spec, state, isFocus, faithOn, onTry, onOpenHome }) {
   const [forYou, setForYou] = useState(false);
   const ways = visibleWays(spec, faithOn);
   const tries = ways.filter(w => w.first);
@@ -815,7 +920,7 @@ function PathPage({ spec, state, isFocus, faithOn, onTry, onOpenHome }) {
   return (
     <div className="mtx-body" data-testid="path-page" data-path={spec.id}>
       <div className="mtx-hero">
-        <TrainingScene scene={spec.scene} />
+        <NightScene look={lookOf(spec).id} scene={spec.scene} variant="card" />
         <div className="mtx-hero-text">
           <div className="mtx-hero-sub">{areaName(spec.area)}</div>
           <h2 className="mtx-hero-name">{spec.name}</h2>
@@ -858,16 +963,24 @@ function PathPage({ spec, state, isFocus, faithOn, onTry, onOpenHome }) {
 
 // ── After a practice ────────────────────────────────────────────────────────
 
-function AfterPractice({ spec, params, state, today, update, onSetup, onDone, goFromHome, onTryWay }) {
+/**
+ * After a practice: a few quiet words about it, what it builds, and at most
+ * one question. At bedtime nothing is asked: the same screen comes back the
+ * next morning (`morning`), on the Path's Practice tab.
+ */
+function AfterPractice({ spec, params, state, today, faithOn, update, onSetup, onDone, goFromHome, onTryWay, onRecognized, morning = false }) {
   const session = state?.sessions?.find(s => s.id === params.sessionId) || null;
   const practice = getPractice(spec, params.practiceId);
+  const technique = getVariation(practice, params.variationId);
   const [feeling, setFeeling] = useState(null);
   const [asked, setAsked] = useState(!params.ask);
   const [abilityDone, setAbilityDone] = useState(false);
   const [suggested] = useState(() => params.first || maySuggest(state, today));
   const [note, setNote] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(!!params.first || morning);
   const liked = !!session?.liked;
+  const night = !!params.night && !morning;
 
   // Mark the question as asked as soon as it is shown, so it is never asked
   // twice in a row whether it is answered or skipped.
@@ -875,7 +988,7 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
     if (params.ask) update(s => updateSession(s, params.sessionId, { asked: true }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const canOffer = suggested && !state?.keepSimple && !state?.ownPractice;
+  const canOffer = suggested && !state?.keepSimple && !state?.ownPractice && !morning;
   const actionsFor = (f) => {
     const list = (params.first && f.firstActions) ? f.firstActions : (f.actions || []);
     return list.filter(a => (!a.unlessWay || a.unlessWay !== params.way) && (!a.onlyWay || a.onlyWay === params.way));
@@ -903,53 +1016,65 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
   }
 
   const trigger = params.offApp ? 'session:offApp' : liked ? 'session:liked' : feeling?.id ? `feeling:${feeling.id}` : null;
-  const abilityId = asked && !abilityDone && trigger ? abilityToAsk(spec, state, trigger, today) : null;
+  const abilityId = !night && asked && !abilityDone && trigger ? abilityToAsk(spec, state, trigger, today) : null;
   const ability = abilityId ? getAbility(spec, abilityId) : null;
   // Leaving without answering is fine, and counts as asked: the question waits
   // its usual week instead of returning after every practice.
   const leaveUnanswered = () => { if (ability) update(s => markAbilityAsked(s, ability.id, today)); };
-  const firstNote = params.first && practice?.notes?.[0] && !state?.notesSeen?.[practice.notes[0]] ? getNote(spec, practice.notes[0]) : null;
+  const firstNote = params.first && !night && practice?.notes?.[0] && !state?.notesSeen?.[practice.notes[0]] ? getNote(spec, practice.notes[0]) : null;
   const actions = feeling && !feeling.skipped && canOffer ? actionsFor(feeling) : [];
 
+  // A few words, never a score: how long, and what it builds.
+  const mins = session ? Math.round((session.seconds || 0) / 60) : 0;
+  const title = morning ? BEDTIME_COPY.morningTitle(practice?.name || '')
+    : night ? BEDTIME_COPY.night
+      : params.offApp ? null
+        : mins >= 1 ? COMPLETION_COPY.title(mins, spec.completionWord) : session && session.seconds === 0 ? COMPLETION_COPY.untimed : COMPLETION_COPY.short;
+  const builds = practice ? buildsOf(spec, practice.id, params.variationId || null).map(id => getAbility(spec, id)) : [];
+  const toward = towardAbility(spec, state, faithOn)?.ability || null;
+  const featured = builds.find(a => a.id === toward?.id) || builds.find(a => state?.abilities?.[a.id]?.status !== 'yes') || builds[0] || null;
+  const featuredLit = !!featured && state?.abilities?.[featured.id]?.status === 'yes';
+  const practiceName = technique ? `${practice.name} with ${technique.name}` : practice?.name;
+  const look = lookOf(spec);
+
   return (
-    <div className="mtx-body" data-testid="session-after" data-path={spec.id}>
-      <div className="mtx-kicker">{practice?.name}</div>
-      <p className="pth-after-line">{params.offApp ? 'Noted. Practicing on your own is the whole idea.' : endLine(practice)}</p>
-
-      <button
-        type="button"
-        className={`pth-like${liked ? ' on' : ''}`}
-        aria-pressed={liked}
-        data-testid="session-liked"
-        onClick={() => update(s => updateSession(s, params.sessionId, { liked: !liked }))}
-      >
-        <span aria-hidden="true">{liked ? '♥' : '♡'}</span> {LIKED_LABEL}
-      </button>
-
-      {practice?.afterPrompt && (
-        <div className="pth-card" data-testid="after-note">
-          <div className="pth-card-title">{practice.afterPrompt}</div>
-          {noteSaved ? (
-            <p className="pth-p" data-testid="after-note-saved">Saved, on this phone only. It’s in your journey.</p>
-          ) : (
-            <>
-              <textarea className="pth-input area" rows={3} maxLength={1200} value={note} onChange={e => setNote(e.target.value)} data-testid="after-note-text" aria-label={practice.afterPrompt} />
-              <button
-                type="button"
-                className="pth-btn ghost"
-                disabled={!note.trim()}
-                onClick={() => { update(s => addReflection(s, { key: `session:${params.sessionId}`, prompt: practice.afterPrompt, text: note, today })); setNoteSaved(true); }}
-                data-testid="after-note-save"
-              >
-                Save note
-              </button>
-              <p className="pth-small dim">Optional. {PRIVACY}</p>
-            </>
+    <div
+      className={morning ? 'pth-card morning' : `mtx-body pth-after${night ? ' night' : ''}`}
+      data-testid={morning ? 'morning-reflection' : 'session-after'}
+      data-path={spec.id}
+      data-night={night ? 'yes' : 'no'}
+    >
+      {morning ? <div className="pth-card-kicker">{BEDTIME_COPY.morningKicker}</div> : <CompletionArt spec={spec} lit={featuredLit} night={night} />}
+      {title && (morning ? <div className="pth-card-title" data-testid="after-title">{title}</div> : <h2 className="pth-after-title" data-testid="after-title">{title}</h2>)}
+      {morning ? (
+        <p className="pth-small">{BEDTIME_COPY.morningLine(mins || session?.minutes)}</p>
+      ) : night ? (
+        <p className="pth-after-line">{BEDTIME_COPY.nightLine}</p>
+      ) : (
+        <>
+          <p className="pth-after-line">{params.offApp ? COMPLETION_COPY.offApp : endLine(practice)}</p>
+          {featured && (
+            <p className="pth-after-builds" data-testid="after-builds">
+              {COMPLETION_COPY.builds(practiceName, featured.name)}
+              {params.newTechnique && technique ? ` ${COMPLETION_COPY.newTechnique(technique.name, look.techniqueVerb, featured.name)}` : ''}
+            </p>
           )}
-        </div>
+        </>
       )}
 
-      {params.ask && !feeling && (
+      {!night && (
+        <button
+          type="button"
+          className={`pth-like${liked ? ' on' : ''}`}
+          aria-pressed={liked}
+          data-testid="session-liked"
+          onClick={() => update(s => updateSession(s, params.sessionId, { liked: !liked }))}
+        >
+          <span aria-hidden="true">{liked ? '♥' : '♡'}</span> {LIKED_LABEL}
+        </button>
+      )}
+
+      {params.ask && !feeling && !night && (
         <div className="pth-card" data-testid="feeling-question">
           <div className="pth-card-title">{FEELING_QUESTION}</div>
           <div className="pth-chips wrap">
@@ -979,8 +1104,39 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
       {ability && (
         <AbilityCheck
           ability={ability}
-          onAnswer={(st) => { update(s => markAbilityAsked(setAbility(spec, s, ability.id, st, today), ability.id, today)); setAbilityDone(true); }}
+          onAnswer={(st) => {
+            update(s => markAbilityAsked(setAbility(spec, s, ability.id, st, today), ability.id, today));
+            setAbilityDone(true);
+            if (st === 'yes') onRecognized?.(ability.id);
+          }}
         />
+      )}
+
+      {practice?.afterPrompt && !night && (
+        noteOpen ? (
+          <div className="pth-card" data-testid="after-note">
+            <div className="pth-card-title">{practice.afterPrompt}</div>
+            {noteSaved ? (
+              <p className="pth-p" data-testid="after-note-saved">Saved, on this phone only. It’s in your journey.</p>
+            ) : (
+              <>
+                <textarea className="pth-input area" rows={3} maxLength={1200} value={note} onChange={e => setNote(e.target.value)} data-testid="after-note-text" aria-label={practice.afterPrompt} />
+                <button
+                  type="button"
+                  className="pth-btn ghost"
+                  disabled={!note.trim()}
+                  onClick={() => { update(s => addReflection(s, { key: `session:${params.sessionId}`, prompt: practice.afterPrompt, text: note, today })); setNoteSaved(true); }}
+                  data-testid="after-note-save"
+                >
+                  Save note
+                </button>
+                <p className="pth-small dim">Optional. {PRIVACY}</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <button type="button" className="pth-link" onClick={() => setNoteOpen(true)} data-testid="after-note-open">{COMPLETION_COPY.note}</button>
+        )
       )}
 
       {firstNote && (
@@ -991,13 +1147,15 @@ function AfterPractice({ spec, params, state, today, update, onSetup, onDone, go
       )}
 
       <div className="pth-after-actions">
-        {params.first && !state?.setupDone ? (
+        {morning ? (
+          <button type="button" className="pth-btn ghost" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="morning-done">{BEDTIME_COPY.done}</button>
+        ) : params.first && !state?.setupDone && !night ? (
           <>
             <button type="button" className="pth-btn primary wide" onClick={() => { leaveUnanswered(); onSetup(); }} data-testid="after-setup">{MAKE_IT_YOURS.title}</button>
             <button type="button" className="pth-btn ghost wide" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="after-done">Not now</button>
           </>
         ) : (
-          <button type="button" className="pth-btn primary wide" onClick={() => { leaveUnanswered(); onDone(); }} data-testid="after-done">Done</button>
+          <button type="button" className={`pth-btn ${night ? 'ghost' : 'primary'} wide`} onClick={() => { leaveUnanswered(); onDone(); }} data-testid="after-done">Done</button>
         )}
       </div>
     </div>
@@ -1047,7 +1205,7 @@ function MakeItYours({ spec, state, faithOn, onSave, onSkip }) {
           ))}
         </div>
         <p className="pth-small dim">{rhythmSpec.hint}</p>
-        <div className="pth-field-label">{RHYTHM_COPY.daysQuestion}</div>
+        <div className="pth-field-label">Any particular days? (optional)</div>
         <div className="pth-chips wrap" data-testid="rhythm-days">
           {DAYS.map(d => (
             <button key={d.id} type="button" aria-pressed={days.includes(d.id)} className={`pth-chip small${days.includes(d.id) ? ' on' : ''}`} onClick={() => toggle(days, setDays, d.id)} data-day={d.id}>
@@ -1055,7 +1213,7 @@ function MakeItYours({ spec, state, faithOn, onSave, onSkip }) {
             </button>
           ))}
         </div>
-        <div className="pth-field-label">{RHYTHM_COPY.timeQuestion}</div>
+        <div className="pth-field-label">What time of day suits you? (optional)</div>
         <div className="pth-chips wrap">
           {TIMES.map(t => (
             <button key={t.id} type="button" aria-pressed={time === t.id} className={`pth-chip${time === t.id ? ' on' : ''}`} onClick={() => setTime(time === t.id ? null : t.id)} data-time={t.id}>
@@ -1110,193 +1268,26 @@ function MakeItYours({ spec, state, faithOn, onSave, onSkip }) {
   );
 }
 
-// ── A Path's home ───────────────────────────────────────────────────────────
-
-function PathHome({ spec, state, isFocus, hasFocus, today, faithOn, update, onStart, go, onResume, onFocus }) {
-  const stage = stageOf(spec, state);
-  const offer = state.paused ? null : stageOffer(spec, state);
-  const practice = preferredPractice(spec, state, faithOn);
-  const untimed = isUntimed(practice);
-  const minutes = practice && !untimed ? preferredMinutes(spec, state, practice.id) : 0;
-  const welcome = welcomeBackDue(state, today);
-  const recognized = recognizedAbilities(spec, state).map(id => getAbility(spec, id));
-  const plan = planSentence(state.plan);
-  const everydayOnly = (state.way && !(getWay(spec, state.way)?.practices || []).length && state.sessions.length === 0) || !practice;
-  const unseenNote = (practice?.notes || []).map(id => getNote(spec, id)).find(n => n && !state.notesSeen[n.id]);
-  const today_ = practisedOn(state, today);
-  const wb = { ...WELCOME_BACK, ...(spec.welcomeBack || {}) };
-  const seen = (s) => ({ ...s, welcomeBackSeenFor: lastActivity(s) });
-
-  function welcomeMain() {
-    update(seen);
-    const [k, ref] = String(wb.mainTo || '').split(':');
-    if (k === 'tool') return go('tool', { id: ref });
-    if (k === 'practice') return onStart(ref, wb.mainMinutes ? { minutes: wb.mainMinutes } : {});
-    return onStart(practice.id, untimed ? {} : { minutes: Number(ref) || 2 });
-  }
-
-  return (
-    <div className="mtx-body" data-testid="path-home" data-path={spec.id}>
-      <div className="pth-home-head">
-        <span className="pth-home-emoji" aria-hidden="true">{spec.emoji}</span>
-        <div>
-          <div className="mtx-kicker">{isFocus ? 'Your Path' : areaName(spec.area)}</div>
-          <h2 className="mtx-title">{spec.name}</h2>
-        </div>
-      </div>
-      <StageStrip stage={stage} onOpen={() => go('stage')} />
-
-      {offer && (
-        <StageOffer
-          offer={offer}
-          ownPractice={!!state.ownPractice}
-          onMove={() => update(s => moveStage(spec, s, offer.id, today))}
-          onNotNow={() => update(s => declineStageOffer(s, offer.id, today))}
-        />
-      )}
-
-      {!isFocus && (
-        <div className="pth-card" data-testid="not-focus">
-          <p className="pth-small">{notFocusLine(spec)}</p>
-          <button type="button" className="pth-btn ghost" onClick={onFocus} data-testid="make-focus">Make it my focus</button>
-          {!hasFocus && <p className="pth-small dim">Your focus is the Path Home and Today show.</p>}
-        </div>
-      )}
-
-      {state.paused && (
-        <div className="pth-card" data-testid="path-paused">
-          <div className="pth-card-title">{spec.shortName} is paused.</div>
-          <p className="pth-small">Everything is right where you left it.</p>
-          <button type="button" className="pth-btn primary" onClick={onResume} data-testid="path-resume">Resume</button>
-        </div>
-      )}
-
-      {!state.paused && welcome && (
-        <div className="pth-card welcome" data-testid="welcome-back">
-          <div className="pth-card-title">{wb.title}</div>
-          <p className="pth-p">{wb.body}</p>
-          <button type="button" className="pth-btn primary wide" onClick={welcomeMain} data-testid="welcome-main">{wb.main}</button>
-          <div className="pth-chips wrap">
-            {wb.options.map(o => (
-              <button
-                key={o.id}
-                type="button"
-                className="pth-chip"
-                data-option={o.id}
-                onClick={() => {
-                  update(s => {
-                    if (o.id === 'lighter') return { ...seen(s), minutesOverride: 2 };
-                    if (o.id === 'pause') return { ...seen(s), paused: true, pausedOn: today };
-                    return seen(s);
-                  });
-                  if (o.id === 'time') go('setup');
-                  if (o.id === 'another_way') go('ways');
-                }}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-          <p className="pth-small">{wb.onYourOwn} <button type="button" className="pth-link inline" onClick={() => go('own')}>Your own practice</button></p>
-          <button type="button" className="pth-link" onClick={() => update(seen)}>Dismiss</button>
-        </div>
-      )}
-
-      {state.ownPractice && (
-        <div className="pth-card" data-testid="own-practice-note">
-          <p className="pth-p">{ownPracticeBody(spec)}</p>
-        </div>
-      )}
-
-      {!state.paused && (
-        everydayOnly ? (
-          <div className="pth-card primary" data-testid="your-practice" data-practice="everyday">
-            <div className="pth-card-kicker">Your practice</div>
-            <div className="pth-card-title">Everyday moments</div>
-            <p className="pth-small">Tools for real moments. Pick one whenever you need it.</p>
-            <button type="button" className="pth-btn primary wide" onClick={() => go('tools')} data-testid="home-tools">Open the tools</button>
-            <button type="button" className="pth-link" onClick={() => go('ways')}>Or try a practice</button>
-          </div>
-        ) : (
-          <div className="pth-card primary" data-testid="your-practice" data-practice={practice.id}>
-            <div className="pth-card-row">
-              <span className="pth-row-thumb"><TrainingScene scene={practice.scene} still /></span>
-              <div>
-                <div className="pth-card-kicker">Your practice</div>
-                <div className="pth-card-title">{practice.name}</div>
-              </div>
-            </div>
-            {plan && <p className="pth-plan" data-testid="home-plan">{plan}</p>}
-            <p className="pth-small dim" data-testid="rhythm-line">
-              {today_ ? RHYTHM_COPY.practisedToday : isRhythmDay(state.rhythm, today) ? RHYTHM_COPY.rhythmDay : RHYTHM_COPY.anyDay}
-            </p>
-            <button type="button" className="pth-btn primary wide" onClick={() => onStart(practice.id, untimed ? {} : { minutes })} data-testid="home-start">
-              {untimed ? 'Open' : `Start · ${minutes} min`}
-            </button>
-            <button type="button" className="pth-link" onClick={() => go('practices')} data-testid="home-other">Choose another practice</button>
-          </div>
-        )
-      )}
-
-      {!state.paused && state.firstSessionDone && !state.setupDone && (
-        <button type="button" className="pth-note-card" onClick={() => go('setup')} data-testid="make-it-yours-card">
-          <span className="pth-card-kicker">{MAKE_IT_YOURS.title}</span>
-          <span className="pth-card-title">Your reasons, a rhythm, and a simple plan</span>
-        </button>
-      )}
-
-      <Section title="Everyday tools">
-        <div className="pth-tool-chips">
-          {spec.tools.map(t => (
-            <button key={t.id} type="button" className="pth-tool-chip" onClick={() => go('tool', { id: t.id })} data-testid={`home-tool-${t.id}`}>
-              <span aria-hidden="true">{t.icon}</span> {t.name}
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Abilities">
-        {recognized.length ? (
-          <p className="pth-p" data-testid="recognized">{recognized.map(a => a.name).join(' · ')}</p>
-        ) : (
-          <p className="pth-p dim">Abilities are things you notice in yourself, in ordinary moments. Look through them whenever you like.</p>
-        )}
-        <button type="button" className="pth-link" onClick={() => go('abilities')} data-testid="open-abilities">All abilities</button>
-      </Section>
-
-      {unseenNote && !state.paused && (
-        <button type="button" className="pth-note-card" onClick={() => go('note', { id: unseenNote.id })} data-testid="home-note">
-          <span className="pth-card-kicker">A two-minute read</span>
-          <span className="pth-card-title">{unseenNote.title}</span>
-        </button>
-      )}
-
-      <div className="pth-list compact">
-        <RowButton icon="🧭" title="Ways to practice" sub={visibleWays(spec, faithOn).map(w => w.name).join(', ')} onClick={() => go('ways')} testid="open-ways" />
-        <RowButton icon="🗺️" title={JOURNEY.title} sub="Milestones, notes and moments" onClick={() => go('journey')} testid="open-journey" />
-        <RowButton icon="📖" title="Understanding" sub="Why these practices can help" onClick={() => go('notes')} testid="open-notes" />
-        <RowButton icon="🌱" title={ON_YOUR_OWN.row} onClick={() => go('onYourOwn')} testid="open-on-your-own" />
-        <RowButton icon="🤔" title="This isn't working" onClick={() => go('stuck')} testid="open-stuck" />
-        <RowButton icon="ℹ️" title="About this Path" onClick={() => go('path')} testid="open-about" />
-        <RowButton icon="⚙️" title="Path settings" onClick={() => go('settings')} testid="open-settings" />
-      </div>
-
-      <p className="pth-foot">
-        {spec.safety.practice} <button type="button" className="pth-link inline" onClick={() => go('safety')} data-testid="open-safety">Safety</button>
-      </p>
-    </div>
-  );
-}
-
 // ── Practice detail ─────────────────────────────────────────────────────────
 
-function PracticeDetail({ spec, practice, state, onStart, onPassages, onNote }) {
+/**
+ * Everything about one practice: what it is, Begin with a length and a
+ * technique, the steps, its techniques and what each builds, and the
+ * refinements for later.
+ */
+function PracticeDetail({ spec, practice, state, onBegin, onDid, onPassages, onNote, onAbility, onExperience }) {
   const [more, setMore] = useState(!state?.keepSimple);
   const untimed = isUntimed(practice);
+  const lengths = practice.minutes || [];
+  const [minutes, setMinutes] = useState(() => (untimed ? 0 : preferredMinutes(spec, state, practice.id)));
+  const [tech, setTech] = useState('');
+  const tried = triedTechniques(state);
+  const allLengths = [...new Set([...lengths, minutes])].filter(m => m > 0).sort((a, b) => a - b);
+  const technique = getVariation(practice, tech);
   return (
     <div className="mtx-body" data-testid="practice-detail" data-practice={practice.id} data-kind={practice.kind}>
       <div className="mtx-hero">
-        <TrainingScene scene={practice.scene} />
+        <NightScene look={lookOf(spec).id} scene={practice.scene} variant="card" />
         <div className="mtx-hero-text">
           <h2 className="mtx-hero-name">{practice.name}</h2>
           <div className="mtx-hero-sub">{practice.tag}</div>
@@ -1304,10 +1295,35 @@ function PracticeDetail({ spec, practice, state, onStart, onPassages, onNote }) 
       </div>
       <p className="pth-promise">{practice.inApp}</p>
       <p className="pth-small"><span className="mtx-label">Good for</span>{practice.goodFor}</p>
-      <button type="button" className="pth-btn primary wide" onClick={onStart} data-testid="practice-start">{untimed ? 'Open' : 'Start'}</button>
-      {practice.usesPassage && (
-        <button type="button" className="pth-link" onClick={onPassages} data-testid="practice-passages">Choose a passage</button>
+      {(practice.builds || []).length > 0 && (
+        <div className="pth-chips wrap" aria-label={EXPLORE_COPY.builds}>
+          {practice.builds.map(id => getAbility(spec, id)).filter(Boolean).map(a => (
+            <button key={a.id} type="button" className="pth-chip small" onClick={() => onAbility(a.id)} data-ability={a.id}>
+              ✦ {a.name}{state?.abilities?.[a.id]?.status === 'yes' ? ' ✓' : ''}
+            </button>
+          ))}
+        </div>
       )}
+
+      <div className="pth-begin-box">
+        {!untimed && allLengths.length > 1 && (
+          <div className="pth-chips wrap" role="radiogroup" aria-label="Length">
+            {allLengths.map(m => (
+              <button key={m} type="button" role="radio" aria-checked={minutes === m} className={`pth-chip small${minutes === m ? ' on' : ''}`} onClick={() => setMinutes(m)}>{m} min</button>
+            ))}
+          </div>
+        )}
+        {technique && <p className="pth-small" data-testid="detail-technique"><strong>{technique.name}:</strong> {technique.text}</p>}
+        <button type="button" className="pth-begin" onClick={() => onBegin({ minutes: untimed ? undefined : minutes, variationId: tech || null })} data-testid="practice-start">
+          <svg className="pth-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" /></svg> {untimed ? 'Open' : `${PRACTICE_COPY.begin} · ${minutes} min`}
+        </button>
+        {state && practice.kind === 'activity' && (
+          <button type="button" className="pth-link center" onClick={onDid} data-testid="activity-already">{ACTIVITY_COPY.already}</button>
+        )}
+        {practice.usesPassage && (
+          <button type="button" className="pth-link center" onClick={onPassages} data-testid="practice-passages">Choose a passage</button>
+        )}
+      </div>
 
       <Section title="How to do it">
         <ol className="mtx-steps">{practice.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
@@ -1324,10 +1340,44 @@ function PracticeDetail({ spec, practice, state, onStart, onPassages, onNote }) 
       ) : (
         <>
           <Section title="Variations">
-            <ul className="mtx-prompts">{practice.variations.map(v => <li key={v.name}><strong>{v.name}:</strong> {v.text}</li>)}</ul>
+            <p className="pth-small dim">{EXPLORE_COPY.techniquesLead}</p>
+            <ul className="pth-techs">
+              {practice.variations.map(v => {
+                const k = variationKey(v);
+                const builds = (v.builds || []).map(id => getAbility(spec, id)?.name).filter(Boolean);
+                return (
+                  <li key={k} className={`pth-tech${tech === k ? ' on' : ''}`} data-technique={k}>
+                    <div className="pth-tech-top">
+                      <strong>{v.name}</strong>
+                      {tried.has(`${practice.id}:${k}`) && <span className="pth-tech-tried">✓ {EXPLORE_COPY.tried}</span>}
+                    </div>
+                    <p className="pth-small">{v.text.charAt(0).toUpperCase() + v.text.slice(1)}</p>
+                    {builds.length > 0 && <p className="pth-small dim">{EXPLORE_COPY.builds} {builds.join(' · ')}</p>}
+                    <button type="button" className="pth-mini" aria-pressed={tech === k} onClick={() => setTech(tech === k ? '' : k)} data-testid={`technique-${k}`}>
+                      {tech === k ? '✓ Chosen' : EXPLORE_COPY.beginWith}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </Section>
           <Section title="For someone who stays with it">
-            <ul className="mtx-prompts">{practice.deeper.map((d, i) => <li key={i}>{d}</li>)}</ul>
+            <ul className="pth-exp-list">
+              {practice.deeper.map((d, i) => {
+                const key = `${practice.id}:${i}`;
+                const on = !!state?.experiences?.[key];
+                return (
+                  <li key={key}>
+                    <span className="pth-exp-text">{d}</span>
+                    {state && (
+                      <button type="button" className={`pth-chip small${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onExperience(key, !on)} data-testid={`experience-${practice.id}-${i}`}>
+                        {on ? `✓ ${EXPLORE_COPY.tried}` : EXPLORE_COPY.triedIt}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </Section>
         </>
       )}
@@ -1347,7 +1397,7 @@ function PracticeDetail({ spec, practice, state, onStart, onPassages, onNote }) 
 
 // ── After a tool ────────────────────────────────────────────────────────────
 
-function ToolDone({ spec, tool, state, today, update, onNote, onDone }) {
+function ToolDone({ spec, tool, state, today, update, onNote, onDone, onRecognized }) {
   const [text, setText] = useState('');
   const [saved, setSaved] = useState(false);
   const [abilityDone, setAbilityDone] = useState(false);
@@ -1391,7 +1441,11 @@ function ToolDone({ spec, tool, state, today, update, onNote, onDone }) {
       {ability && (
         <AbilityCheck
           ability={ability}
-          onAnswer={(st) => { update(s => markAbilityAsked(setAbility(spec, s, ability.id, st, today), ability.id, today)); setAbilityDone(true); }}
+          onAnswer={(st) => {
+            update(s => markAbilityAsked(setAbility(spec, s, ability.id, st, today), ability.id, today));
+            setAbilityDone(true);
+            if (st === 'yes') onRecognized?.(ability.id);
+          }}
         />
       )}
       {tool.note && !state?.notesSeen?.[tool.note] && getNote(spec, tool.note) && (
@@ -1575,6 +1629,17 @@ function PathSettings({ spec, state, isFocus, update, onPause, onResume, onOwn, 
           <p className="pth-small dim">{GUIDANCE.find(g => g.id === state.guidance)?.hint}</p>
         </Section>
       )}
+
+      <Section title={SESSION_COPY.sound}>
+        <div className="pth-chips wrap" role="radiogroup" aria-label={SESSION_COPY.sound} data-testid="settings-sound">
+          {SOUNDS.map(s => (
+            <button key={s.id} type="button" role="radio" aria-checked={(state.sound || 'off') === s.id} className={`pth-chip${(state.sound || 'off') === s.id ? ' on' : ''}`} onClick={() => update(x => ({ ...x, sound: s.id }))} data-sound={s.id}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+        <p className="pth-small dim">Made on your phone as you practice. Every session works in silence; sound is only ever your choice.</p>
+      </Section>
 
       <label className="pth-toggle-row">
         <input type="checkbox" checked={!!state.keepSimple} onChange={e => update(s => ({ ...s, keepSimple: e.target.checked }))} data-testid="keep-simple" />

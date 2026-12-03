@@ -66,6 +66,7 @@ const PRACTICES = [
     id: 'slow_reading', kind: 'reflection', name: 'Slow Reading', scene: 'lantern',
     tag: 'Reading · 5 to 20 minutes',
     ways: ['reading'], minutes: [5, 10, 15, 20], defaultMinutes: 10, usesPassage: true,
+    builds: ['read_slowly', 'hold_question'],
     inApp: 'Read one short passage twice, slowly, and let one line stay with you.',
     goodFor: 'meeting great ideas a little at a time, and letting them change how you see a day.',
     steps: [
@@ -75,9 +76,9 @@ const PRACTICES = [
       'Take the questions one at a time, in your head or in a note.',
     ],
     variations: [
-      { name: 'Aloud', text: "read it aloud the second time; you'll notice different words." },
-      { name: 'Copy it out', text: "copy the line that stands out by hand, and keep it where you'll see it." },
-      { name: 'Carry it', text: 'take the line with you for the day and notice where it fits.' },
+      { name: 'Aloud', builds: ['read_slowly'], text: "read it aloud the second time; you'll notice different words." },
+      { name: 'Copy it out', builds: ['read_slowly'], text: "copy the line that stands out by hand, and keep it where you'll see it." },
+      { name: 'Carry it', builds: ['hold_question'], text: 'take the line with you for the day and notice where it fits.' },
     ],
     deeper: [
       'Read the whole work a passage comes from, a little at a time.',
@@ -92,6 +93,7 @@ const PRACTICES = [
     id: 'commonplace', kind: 'reflection', name: 'Commonplace Book', scene: 'lantern',
     tag: 'Reading · 5 to 10 minutes',
     ways: ['reading'], minutes: [5, 10], defaultMinutes: 5,
+    builds: ['read_slowly', 'choose_inputs'],
     inApp: 'Keep the lines worth keeping, from anything you read or hear, with a note on why.',
     goodFor: 'readers who want what they read to stay with them.',
     steps: [
@@ -102,9 +104,9 @@ const PRACTICES = [
     ],
     questions: ['What line is worth keeping?', 'Why does it matter to you now?'],
     variations: [
-      { name: 'Paper', text: 'keep a small notebook just for this, and leave the phone out of it.' },
-      { name: 'Themes', text: 'group what you keep by theme: work, people, courage, time.' },
-      { name: 'Shared', text: 'send one kept line to a friend, with a sentence on why it struck you.' },
+      { name: 'Paper', builds: ['read_slowly'], text: 'keep a small notebook just for this, and leave the phone out of it.' },
+      { name: 'Themes', builds: ['choose_inputs'], text: 'group what you keep by theme: work, people, courage, time.' },
+      { name: 'Shared', builds: ['find_reflection'], text: 'send one kept line to a friend, with a sentence on why it struck you.' },
     ],
     deeper: [
       'Read back over a season of entries and notice what you keep returning to.',
@@ -118,6 +120,7 @@ const PRACTICES = [
     id: 'evening_review', kind: 'reflection', name: 'Evening Review', scene: 'lantern',
     tag: 'Writing · 5 to 10 minutes',
     ways: ['writing'], minutes: [5, 8, 10], defaultMinutes: 8,
+    builds: ['learn_from_days', 'act_on_values'],
     inApp: 'Look back over the day with three questions: what went well, what you would do differently, and what you learned.',
     goodFor: 'learning from ordinary days, and ending them with some perspective.',
     steps: [
@@ -132,9 +135,9 @@ const PRACTICES = [
       'What did today teach me?',
     ],
     variations: [
-      { name: "Franklin's questions", text: 'in the morning, "What good shall I do this day?"; at night, "What good have I done to-day?"' },
-      { name: 'One line', text: 'on a full day, just one sentence: the lesson of today.', minutes: 5 },
-      { name: 'Weekly', text: 'on Sunday, the same three questions for the whole week.' },
+      { name: "Franklin's questions", builds: ['act_on_values'], text: 'in the morning, "What good shall I do this day?"; at night, "What good have I done to-day?"' },
+      { name: 'One line', builds: ['learn_from_days'], text: 'on a full day, just one sentence: the lesson of today.', minutes: 5 },
+      { name: 'Weekly', builds: ['learn_from_days'], text: 'on Sunday, the same three questions for the whole week.' },
     ],
     deeper: [
       'Look for patterns across a few weeks of reviews.',
@@ -149,6 +152,7 @@ const PRACTICES = [
     id: 'big_question', kind: 'reflection', name: 'A Big Question', scene: 'peak',
     tag: 'Writing · 10 to 20 minutes',
     ways: ['writing'], minutes: [10, 15, 20], defaultMinutes: 10, choosesQuestion: true,
+    builds: ['hold_question', 'act_on_values'],
     inApp: 'Write without stopping about one question that matters to you.',
     goodFor: 'decisions, crossroads, and working out what you really think.',
     steps: [
@@ -165,9 +169,9 @@ const PRACTICES = [
       'What will I wish I had done this year?',
     ],
     variations: [
-      { name: 'On paper', text: 'write by hand; it slows you down in a useful way.' },
-      { name: 'Two sides', text: 'write for half the time on each side of a decision.' },
-      { name: 'A letter ahead', text: 'answer the question as a letter to yourself a year from now.' },
+      { name: 'On paper', builds: ['hold_question'], text: 'write by hand; it slows you down in a useful way.' },
+      { name: 'Two sides', builds: ['other_side'], text: 'write for half the time on each side of a decision.' },
+      { name: 'A letter ahead', builds: ['perspective'], text: 'answer the question as a letter to yourself a year from now.' },
     ],
     deeper: [
       'Return to the same question a month later, without reading what you wrote, then compare.',
@@ -181,6 +185,7 @@ const PRACTICES = [
     id: 'good_question', kind: 'activity', name: 'A Good Question', scene: 'sky',
     tag: 'Conversation · any time today',
     ways: ['conversation'], minutes: [], defaultMinutes: 0,
+    builds: ['other_side', 'notice_assumptions'],
     inApp: 'Ask someone one real question today, and listen to the whole answer.',
     goodFor: 'learning from the people around you, and conversations that go somewhere.',
     steps: [
@@ -197,9 +202,9 @@ const PRACTICES = [
       "What's something most people misunderstand about your work?",
     ],
     variations: [
-      { name: 'An elder', text: 'ask someone older what they wish they had known at your age.' },
-      { name: 'A stranger', text: 'ask someone whose work you know little about what it is really like.' },
-      { name: 'At dinner', text: 'put one question on the table for everyone.' },
+      { name: 'An elder', builds: ['perspective'], text: 'ask someone older what they wish they had known at your age.' },
+      { name: 'A stranger', builds: ['notice_assumptions'], text: 'ask someone whose work you know little about what it is really like.' },
+      { name: 'At dinner', builds: ['other_side'], text: 'put one question on the table for everyone.' },
     ],
     deeper: [
       'Notice how often you listen to reply rather than to understand.',
@@ -213,6 +218,7 @@ const PRACTICES = [
     id: 'steelman', kind: 'reflection', name: 'Steelman', scene: 'peak',
     tag: 'Conversation · 5 to 10 minutes',
     ways: ['conversation'], minutes: [5, 10], defaultMinutes: 5,
+    builds: ['other_side', 'notice_assumptions'],
     inApp: 'State the strongest version of a view you disagree with, until its holders would say you got it right.',
     goodFor: 'disagreements, divided topics, and decisions with more than one fair side.',
     steps: [
@@ -227,9 +233,9 @@ const PRACTICES = [
       'What would change my mind?',
     ],
     variations: [
-      { name: 'Out loud', text: 'say it to the person, and ask if you got it right.' },
-      { name: 'In reverse', text: 'write the strongest case against a view you hold.' },
-      { name: 'With a friend', text: 'each of you argues the other side of something you disagree on, then compare.' },
+      { name: 'Out loud', builds: ['other_side'], text: 'say it to the person, and ask if you got it right.' },
+      { name: 'In reverse', builds: ['notice_assumptions'], text: 'write the strongest case against a view you hold.' },
+      { name: 'With a friend', builds: ['other_side'], text: 'each of you argues the other side of something you disagree on, then compare.' },
     ],
     deeper: [
       'Steelman a view held by someone you find difficult.',
@@ -243,6 +249,7 @@ const PRACTICES = [
     id: 'question_walk', kind: 'activity', name: 'Question Walk', scene: 'sky',
     tag: 'Walking · 10 to 30 minutes',
     ways: ['quiet'], minutes: [10, 15, 20, 30], defaultMinutes: 15, deviceFree: true,
+    builds: ['hold_question', 'perspective'],
     inApp: 'Take one question for a walk, with your phone put away, and see what comes.',
     goodFor: 'problems that need room, and people who think best on the move.',
     steps: [
@@ -254,9 +261,9 @@ const PRACTICES = [
     ],
     questions: ['What is this really about?', 'What would I advise a friend in my place?', 'What matters most here?'],
     variations: [
-      { name: 'Indoors', text: 'pace a hallway or a room; the walking is what matters.' },
-      { name: 'With someone', text: 'walk with a friend and give each other one question each.' },
-      { name: 'First thing', text: 'take the question out in the morning, before the day fills your head.' },
+      { name: 'Indoors', builds: ['hold_question'], text: 'pace a hallway or a room; the walking is what matters.' },
+      { name: 'With someone', builds: ['other_side'], text: 'walk with a friend and give each other one question each.' },
+      { name: 'First thing', builds: ['hold_question'], text: 'take the question out in the morning, before the day fills your head.' },
     ],
     deeper: [
       'Walk without a question and notice what your mind brings up by itself.',
@@ -271,6 +278,7 @@ const PRACTICES = [
     id: 'step_back', kind: 'reflection', name: 'Step Back', scene: 'peak',
     tag: 'Quiet · 5 to 10 minutes',
     ways: ['quiet'], minutes: [5, 10], defaultMinutes: 5,
+    builds: ['perspective', 'notice_assumptions'],
     inApp: "Look at a problem as if it were a friend's, or as you'll see it in a year.",
     goodFor: 'hard decisions, conflicts, and moments when feelings run high.',
     steps: [
@@ -286,9 +294,9 @@ const PRACTICES = [
       'What might I be missing?',
     ],
     variations: [
-      { name: 'Fly on the wall', text: 'picture the scene from a corner of the room, watching yourself and the others.' },
-      { name: 'Letter to a friend', text: 'write the advice you would give a friend in exactly your situation.' },
-      { name: 'Ten years on', text: 'write a short note to yourself from ten years from now, about this situation.' },
+      { name: 'Fly on the wall', builds: ['perspective'], text: 'picture the scene from a corner of the room, watching yourself and the others.' },
+      { name: 'Letter to a friend', builds: ['perspective'], text: 'write the advice you would give a friend in exactly your situation.' },
+      { name: 'Ten years on', builds: ['act_on_values'], text: 'write a short note to yourself from ten years from now, about this situation.' },
     ],
     deeper: [
       'Use it in the moment, not only afterwards: a few seconds of distance before you reply.',
@@ -302,6 +310,7 @@ const PRACTICES = [
     id: 'faith_reading', kind: 'reflection', name: 'Reading with Faith', scene: 'lantern',
     tag: 'Reading · 5 to 20 minutes',
     ways: ['faith'], minutes: [5, 10, 15, 20], defaultMinutes: 10, usesPassage: 'faith', faithOnly: true,
+    builds: ['read_slowly', 'act_on_values'],
     inApp: 'Read a short passage of Scripture slowly, twice, and listen for what it asks of you today.',
     goodFor: 'people who want wisdom to grow within their faith.',
     steps: [
@@ -312,9 +321,9 @@ const PRACTICES = [
       'Close with a short prayer of your own, asking how to live it today.',
     ],
     variations: [
-      { name: 'Aloud', text: 'read it aloud the second time.' },
-      { name: 'Through the day', text: 'carry the word that stood out and return to it at midday and evening.' },
-      { name: 'Together', text: 'read the same passage with someone, and tell each other the word that stood out.' },
+      { name: 'Aloud', builds: ['read_slowly'], text: 'read it aloud the second time.' },
+      { name: 'Through the day', builds: ['hold_question'], text: 'carry the word that stood out and return to it at midday and evening.' },
+      { name: 'Together', builds: ['find_reflection'], text: 'read the same passage with someone, and tell each other the word that stood out.' },
     ],
     deeper: [
       'Read the whole chapter the passage comes from, a little each day.',
@@ -879,6 +888,9 @@ export default {
   accent: '#F2C879',
   accentStrong: '#E0A53E',
   scene: 'peak',
+  // How the Path is drawn: its abilities are stations on an ink trail.
+  look: 'ink',
+  completionWord: 'unhurried',
   time: 'A few unhurried minutes, a few times a week',
   contentStatus: 'approved',
   sourcesVerified: true,

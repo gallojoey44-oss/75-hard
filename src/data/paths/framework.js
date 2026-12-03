@@ -308,6 +308,7 @@ export const REFLECTION_COPY = {
   allDone: "That's all of them. Stay with whatever stayed with you.",
   chooseAnother: 'Choose another passage',
   retold: 'retold in our words',
+  questionsLabel: 'Questions',
 };
 
 /** How an Understanding note shows its evidence and sources. */
@@ -315,4 +316,211 @@ export const NOTE_COPY = {
   evidence: 'How strong is the evidence?',
   sources: 'Sources',
   noClaim: 'Not a research claim',
+};
+
+// ── How a Path is drawn ─────────────────────────────────────────────────────
+// Every Path lives under the same night sky. Its look decides how its skill
+// tree is drawn and how an ability changes once the person recognizes it in
+// their own life: a star is lit, a plant blooms, a station on a trail is
+// sealed. A Path names its look; a Path without one is drawn as stars.
+
+export const LOOKS = {
+  stars: {
+    id: 'stars',
+    tree: 'Your sky',
+    recognized: 'Lit',
+    practicing: 'Practicing',
+    toward: 'Working toward',
+    ahead: 'Ahead',
+    technique: 'Technique',
+    experiences: 'Deep sky',
+    experiencesLine: 'Refinements for someone who stays with it. Visit whenever you like.',
+    momentKicker: 'A new star',
+    momentLine: 'You noticed it in your own life. Now it shines in your sky.',
+    techniqueVerb: 'shines beside',
+  },
+  grove: {
+    id: 'grove',
+    tree: 'Your grove',
+    recognized: 'In bloom',
+    practicing: 'Growing',
+    toward: 'Tending',
+    ahead: 'Seed',
+    technique: 'Technique',
+    experiences: 'Moon garden',
+    experiencesLine: 'Refinements for someone who stays with it. Wander in whenever you like.',
+    momentKicker: 'In bloom',
+    momentLine: 'You noticed it in your own life. Now it blooms in your grove.',
+    techniqueVerb: 'grows beside',
+  },
+  ink: {
+    id: 'ink',
+    tree: 'Your trail',
+    recognized: 'Sealed',
+    practicing: 'On the way',
+    toward: 'Walking toward',
+    ahead: 'Ahead',
+    technique: 'Technique',
+    experiences: 'Viewpoints',
+    experiencesLine: 'Refinements for someone who stays with it. Climb to them whenever you like.',
+    momentKicker: 'Sealed',
+    momentLine: 'You noticed it in your own life. Now it carries your seal.',
+    techniqueVerb: 'marks the trail beside',
+  },
+};
+export const lookOf = (spec) => LOOKS[spec?.look] || LOOKS.stars;
+
+/** The three places inside a Path. */
+export const PATH_TABS = [
+  { id: 'practice', name: 'Practice' },
+  { id: 'tree', name: 'Skill tree' },
+  { id: 'explore', name: 'Explore' },
+];
+
+/** The ability someone is working toward: suggested, and theirs to change. */
+export const TOWARD_COPY = {
+  noticed: "I've noticed this",
+  workToward: 'Work toward this',
+  change: 'Change',
+  chosen: 'Your choice. Change it whenever you like.',
+  suggested: 'A suggestion. Choose another whenever you like.',
+  tryThis: 'Try this',
+  knowWhen: 'You’ll know when',
+  inLife: 'In daily life',
+  practiceIt: (name, time) => (time ? `${name} · ${time}` : name),
+  allRecognized: 'Every ability here is yours. Keep the practices you enjoy, and explore whenever you like.',
+  recognizedOn: (date) => `Recognized ${date}`,
+  notYetOn: (date) => `Not yet, ${date}. Ask yourself again whenever you like.`,
+  changeAnswer: 'Change my answer',
+};
+
+/** The moment an ability becomes yours. */
+export const RECOGNITION_COPY = {
+  continue: 'Continue',
+  next: (a) => `Next, perhaps: ${a.name}`,
+  stage: (s) => `Your answers point toward ${s.name}. Move whenever it feels true.`,
+};
+
+/** After a practice: a few words, never a score. */
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export const COMPLETION_COPY = {
+  /** "Ten quiet minutes." from the minutes practiced and the Path's word. */
+  title: (minutes, word = 'good') => {
+    const m = Math.max(1, Math.round(Number(minutes) || 1));
+    const n = m <= 20 ? NUMBER_WORDS[m] : String(m);
+    return `${cap(n)} ${word} minute${m === 1 ? '' : 's'}.`;
+  },
+  short: 'A short practice. It counts as practice.',
+  untimed: 'Done.',
+  offApp: 'Noted. Practicing on your own is the whole idea.',
+  builds: (practice, ability) => `${practice} builds ${ability}.`,
+  newTechnique: (tech, verb, ability) => `A new technique: ${tech} now ${verb} ${ability}.`,
+  note: 'Add a note for yourself',
+};
+
+/** A bedtime practice keeps its question for the morning. */
+export const BEDTIME_COPY = {
+  night: 'Goodnight.',
+  nightLine: 'Sleep well. If you like, Forge will ask how it went in the morning.',
+  morningKicker: 'Good morning',
+  morningTitle: (p) => `Last night: ${p}`,
+  morningLine: (minutes) => (minutes ? `${minutes} minutes. If you drifted off before the end, that's fine: there was nothing to finish.` : "If you drifted off, that's fine: there was nothing to finish."),
+  done: 'Done',
+};
+
+/** During a session: everything works in silence; sound is a choice. */
+export const SESSION_COPY = {
+  sound: 'Sound',
+  off: 'Off',
+  guidance: 'Guidance',
+  bell: 'Bell',
+  dim: 'Dim',
+  dimmed: 'Dimmed. Tap anywhere to brighten.',
+  pause: 'Pause',
+  resume: 'Resume',
+  end: 'End',
+  finish: 'Finish',
+  left: 'left',
+  paused: 'paused',
+  stay: 'Stay as long as you like.',
+  begin: 'Begin',
+  another: 'Another passage',
+  readAgain: 'Read it again, slowly.',
+};
+
+/**
+ * Ambient sound, made on the phone as the session runs: no recordings, no
+ * voice, and nothing downloaded. Off unless the person turns it on.
+ */
+export const SOUNDS = [
+  { id: 'off', name: 'Off' },
+  { id: 'rain', name: 'Rain' },
+  { id: 'wind', name: 'Wind' },
+  { id: 'water', name: 'Water' },
+  { id: 'nature', name: 'Nature' },
+];
+
+/** The secondary things, kept in a menu. */
+export const MENU_COPY = {
+  title: 'This Path',
+  settings: 'Path settings',
+  setup: 'Make it yours',
+  stage: 'Your stage',
+  journey: 'Your journey',
+  stuck: "This isn't working",
+  pause: 'Pause this Path',
+  resume: 'Resume this Path',
+  focus: (p) => `Make ${p.shortName} my focus`,
+  leave: (p) => `Step away from ${p.shortName}`,
+  about: 'About this Path',
+  safety: 'Safety',
+  close: 'Close',
+};
+
+export const EXPLORE_COPY = {
+  practices: 'Practices',
+  practicesLead: 'Every practice can build every ability. Stay with one for as long as you like it.',
+  techniques: 'Techniques',
+  techniquesLead: 'Small changes to a practice, each with its own emphasis. Try one whenever it interests you.',
+  experiences: 'Further along',
+  tools: 'In the moment',
+  toolsLead: 'Quick tools for real moments, not sessions.',
+  understanding: 'Understanding',
+  understandingLead: 'Short reads on why these practices can help, and how strong the evidence is.',
+  passages: 'Passages',
+  journey: 'Your journey',
+  journeyLead: 'Milestones, notes and moments',
+  own: 'I practiced on my own',
+  ways: 'Ways to practice',
+  about: 'About this Path',
+  safety: 'Safety',
+  tried: 'Tried',
+  builds: 'Builds',
+  beginWith: 'Begin with this',
+  triedIt: "I've tried this",
+  untried: 'Not tried yet',
+};
+
+export const LIBRARY_COPY = {
+  lead: 'Pick one and begin. No XP, no streaks, nothing to lose.',
+  begin: 'Begin',
+  continue: 'Continue',
+  first: (name, minutes) => (minutes ? `${name} · ${minutes} min` : name),
+  foot: "Each Path's skill tree grows as you recognize abilities in your own life.",
+};
+
+export const PRACTICE_COPY = {
+  firstKicker: 'Your first practice',
+  todayKicker: 'Today',
+  tonightKicker: 'Tonight',
+  begin: 'Begin',
+  shorter: 'Length',
+  other: 'Something else',
+  otherWays: 'Other ways to begin',
+  technique: 'Technique',
+  plain: 'Just the practice',
+  builds: 'Builds',
+  inTheMoment: 'In the moment',
 };

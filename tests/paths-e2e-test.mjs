@@ -9,8 +9,9 @@
  * leaves XP, rank, habits, day records and archives exactly as they were.
  *
  *   A. Home invites into a library of three, with nothing chosen.
- *   B. Wisdom first: the Forge Daily note, a reading with a passage, a note,
- *      "How was that?", Make it yours with a rhythm and a plan.
+ *   B. Wisdom first: the Forge Daily note, a reading that begins as it opens
+ *      (read, read again, keep a line, then questions), a note, "How was
+ *      that?", Make it yours with a rhythm and a plan.
  *   C. XP, rank, habits, day records and archives are byte-for-byte unchanged.
  *   D. Home and Today follow the Path in focus, with no checkbox; a rhythm day.
  *   E. Recovery while Wisdom is the focus: asked, kept, a guided first session.
@@ -23,6 +24,10 @@
  *   L. Faith; Keep it simple; the other profile untouched.
  *   M. Backups carry every Path; an old backup restores; offline works.
  *   N. Delete All Data names Paths.  O. 320, 390 and 430px.
+ *
+ * Inside a Path there are three tabs (Practice, Skill tree, Explore) and a
+ * menu (⋯) for settings, the stage, the journey and pausing. Begin starts a
+ * practice at once; the practice card already said what it is.
  */
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { readFile } from 'node:fs/promises';
@@ -69,6 +74,9 @@ const text = async (sel) => ((await page.locator(sel).count()) ? ((await page.lo
 const tick = (ms) => page.clock.runFor(ms);
 const screenName = () => page.locator('[data-testid="paths-space"]').getAttribute('data-screen');
 const tap = async (sel) => { await page.locator(sel).first().click(); await page.waitForTimeout(180); };
+const tab = async (name) => tap(`[data-testid="path-tab-${name}"]`);
+const menu = async (item) => { await tap('[data-testid="path-menu"]'); await tap(`[data-testid="${item}"]`); };
+const pathKicker = () => text('[data-testid="path-home"] .mtx-kicker');
 
 async function gotoTab(name) {
   await page.evaluate((n) => {
@@ -147,12 +155,19 @@ check('A: Paths are listed by area of life: Rest, Calm, Wisdom', (await page.loc
 await tap('[data-area="wisdom"]');
 check('A: an area shows only its Paths', (await count('.pth-lib-card')) === 1 && (await count('[data-testid="library-wisdom"]')) === 1);
 await tap('[data-area="all"]');
+check('A: every library card has its own Begin, with its first practice named', (await count('[data-testid^="library-begin-"]')) === 3
+  && /First Breath · 6 min/.test(await text('[data-testid="library-calm_mind"]')) && /First Reading · 10 min/.test(await text('[data-testid="library-wisdom"]')));
 for (const [id, promise] of [['recovery', /Practices for resting well/], ['calm_mind', /Practices for settling your body and mind/], ['wisdom', /Practices for thinking clearly/]]) {
   await tap(`[data-testid="library-${id}"]`);
+  check(`A: ${id} opens on its Practice tab, its first practice ready to begin`, (await count('[data-testid="path-home"][data-new="yes"][data-tab="practice"]')) === 1
+    && (await count('[data-testid="path-first"] .pth-begin')) === 1);
   const pg = await text('[data-testid="path-page"]');
   check(`A: ${id} page: its promise, no streaks, no XP, nothing to lose`, promise.test(pg) && /No streaks, no XP, nothing to lose\./.test(pg));
   await tap('[data-testid="for-you-toggle"]');
   check(`A: ${id} page: "Is this for you?" names 988`, /988/.test(await text('[data-testid="for-you"]')));
+  await tab('tree');
+  check(`A: ${id}: its skill tree can be seen before starting, nothing yet recognized`, (await count('[data-testid^="tree-node-"]')) === 10
+    && (await count('[data-testid^="tree-node-"][data-status="recognized"]')) === 0 && (await count('[data-testid="path-menu"]')) === 0);
   await tap('.mtx-back');
 }
 
@@ -171,12 +186,17 @@ check("B: …and says practicing a Path doesn't log a Forge Daily day or tick a 
 check('B: …and offers Everyday, with nothing gained or lost, beside Keep Forge Daily', /Everyday keeps Today, the Daily Log and your Paths, with nothing gained or lost/.test(disc)
   && /Keep Forge Daily/.test(await text('[data-testid="fd-keep"]')) && /Switch to Everyday/.test(await text('[data-testid="fd-switch-everyday"]')));
 await tap('[data-testid="fd-keep"]');
-check('B: First Reading opens with its own words', /Read slowly; there's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
-check('B: …and names today\'s passage', /What is up to you/.test(await text('[data-testid="passage-preview"]')));
-await tap('[data-testid="session-begin"]');
+check('B: First Reading begins at once, in its own words', (await count('[data-testid="path-session"][data-stage="running"]')) === 1
+  && /Read slowly; there's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
+check('B: …with today\'s passage', /What is up to you/.test(await text('[data-testid="passage"]')));
 const passage = await text('[data-testid="passage"]');
 check('B: the passage is shown with its source, as verified', /There are things which are within our power, and there are things which are beyond our power\./.test(passage)
   && /Epictetus, Enchiridion, 1, tr\. Thomas Wentworth Higginson \(1865\)/.test(passage) && (await page.locator('[data-testid="passage"]').getAttribute('data-retold')) === 'no');
+check('B: the reading is in steps: read once, then again, then a line to keep', (await page.locator('[data-testid="reading-step"]').getAttribute('data-step')) === 'first');
+await tap('[data-testid="reading-next"]');
+check('B: …the second reading', (await page.locator('[data-testid="reading-step"]').getAttribute('data-step')) === 'second');
+await tap('[data-testid="reading-next"]');
+await tap('[data-testid="reading-next"]');
 check('B: the questions come one at a time', /Question 1 of 3/.test(await text('[data-testid="reflect-question"]')));
 await tap('[data-testid="question-next"]');
 await tap('[data-testid="question-next"]');
@@ -216,7 +236,7 @@ check('B: the passage is remembered as read, so the next one is new', w1.passage
 check('B: the note is kept in the person\'s words', w1.reflections.length === 1 && w1.reflections[0].text === 'What is up to me, and what is not.' && w1.reflections[0].key === `session:${firstRead.id}`);
 check('B: reasons, rhythm and plan are saved', w1.reasons.join() === 'decisions' && w1.rhythm.freq === 'few' && w1.rhythm.days.join() === String(TOMORROW_WD) && w1.rhythm.time === 'morning' && w1.plan.minutes === 10 && w1.setupDone);
 check('B: the Forge Daily note is remembered for this Forge Daily period, for every Path', (await paths()).disclosureSeenFor === d(-4) && (await paths()).focus === 'wisdom');
-check('B: the stage is Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
+check('B: the stage is Discover', /Wisdom · Discover/.test(await pathKicker()) && !(await ps('wisdom')).stage);
 check('B: the Path home leads with the practice and the plan', /Slow Reading/.test(await text('[data-testid="your-practice"]')) && /I'll read for 10 minutes\./.test(await text('[data-testid="home-plan"]')));
 
 // ══ C. Nothing else moved ════════════════════════════════════════════════════
@@ -273,8 +293,7 @@ await tap('[data-testid="try-after_effort"]');
 const sw = await text('[data-testid="focus-switch"]');
 check('E: starting a second Path asks about the focus, and keeps the first', /Make Recovery your focus\?/.test(sw) && /Wisdom keeps everything, exactly as it is/.test(sw));
 await tap('[data-testid="switch-keep"]');
-check('E: no second Forge Daily note', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-session"][data-stage="ready"]')) === 1);
-await tap('[data-testid="session-begin"]');
+check('E: no second Forge Daily note; the first session simply begins', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-session"][data-stage="running"]')) === 1);
 check('E: a guided first session runs in Recovery\'s own words', (await text('[data-testid="session-cue"]')).length > 10);
 await tick(8 * 60_000 + 2_000);
 await page.waitForTimeout(250);
@@ -289,10 +308,11 @@ check('E: Recovery\'s home says it isn\'t the focus, and everything still works'
 // ══ F. Recovery's activities ════════════════════════════════════════════════
 console.log('\n── F. Activities');
 await tap('[data-testid="home-other"]');
+check('F: "Something else" opens Explore, with every practice', (await page.locator('[data-testid="path-home"]').getAttribute('data-tab')) === 'explore' && (await count('[data-testid^="practice-"]')) >= 6);
 await tap('[data-testid="practice-easy_walk"]');
+check('F: a practice\'s page offers Begin with its length', /Begin · 15 min/.test(await text('[data-testid="practice-start"]')));
 await tap('[data-testid="practice-start"]');
-check('F: an activity shows its steps before you go', (await count('[data-testid="activity-steps"] li')) >= 3 && /Start · 15 min/.test(await text('[data-testid="activity-start"]')));
-await tap('[data-testid="activity-start"]');
+check('F: an activity shows its steps as it begins, to read before you go', (await count('[data-testid="activity-steps"] li')) >= 3);
 check('F: while you walk, the clock keeps time and the phone can lock', /lock your phone/.test(await text('.pth-clock-note')));
 await tick(16 * 60_000);
 await page.waitForTimeout(250);
@@ -304,7 +324,6 @@ check('F: "How was that?" is not asked twice in a row', (await count('[data-test
 await tap('[data-testid="after-done"]');
 await tap('[data-testid="home-other"]');
 await tap('[data-testid="practice-short_nap"]');
-await tap('[data-testid="practice-start"]');
 await tap('[data-testid="activity-already"]');
 await page.waitForSelector('[data-testid="session-after"]', { timeout: 5000 });
 check('F: a nap taken without the app is noted, and that is the whole idea', /Practicing on your own is the whole idea\./.test(await text('[data-testid="session-after"]')));
@@ -324,10 +343,9 @@ await tap('[data-testid="after-done"]');
 console.log('\n── G. Calm Mind');
 await tap('.mtx-back');
 await tap('[data-testid="library-calm_mind"]');
+check('G: First Breath is offered in its own words before Begin', /There's nothing to get right\./.test(await text('[data-testid="first-intro"]')));
 await tap('[data-testid="try-sitting"]');
 await tap('[data-testid="switch-confirm"]');
-check('G: First Breath opens with its own words', /There's nothing to get right\./.test(await text('[data-testid="session-intro"]')));
-await tap('[data-testid="session-begin"]');
 check('G: it starts with the settling breath', /long, slow breath out/.test(await text('[data-testid="session-cue"]')));
 await tick(61_000);
 await page.waitForTimeout(250);
@@ -357,7 +375,7 @@ await tap('[data-testid="make-focus"]');
 check('H: making Wisdom the focus again asks first', /Make Wisdom your focus\?/.test(await text('[data-testid="focus-switch"]')) && /Calm Mind keeps everything/.test(await text('[data-testid="focus-switch"]')));
 await tap('[data-testid="switch-confirm"]');
 check('H: …and back to Wisdom, with nothing lost anywhere', (await paths()).focus === 'wisdom' && (await ps('calm_mind')).sessions.length === 1 && (await count('[data-testid="not-focus"]')) === 0);
-await tap('[data-testid="open-settings"]');
+await menu('open-settings');
 await tap('[data-testid="settings-pause"]');
 check('H: pausing keeps everything', (await ps('wisdom')).paused === true && (await ps('wisdom')).sessions.length === 1 && (await count('[data-testid="path-paused"]')) === 1);
 await closeSpace();
@@ -369,7 +387,7 @@ await gotoTab('Home');
 await tap('[data-testid="home-path-open"]');
 await tap('[data-testid="path-resume"]');
 check('H: resuming brings it back exactly', (await ps('wisdom')).paused === false && (await count('[data-testid="your-practice"]')) === 1);
-await tap('[data-testid="open-settings"]');
+await menu('open-settings');
 await tap('[data-testid="settings-leave"]');
 check('H: stepping away clears the focus and lands in the library', (await paths()).focus === null && (await screenName()) === 'library');
 await closeSpace();
@@ -387,6 +405,9 @@ for (let i = 0; i < 4; i++) await tap('[data-testid="tool-next"]');
 await tap('[data-testid="tool-done"]');
 check('I: Zoom Out asks about stepping back when it matters', (await count('[data-testid="ability-check"][data-ability="perspective"]')) === 1 && /Not yet is a fine answer\. Nothing resets\./.test(await text('[data-testid="ability-check"]')));
 await tap('[data-testid="ability-yes"]');
+check('I: "Yes" is marked with a moment of its own: the ability, sealed on the trail', (await count('[data-testid="recognition-moment"][data-ability="perspective"][data-look="ink"]')) === 1
+  && /Step back when it matters/.test(await text('[data-testid="recognition-moment"]')));
+await tap('[data-testid="moment-continue"]');
 await page.locator('[data-testid="moment-text"]').fill('Zoomed out before replying to a tense email.');
 await tap('[data-testid="moment-save"]');
 let W = await ps('wisdom');
@@ -404,7 +425,9 @@ await tap('[data-testid="tool-finished"]');
 
 // ══ J. Abilities and the journey ════════════════════════════════════════════
 console.log('\n── J. Abilities and the journey');
-check('J: one recognized ability is listed, and the stage is still Discover', /Step back when it matters/.test(await text('[data-testid="recognized"]')) && (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
+await tab('tree');
+check('J: the skill tree shows one recognized ability, and the stage is still Discover', (await count('[data-testid="tree-node-perspective"][data-status="recognized"]')) === 1
+  && /1 of 10 abilities recognized/.test(await text('[data-testid="tree-count"]')) && (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
 await tap('[data-testid="open-abilities"]');
 check('J: all ten abilities are listed by stage', (await count('[data-testid^="ability-"]')) === 10);
 await tap('[data-testid="ability-read_slowly"]');
@@ -413,6 +436,8 @@ check('J: "Not yet" is a fine answer, recorded as such', (await ps('wisdom')).ab
 await tap('.mtx-back');
 await tap('[data-testid="ability-find_reflection"]');
 await tap('[data-testid="ability-yes"]');
+check('J: the moment says where the answers point, without moving anything', /Your answers point toward Establish/.test(await text('[data-testid="moment-stage"]')));
+await tap('[data-testid="moment-continue"]');
 await tap('.mtx-back');
 await tap('.mtx-back');
 check('J: two recognized abilities move nothing by themselves: still Discover', (await page.locator('[data-testid="path-stage"]').getAttribute('data-stage')) === 'discover');
@@ -423,7 +448,8 @@ check('J: "Not now" keeps Discover and puts the offer away', (await page.locator
   && (await count('[data-testid="stage-offer"]')) === 0 && (await ps('wisdom')).stageOfferDeclined?.stageId === 'establish');
 await page.reload(); await page.waitForTimeout(600);
 await tap('[data-testid="home-path-open"]');
-check('J: …and it stays away after a reload', (await count('[data-testid="stage-offer"]')) === 0);
+await tab('tree');
+check('J: …and it stays away after a reload', (await count('[data-testid="stage-offer"]')) === 0 && (await count('[data-testid="skill-tree"]')) === 1);
 await tap('[data-testid="path-stage"]');
 check('J: the stage screen shows all four stages, Discover marked as where you are', (await count('[data-testid="paths-stage-choice"] [data-testid^="stage-"][data-here]')) === 4
   && (await page.locator('[data-testid="stage-discover"]').getAttribute('data-here')) === 'yes');
@@ -452,6 +478,7 @@ await tap('.mtx-back');
 
 // ══ K. Understanding, "This isn't working", welcome back ════════════════════
 console.log('\n── K. Understanding, when it isn\'t working, welcome back');
+await tab('explore');
 await tap('[data-testid="open-notes"]');
 check('K: nine Understanding notes', (await count('[data-testid^="note-"]')) === 9);
 await tap('[data-testid="note-distance"]');
@@ -469,7 +496,7 @@ check("K: …which open to the full references", /Exploring Solomon's paradox/.t
 check('K: …and is marked read', !!(await ps('wisdom')).notesSeen.distance);
 await tap('.mtx-back');
 await tap('.mtx-back');
-await tap('[data-testid="open-stuck"]');
+await menu('open-stuck');
 await tap('[data-answer="nothing"]');
 check('K: Wisdom answers "I\'m not feeling anything" in its own words', /Wisdom tends to show up later, in a decision or a conversation\./.test(await text('[data-testid="stuck-reply"]')));
 await tap('[data-answer="heavy"]');
@@ -505,19 +532,19 @@ await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('profiles'
 await page.reload();
 await page.waitForSelector('.dashboard', { timeout: 10000 });
 await tap('[data-testid="home-path-open"]');
+await tab('explore');
 await tap('[data-testid="open-ways"]');
 check('L: with faith on, reading with faith is a way to practice', (await count('[data-testid="way-faith"]')) === 1);
 await tap('[data-testid="way-faith"]');
 await tap('[data-testid="practice-faith_reading"]');
 await tap('[data-testid="practice-start"]');
-check('L: reading with faith uses Scripture passages', /Get understanding/.test(await text('[data-testid="passage-preview"]')));
-await tap('[data-testid="session-begin"]');
+check('L: reading with faith uses Scripture passages', /Get understanding/.test(await text('[data-testid="passage"]')));
 check('L: …Proverbs, from the American Standard Version', /Wisdom is the principal thing; therefore get wisdom; Yea, with all thy getting get understanding\./.test(await text('[data-testid="passage"]')) && /Proverbs 4:7, American Standard Version \(1901\)/.test(await text('[data-testid="passage"]')));
 await tick(90_000);
 await tap('[data-testid="session-finish"]');
 await tap('[data-testid="after-done"]');
 check('L: …and is recorded like any other practice', (await ps('wisdom')).sessions.at(-1).passageId === 'proverbs_4_7');
-await tap('[data-testid="open-settings"]');
+await menu('open-settings');
 await page.locator('[data-testid="keep-simple"]').check();
 await page.waitForTimeout(150);
 check('L: Keep it simple is saved', (await ps('wisdom')).keepSimple === true);
@@ -532,9 +559,8 @@ await tap('[data-testid="practice-passages"]');
 check('L: the passage list marks a retold passage', /Seneca · retold in our words/.test(await text('[data-testid="passage-seneca_time"]'))
   && !/retold/.test(await text('[data-testid="passage-marcus_morning"]')));
 await tap('[data-testid="passage-seneca_time"]');
-check('L: …and so does the reading', /retold in our words/.test(await text('[data-testid="passage-preview"]')));
-await tap('[data-testid="session-begin"]');
 const retold = await text('[data-testid="passage"]');
+check('L: …and so does the reading', /retold in our words/.test(retold));
 check('L: …shown as our words, not a quotation, with its source', (await page.locator('[data-testid="passage"]').getAttribute('data-retold')) === 'yes'
   && (await count('[data-testid="passage"] blockquote')) === 0 && /In his first letter to his friend Lucilius/.test(retold) && /Seneca, Letters to Lucilius, 1 · retold in our words/.test(retold));
 const sessionsBefore = (await ps('wisdom')).sessions.length;
@@ -600,13 +626,17 @@ for (const w of [320, 390, 430]) {
   await tap('.mtx-back');
   const libW = await overflow();
   await tap('[data-testid="library-wisdom"]');
+  await tab('tree');
+  const treeW = await overflow();
+  await tab('explore');
+  const exploreW = await overflow();
+  await tab('practice');
   await tap('[data-testid="home-start"]');
-  await tap('[data-testid="session-begin"]');
   const runW = await overflow();
   await tap('[data-testid="session-finish"]');
   await closeSpace();
   const pageW = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check(`O: ${w}px — library, Path home, a reading and Home fit`, homeW <= 1 && libW <= 1 && runW <= 1 && pageW <= 1, `${libW}/${homeW}/${runW}/${pageW}`);
+  check(`O: ${w}px — library, Path tabs, a reading and Home fit`, homeW <= 1 && libW <= 1 && treeW <= 1 && exploreW <= 1 && runW <= 1 && pageW <= 1, `${libW}/${homeW}/${treeW}/${exploreW}/${runW}/${pageW}`);
 }
 await page.setViewportSize({ width: 390, height: 844 });
 

@@ -16,13 +16,13 @@
 
 const WAYS = [
   {
-    id: 'evening', name: 'Winding down', icon: '🌙',
+    id: 'evening', name: 'Winding down', icon: '🌙', when: 'evening', bedtime: true,
     suits: 'find it hard to switch off at night',
     practices: ['wind_down', 'evening_scan', 'bed_breathing'],
     first: 'first_wind_down', tryLabel: 'Try winding down · 10 min', verb: 'wind down',
   },
   {
-    id: 'daytime', name: 'Resting by day', icon: '☀️',
+    id: 'daytime', name: 'Resting by day', icon: '☀️', when: 'day',
     suits: 'run low by mid-afternoon, or after a short night',
     practices: ['deep_rest', 'short_nap', 'easy_walk'],
     first: 'first_rest', tryLabel: 'Try a guided rest · 10 min', verb: 'rest',
@@ -46,6 +46,7 @@ const PRACTICES = [
     id: 'wind_down', kind: 'activity', name: 'Wind-Down Routine', scene: 'lantern',
     tag: 'Evening · 10 to 30 minutes',
     ways: ['evening'], minutes: [10, 15, 20, 30], defaultMinutes: 15, deviceFree: true,
+    builds: ['wind_down', 'sleep_window'],
     inApp: 'A short, regular routine that tells your body the day is ending.',
     goodFor: 'switching off after busy days, and making bedtime something you look forward to.',
     steps: [
@@ -56,9 +57,9 @@ const PRACTICES = [
       "Go to bed when you feel sleepy, not just because it's time.",
     ],
     variations: [
-      { name: 'Short version', text: "dim the lights, write tomorrow's list, and read a few pages.", minutes: 10 },
-      { name: 'Warm, then cool', text: 'a warm shower or bath, then a cool, quiet bedroom.' },
-      { name: 'Shared', text: 'wind down with someone: a short walk, tea, or talking about the good parts of the day.' },
+      { name: 'Short version', builds: ['wind_down'], text: "dim the lights, write tomorrow's list, and read a few pages.", minutes: 10 },
+      { name: 'Warm, then cool', builds: ['wind_down'], text: 'a warm shower or bath, then a cool, quiet bedroom.' },
+      { name: 'Shared', builds: ['find_rest'], text: 'wind down with someone: a short walk, tea, or talking about the good parts of the day.' },
     ],
     deeper: [
       'Keep the routine roughly the same each night, so it becomes a cue in itself.',
@@ -73,6 +74,8 @@ const PRACTICES = [
     id: 'evening_scan', kind: 'guided', name: 'Evening Body Scan', scene: 'pool',
     tag: 'In bed · 5 to 20 minutes',
     ways: ['evening'], minutes: [5, 10, 15, 20], defaultMinutes: 10,
+    visual: 'scan',
+    builds: ['wind_down', 'notice_fatigue'],
     inApp: 'Let your attention move slowly through your body as you settle for sleep.',
     goodFor: "letting go of the day's tension, and drifting off without trying.",
     steps: [
@@ -86,9 +89,9 @@ const PRACTICES = [
     returnCue: 3,
     sessionEnd: "Let sleep come when it's ready.",
     variations: [
-      { name: 'Quick settle, 5 minutes', text: 'feet, belly, shoulders, face.', minutes: 5 },
-      { name: 'Counting down', text: 'breathe out slowly and count down from ten, starting again whenever you lose count.' },
-      { name: 'Heavy and warm', text: 'with each part, think "heavy" on the breath in and "warm" on the breath out.' },
+      { name: 'Quick settle, 5 minutes', builds: ['wind_down'], text: 'feet, belly, shoulders, face.', minutes: 5 },
+      { name: 'Counting down', builds: ['wind_down'], text: 'breathe out slowly and count down from ten, starting again whenever you lose count.' },
+      { name: 'Heavy and warm', builds: ['wind_down'], text: 'with each part, think "heavy" on the breath in and "warm" on the breath out.' },
     ],
     deeper: [
       'Go slower, noticing smaller areas: each finger, each toe.',
@@ -102,6 +105,7 @@ const PRACTICES = [
     id: 'bed_breathing', kind: 'guided', name: 'Slow Breathing in Bed', scene: 'lake',
     tag: 'In bed · 3 to 10 minutes',
     ways: ['evening'], minutes: [3, 5, 10], defaultMinutes: 5,
+    builds: ['wind_down', 'sleep_window'],
     orb: { in: 4, out: 6 },
     inApp: 'Breathe in for about four and out for about six, and let the slower rhythm settle you.',
     goodFor: 'a busy mind at bedtime, or waking in the night.',
@@ -116,9 +120,9 @@ const PRACTICES = [
     returnCue: 4,
     sessionEnd: "Let sleep come when it's ready.",
     variations: [
-      { name: 'Longer breath out', text: 'in for four, out for eight, if that feels easy.' },
-      { name: 'Hands on chest and belly', text: 'feel the lower hand rise more than the upper one.' },
-      { name: 'In the night', text: 'if you wake, three slow breaths out before you decide whether to get up.' },
+      { name: 'Longer breath out', builds: ['wind_down'], orb: { in: 4, out: 8 }, text: 'in for four, out for eight, if that feels easy.' },
+      { name: 'Hands on chest and belly', builds: ['wind_down'], text: 'feel the lower hand rise more than the upper one.' },
+      { name: 'In the night', builds: ['sleep_window'], text: 'if you wake, three slow breaths out before you decide whether to get up.' },
     ],
     deeper: [
       'Let the breath out lengthen on its own, without counting.',
@@ -131,6 +135,8 @@ const PRACTICES = [
     id: 'deep_rest', kind: 'guided', name: 'Deep Rest', scene: 'pool',
     tag: 'Lying down · 10 to 20 minutes',
     ways: ['daytime'], minutes: [10, 15, 20], defaultMinutes: 10,
+    visual: 'scan',
+    builds: ['rest_without_guilt', 'rest_short'],
     inApp: 'A guided rest lying down, without trying to sleep. Some people call it non-sleep deep rest, or yoga nidra.',
     goodFor: 'a mid-afternoon dip, after a poor night, or between demanding parts of the day.',
     steps: [
@@ -143,9 +149,9 @@ const PRACTICES = [
     ],
     returnCue: 4,
     variations: [
-      { name: 'Seated at a desk', text: 'feet flat, hands in your lap, eyes closed or resting on one spot.' },
-      { name: 'With an intention', text: 'at the start, choose a few words for how you want the rest of the day to go, and return to them at the end.' },
-      { name: 'Outdoors', text: 'lie on a blanket in a park or garden, eyes closed, and let the sounds come and go.' },
+      { name: 'Seated at a desk', builds: ['rest_short'], text: 'feet flat, hands in your lap, eyes closed or resting on one spot.' },
+      { name: 'With an intention', builds: ['choose_recovery'], text: 'at the start, choose a few words for how you want the rest of the day to go, and return to them at the end.' },
+      { name: 'Outdoors', builds: ['find_rest'], text: 'lie on a blanket in a park or garden, eyes closed, and let the sounds come and go.' },
     ],
     deeper: [
       'Let the guidance get lighter until you can rest on your own.',
@@ -158,6 +164,7 @@ const PRACTICES = [
     id: 'short_nap', kind: 'activity', name: 'Short Nap', scene: 'sky',
     tag: 'Early afternoon · 10 to 20 minutes',
     ways: ['daytime'], minutes: [10, 15, 20], defaultMinutes: 20, deviceFree: true,
+    builds: ['rest_short', 'rest_without_guilt'],
     inApp: 'A short nap, early in the afternoon, with an alarm.',
     goodFor: 'short nights, early starts, and the afternoon dip.',
     steps: [
@@ -167,9 +174,9 @@ const PRACTICES = [
       'When the bell rings, sit up, drink some water, and get some light.',
     ],
     variations: [
-      { name: 'Eyes-closed rest', text: "if sleep won't come, resting with your eyes closed is still rest." },
-      { name: 'Ten minutes', text: 'the shortest version, for when grogginess is a problem.', minutes: 10 },
-      { name: 'At work', text: 'lean back in a chair with your feet up and your eyes covered, and let the bell do the remembering.', minutes: 15 },
+      { name: 'Eyes-closed rest', builds: ['rest_without_guilt'], text: "if sleep won't come, resting with your eyes closed is still rest." },
+      { name: 'Ten minutes', builds: ['rest_short'], text: 'the shortest version, for when grogginess is a problem.', minutes: 10 },
+      { name: 'At work', builds: ['rest_short'], text: 'lean back in a chair with your feet up and your eyes covered, and let the bell do the remembering.', minutes: 15 },
     ],
     deeper: [
       'Notice which length leaves you clearest: 10, 15 or 20 minutes.',
@@ -184,6 +191,7 @@ const PRACTICES = [
     id: 'easy_walk', kind: 'activity', name: 'Easy Walk', scene: 'sky',
     tag: 'Outside · 10 to 30 minutes',
     ways: ['daytime', 'after_effort'], minutes: [10, 15, 20, 30], defaultMinutes: 15, deviceFree: true,
+    builds: ['body_clock', 'after_effort'],
     inApp: 'An easy walk, outdoors if you can, at a pace where you could chat.',
     goodFor: 'clearing your head, gentle recovery after training, and getting daylight.',
     steps: [
@@ -194,9 +202,9 @@ const PRACTICES = [
       'Before you finish, stand still for a few breaths and notice how your body feels.',
     ],
     variations: [
-      { name: 'Morning light', text: 'a walk soon after waking, outdoors, even on a cloudy day.' },
-      { name: 'After a meal', text: 'ten easy minutes after eating.', minutes: 10 },
-      { name: 'With company', text: 'walk and talk with someone, keeping it easy.' },
+      { name: 'Morning light', builds: ['body_clock'], text: 'a walk soon after waking, outdoors, even on a cloudy day.' },
+      { name: 'After a meal', builds: ['rest_short'], text: 'ten easy minutes after eating.', minutes: 10 },
+      { name: 'With company', builds: ['find_rest'], text: 'walk and talk with someone, keeping it easy.' },
     ],
     deeper: [
       'Leave the headphones at home now and then.',
@@ -211,6 +219,7 @@ const PRACTICES = [
     id: 'cool_down', kind: 'guided', name: 'Cool-Down', scene: 'peak',
     tag: 'After training · 5 to 10 minutes',
     ways: ['after_effort'], minutes: [5, 8, 10], defaultMinutes: 8,
+    builds: ['after_effort', 'notice_fatigue'],
     inApp: 'Ease off gradually after hard effort, then notice what your body needs next.',
     goodFor: 'the end of a hard workout, a match, or a physically demanding day.',
     steps: [
@@ -222,9 +231,9 @@ const PRACTICES = [
     ],
     returnCue: null,
     variations: [
-      { name: 'Short cool-down', text: 'two minutes of easy movement and five long breaths out.', minutes: 5 },
-      { name: 'After a match', text: 'add a few minutes of easy jogging or walking before you stop.' },
-      { name: 'Team cool-down', text: 'do it together and talk through one thing that went well.' },
+      { name: 'Short cool-down', builds: ['after_effort'], text: 'two minutes of easy movement and five long breaths out.', minutes: 5 },
+      { name: 'After a match', builds: ['after_effort'], text: 'add a few minutes of easy jogging or walking before you stop.' },
+      { name: 'Team cool-down', builds: ['find_rest'], text: 'do it together and talk through one thing that went well.' },
     ],
     deeper: [
       'Notice which parts of you tighten most after training, and give them a little more time.',
@@ -238,6 +247,7 @@ const PRACTICES = [
     id: 'gentle_mobility', kind: 'guided', name: 'Gentle Mobility', scene: 'bamboo',
     tag: 'Moving · 5 to 15 minutes',
     ways: ['after_effort'], minutes: [5, 10, 15], defaultMinutes: 10,
+    builds: ['after_effort', 'notice_fatigue'],
     inApp: 'Slow, easy movement through your joints, to loosen up after training or long sitting.',
     goodFor: 'stiff mornings, rest days, and long days at a desk.',
     steps: [
@@ -250,9 +260,9 @@ const PRACTICES = [
     ],
     returnCue: 4,
     variations: [
-      { name: 'Morning', text: 'a few minutes on waking, before the day gets going.' },
-      { name: 'At your desk', text: 'seated circles for the neck, shoulders, wrists and ankles.', minutes: 5 },
-      { name: 'Rest day', text: 'a slower, longer version, with a few minutes of easy walking first.' },
+      { name: 'Morning', builds: ['body_clock'], text: 'a few minutes on waking, before the day gets going.' },
+      { name: 'At your desk', builds: ['rest_short'], text: 'seated circles for the neck, shoulders, wrists and ankles.', minutes: 5 },
+      { name: 'Rest day', builds: ['rest_without_guilt'], text: 'a slower, longer version, with a few minutes of easy walking first.' },
     ],
     deeper: [
       'Move more slowly than seems necessary, and notice where each movement begins.',
@@ -629,6 +639,9 @@ export default {
   accent: '#A5B4FC',
   accentStrong: '#818CF8',
   scene: 'pool',
+  // How the Path is drawn: its abilities grow in a moonlit garden.
+  look: 'grove',
+  completionWord: 'restful',
   time: 'A few minutes, most days or evenings',
   contentStatus: 'approved',
   sourcesVerified: true,

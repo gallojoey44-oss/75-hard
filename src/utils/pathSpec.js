@@ -11,7 +11,7 @@
  * new framework code, to be built — unless it uses a practice kind that has no
  * runner yet, which `available: true` refuses.
  */
-import { STAGE_IDS, PRACTICE_KINDS, RUNNABLE_KINDS, TOOL_KINDS, AREAS } from '../data/paths/framework.js';
+import { STAGE_IDS, PRACTICE_KINDS, RUNNABLE_KINDS, TOOL_KINDS, AREAS, LOOKS } from '../data/paths/framework.js';
 
 const ACTION_RE = /^(ways|tools|variations|tool:[\w-]+|practice:[\w-]+|way:[\w-]+)$/;
 
@@ -54,6 +54,8 @@ export function validatePathSpec(spec, { runnable = spec?.available !== false } 
   need(Array.isArray(spec.skills) && spec.skills.length >= 3, 'needs at least three skills');
   need(['approved', 'draft', 'outline'].includes(spec.contentStatus), 'contentStatus must be approved, draft or outline');
   need(typeof spec.sourcesVerified === 'boolean', 'sourcesVerified must say whether research sources were checked');
+  if (spec.look != null) need(Object.prototype.hasOwnProperty.call(LOOKS, spec.look), `unknown look "${spec.look}"`);
+  if (spec.completionWord != null) need(typeof spec.completionWord === 'string' && /^[a-z]+$/.test(spec.completionWord), 'completionWord must be one lowercase word');
 
   // Ways and practices
   const ways = spec.ways || [];
@@ -67,6 +69,8 @@ export function validatePathSpec(spec, { runnable = spec?.available !== false } 
     for (const pid of w.practices || []) need(practiceIds.has(pid), `way "${w.id}" lists unknown practice "${pid}"`);
     if (w.first) need((spec.firstSessions || []).some(f => f.id === w.first && f.way === w.id), `way "${w.id}" has no first session "${w.first}"`);
     need(w.first || (w.practices || []).length === 0, `way "${w.id}" has practices but no first experience`);
+    if (w.when != null) need(['day', 'evening'].includes(w.when), `way "${w.id}" has unknown when "${w.when}"`);
+    if (w.bedtime != null) need(typeof w.bedtime === 'boolean', `way "${w.id}" bedtime must be true or false`);
   }
   need(ways.some(w => w.first), 'at least one way must offer a first experience');
 
@@ -93,6 +97,15 @@ export function validatePathSpec(spec, { runnable = spec?.available !== false } 
       for (const b of p.blocks || []) need(b.name && (b.reps || b.seconds) && b.sets, `${where} has a block without name, sets and reps or time`);
     }
     for (const n of p.notes || []) need((spec.notes || []).some(x => x.id === n), `${where} points at unknown note "${n}"`);
+    // What a practice and its techniques build. Links describe; they never gate.
+    const known = (id) => (spec.abilities || []).some(a => a.id === id);
+    for (const a of p.builds || []) need(known(a), `${where} builds unknown ability "${a}"`);
+    for (const v of p.variations || []) {
+      need(v && v.name && v.text, `${where} has a variation without a name and text`);
+      for (const a of v?.builds || []) need(known(a), `${where} technique "${v.name}" builds unknown ability "${a}"`);
+    }
+    const keys = (p.variations || []).map(v => String(v?.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+    need(new Set(keys).size === keys.length, `${where} has two techniques with the same name`);
   }
 
   for (const f of spec.firstSessions || []) {

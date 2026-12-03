@@ -18,8 +18,11 @@ import {
   lastActivity, practisedOn, welcomeBackDue, preferredPractice, preferredMinutes, nextPassage,
   visiblePassages, visibleWays, visiblePractices, visibleReasons, shouldAskFeeling, abilityToAsk, maySuggest,
   markSuggested, milestones, isRhythmDay, weekdayOf, daysBetween, firstSessionFor, planVerb,
+  variationKey, getVariation, buildsOf, abilityBuilders, triedTechniques, practicedAbilities, recommendedAbility,
+  towardAbility, setToward, suggestedTechnique, abilityStatus, markExperience, experienceKey, waySuits, defaultWay,
+  isBedtime, setPendingReflection, clearPendingReflection, pendingReflectionDue, getPractice, getAbility,
 } from '../src/utils/paths.js';
-import { buildTimeline, cueAt, endLine } from '../src/utils/pathSession.js';
+import { buildTimeline, cueAt, endLine, orbAt } from '../src/utils/pathSession.js';
 
 /**
  * Paths of Growth: one framework, three Paths.
@@ -365,6 +368,159 @@ for (const f of comps) {
   check(`${f} imports no XP module`, xpImports.length === 0, xpImports.join(','));
   check(`${f} names no Path`, !/calm_mind|calmMind|CALM_MIND|'recovery'|'wisdom'/.test(src));
 }
+// ── 12. Under the night sky: abilities, techniques, bedtime ───────────────
+console.log('\n── 12. Abilities, techniques and bedtime (the redesign)');
+for (const p of THREE) {
+  check(`${p.shortName}: every practice says what it builds, from its own abilities`, p.practices.every(x => (x.builds || []).length >= 1 && x.builds.every(id => getAbility(p, id))));
+  check(`${p.shortName}: every technique says what it builds`, p.practices.every(x => x.variations.every(v => (v.builds || []).length >= 1 && v.builds.every(id => getAbility(p, id)))));
+  const unbuilt = p.abilities.filter(a => { const b = abilityBuilders(p, a.id, true); return !b.practices.length && !b.tools.length; }).map(a => a.id);
+  check(`${p.shortName}: every ability has something that builds it, except choosing and practicing on your own`, unbuilt.every(id => /^(choose_|find_|on_your_own|recover_own|wisdom_own)/.test(id)), unbuilt.join());
+  check(`${p.shortName}: a look of its own`, ['stars', 'grove', 'ink'].includes(p.look) && typeof p.completionWord === 'string');
+}
+check('each Path is drawn its own way', new Set(THREE.map(p => p.look)).size === 3);
+check('a technique\'s id is its name, as a slug', variationKey({ name: 'Longer breath out' }) === 'longer_breath_out' && variationKey({ name: "Franklin's questions" }) === 'franklin_s_questions');
+check('a technique adds what it builds to its practice\'s', buildsOf(calmMind, 'breath_focus', 'noting').join() === 'settle,come_back,name_feeling' && buildsOf(calmMind, 'breath_focus').join() === 'settle,come_back');
+{
+  const b = abilityBuilders(calmMind, 'name_feeling');
+  check('what builds an ability: its techniques and tools', b.practices.some(x => x.practice.id === 'breath_focus' && x.variation?.name === 'Noting') && b.tools.some(t => t.id === 'name_it'));
+}
+
+// One ability is suggested; nothing has to be chosen first.
+check('a Path not yet started suggests what its first practice builds: Calm Mind, Settle on purpose', recommendedAbility(calmMind, null)?.id === 'settle');
+check('…Wisdom, Read slowly', recommendedAbility(wisdom, null)?.id === 'read_slowly');
+let st = freshPathState('sitting', T);
+check('a fresh Path suggests the earliest ability its practice builds', towardAbility(calmMind, st)?.ability.id === 'settle' && towardAbility(calmMind, st)?.chosen === false);
+st = setAbility(calmMind, st, 'settle', 'yes', T);
+check('once recognized, the suggestion moves on, still in Discover', towardAbility(calmMind, st)?.ability.id === 'find_practice');
+st = setToward(calmMind, st, 'pause', day(1));
+check('the person can choose any ability, at any stage, any time', towardAbility(calmMind, st)?.ability.id === 'pause' && towardAbility(calmMind, st)?.chosen === true && st.toward.on === day(1));
+st = setToward(calmMind, st, null, day(1));
+check('…and go back to the suggestion', towardAbility(calmMind, st)?.chosen === false);
+st = setToward(calmMind, st, 'pause', day(1));
+st = setAbility(calmMind, st, 'pause', 'yes', day(2));
+check('recognizing the chosen ability lets the suggestion take over again', st.toward === null && towardAbility(calmMind, st)?.chosen === false);
+check('a bad ability id changes nothing', setToward(calmMind, st, 'nope', T) === st);
+{
+  const deep = moveStage(calmMind, freshPathState('sitting', T), 'deepen', T);
+  check('a person who chose Deepen is suggested Deepen abilities first', getAbility(calmMind, recommendedAbility(calmMind, deep)?.id)?.stage === 'deepen');
+  const all = calmMind.abilities.reduce((s, a) => setAbility(calmMind, s, a.id, 'yes', T), freshPathState('sitting', T));
+  check('with every ability recognized there is nothing left to suggest', towardAbility(calmMind, all) === null);
+}
+// No counts: an ability can be recognized with no practice at all, and nothing is locked.
+{
+  const none = setAbility(wisdom, freshPathState('reading', T), 'wisdom_own', 'yes', T);
+  check('an Embrace ability can be recognized on day one, with no sessions', none.abilities.wisdom_own?.status === 'yes' && none.sessions.length === 0);
+  check('every practice and technique is open to begin with no history', calmMind.practices.every(p => getPractice(calmMind, p.id)) && !('locked' in calmMind.practices[0]));
+}
+
+// Techniques: suggested when they build what's being worked toward.
+{
+  const s0 = setToward(calmMind, freshPathState('sitting', T), 'name_feeling', T);
+  const bf = getPractice(calmMind, 'breath_focus');
+  check('Breath Focus, working toward naming feelings: the Noting technique', suggestedTechnique(calmMind, s0, bf, 'name_feeling')?.name === 'Noting');
+  check('…none while Keep it simple is on', suggestedTechnique(calmMind, { ...s0, keepSimple: true }, bf, 'name_feeling') === null);
+  check('…and none when the practice itself already builds it', suggestedTechnique(calmMind, s0, bf, 'settle') === null);
+  const rec = sessionRecord({ practiceId: 'breath_focus', variationId: 'noting', today: T });
+  check('a session records the technique used', rec.variationId === 'noting' && sessionRecord({ practiceId: 'breath_focus', today: T }).variationId === null);
+  const s1 = addSession(s0, rec);
+  check('tried techniques are read from sessions', triedTechniques(s1).has('breath_focus:noting') && triedTechniques(s0).size === 0);
+  check('what was practiced builds toward its abilities (descriptive only)', practicedAbilities(calmMind, s1).has('name_feeling') && practicedAbilities(calmMind, s1).has('settle'));
+  const used = addToolUse(freshPathState('sitting', T), 'pause', T);
+  check('a tool counts toward what it builds', practicedAbilities(calmMind, used).has('pause'));
+  check('status: recognized, toward, practicing, ahead', abilityStatus(calmMind, setAbility(calmMind, s1, 'settle', 'yes', T), 'settle') === 'recognized'
+    && abilityStatus(calmMind, s1, 'name_feeling', { toward: 'name_feeling' }) === 'toward'
+    && abilityStatus(calmMind, s1, 'come_back') === 'practicing' && abilityStatus(calmMind, s1, 'choose_help') === 'ahead');
+  check('getVariation finds a technique by its id', getVariation(bf, 'noting')?.name === 'Noting' && getVariation(bf, 'nope') === null);
+}
+
+// Refinements for later ("experiences"): the person's own mark, nothing more.
+{
+  const k = experienceKey('breath_focus', 2);
+  const a = markExperience(freshPathState('sitting', T), k, T);
+  check('a refinement can be marked tried, and unmarked', a.experiences[k] === T && !markExperience(a, k, T, false).experiences[k]);
+}
+
+// When a way suits, and bedtime.
+check('a day way suits the daytime, an evening way the evening', waySuits({ when: 'day' }, 10) && !waySuits({ when: 'day' }, 21) && waySuits({ when: 'evening' }, 22) && waySuits({ when: 'evening' }, 2) && waySuits({}, 3));
+check("the library's Begin: Recovery winds down in the evening", defaultWay(recovery, false, 21)?.id === 'evening');
+check('…and rests by day', defaultWay(recovery, false, 11)?.id === 'daytime');
+check('…Calm Mind and Wisdom begin the same way at any hour', defaultWay(calmMind, false, 3)?.id === 'sitting' && defaultWay(wisdom, false, 22)?.id === 'reading');
+check("…with faith off, never a faith way", defaultWay(calmMind, false, 9)?.faithOnly !== true);
+check('an Evening Body Scan at night is a bedtime practice', isBedtime(recovery, 'evening_scan', 'evening', 22) && isBedtime(recovery, 'bed_breathing', null, 23));
+check('…but not at noon, and an easy walk never is', !isBedtime(recovery, 'evening_scan', 'evening', 12) && !isBedtime(recovery, 'easy_walk', 'daytime', 22));
+check('Calm Mind and Wisdom have no bedtime practices', ['body_scan', 'breath_focus'].every(id => !isBedtime(calmMind, id, null, 22)) && !isBedtime(wisdom, 'evening_review', 'writing', 22));
+{
+  const night = addSession(freshPathState('evening', T), sessionRecord({ practiceId: 'evening_scan', way: 'evening', today: T, id: 'night1' }));
+  const p = setPendingReflection(night, 'night1', T, true);
+  check('a bedtime practice keeps its questions for the morning', p.pendingReflection?.sessionId === 'night1' && p.pendingReflection.ask === true);
+  check('…not the same night', pendingReflectionDue(p, T) === null);
+  check('…the next morning', pendingReflectionDue(p, day(1))?.id === 'night1');
+  check('…and after a few days it is simply let go', pendingReflectionDue(p, day(4)) === null && pendingReflectionDue(p, day(3))?.id === 'night1');
+  check('answering or dismissing clears it', clearPendingReflection(p).pendingReflection === null);
+}
+
+// Older saved Paths read safely with the new fields.
+{
+  const old = { version: 1, focus: 'calm_mind', calm_mind: { startedOn: T, way: 'sitting', sessions: [{ id: 'x', date: T, practiceId: 'breath_focus' }], abilities: { settle: { status: 'yes', on: T } } } };
+  const s2 = pathState(old, 'calm_mind');
+  check('a Path saved before the redesign reads with no focus ability, no pending question, no refinements, sound off', s2.toward === null && s2.pendingReflection === null && JSON.stringify(s2.experiences) === '{}' && s2.sound === 'off');
+  check('…keeping everything it had', s2.sessions.length === 1 && s2.abilities.settle.status === 'yes' && towardAbility(calmMind, s2)?.ability.id !== 'settle');
+  check('…and nothing is written back by reading it', JSON.stringify(old.calm_mind).indexOf('toward') === -1);
+}
+
+// Guided timelines with a technique.
+{
+  const bf = getPractice(calmMind, 'breath_focus');
+  const noting = getVariation(bf, 'noting');
+  const full = buildTimeline({ practice: bf, minutes: 10, guidance: 'full', technique: noting });
+  const tc = full.find(c => c.technique);
+  check('Full guidance brings the technique in after the opening steps', !!tc && tc.label === 'Noting' && /^When you drift/.test(tc.text) && tc.at > 0);
+  check('…and names it under each return', full.filter(c => c.returnCue).every(c => c.sub === 'Noting'));
+  const light = buildTimeline({ practice: bf, minutes: 10, guidance: 'light', technique: noting });
+  check('Light guidance names it too', light.some(c => c.technique) && light.some(c => c.sub === 'Noting'));
+  check('Bells only stays silent', buildTimeline({ practice: bf, minutes: 10, guidance: 'bells', technique: noting }).length === 0);
+  const longer = getVariation(bf, 'longer_breath_out');
+  const lt = buildTimeline({ practice: bf, minutes: 10, guidance: 'full', technique: longer });
+  check('a paced technique opens the session with its breath', lt.find(c => c.technique)?.at === 0 && lt.filter(c => c.at === 0).length === 1);
+  check('…and the breathing orb shows for its first minutes only', orbAt({ cue: cueAt(lt, 30), practice: bf, technique: longer, guidance: 'full', elapsedSec: 30 })?.pace.out === 6
+    && orbAt({ cue: cueAt(lt, 400), practice: bf, technique: longer, guidance: 'full', elapsedSec: 400 }) === null);
+  const scan = getPractice(calmMind, 'body_scan');
+  const bed = getVariation(scan, 'bedtime_scan');
+  const bt = buildTimeline({ practice: scan, minutes: 10, guidance: 'full', technique: bed });
+  check('the bedtime scan has no closing cue: the session simply ends', !bt.some(c => c.text === scan.steps.at(-1)) && buildTimeline({ practice: scan, minutes: 10, guidance: 'full' }).some(c => c.text === scan.steps.at(-1)));
+  const bb = getPractice(recovery, 'bed_breathing');
+  check('a paced practice keeps its orb; a technique can slow it', orbAt({ cue: null, practice: bb, guidance: 'full', elapsedSec: 5 })?.pace.out === 6
+    && orbAt({ cue: null, practice: bb, technique: getVariation(bb, 'longer_breath_out'), guidance: 'full', elapsedSec: 5 })?.pace.out === 8);
+}
+
+// The format check knows the new fields.
+{
+  const bad = { ...calmMind, look: 'neon', practices: calmMind.practices.map((p, i) => (i ? p : { ...p, builds: ['flying'] })) };
+  const probs = validatePathSpec(bad);
+  check('the format check catches an unknown look and an unknown ability built', probs.some(x => /unknown look/.test(x)) && probs.some(x => /builds unknown ability "flying"/.test(x)));
+  const badWay = { ...recovery, ways: recovery.ways.map(w => (w.id === 'evening' ? { ...w, when: 'midnight' } : w)) };
+  check('…and a way with an unknown time of day', validatePathSpec(badWay).some(x => /unknown when "midnight"/.test(x)));
+}
+
+// The framework's new words keep the Paths promises.
+{
+  const words = stringsOf({ LOOKS: F.LOOKS, TOWARD: F.TOWARD_COPY, EXPLORE: F.EXPLORE_COPY, MENU: F.MENU_COPY, PRACTICE: F.PRACTICE_COPY, BEDTIME: F.BEDTIME_COPY, SESSION: F.SESSION_COPY, LIB: F.LIBRARY_COPY, COMPLETION: F.COMPLETION_COPY, SOUNDS: F.SOUNDS });
+  const banned = [/level up/i, /\bunlock/i, /streak broken/i, /you missed/i, /you failed/i, /\bpoints?\b/i, /\bscore/i, /\bearn/i];
+  const hit = words.find(w => banned.some(re => re.test(w)));
+  check('no unlocking, points, scores or missed days in the new copy', !hit, hit || '');
+  check('XP is named only to say there is none', words.filter(w => /\bXP\b/.test(w)).every(w => /No XP/.test(w)));
+  check('completion words are words, not numbers: "Ten quiet minutes."', F.COMPLETION_COPY.title(10, 'quiet') === 'Ten quiet minutes.' && F.COMPLETION_COPY.title(1, 'restful') === 'One restful minute.' && F.COMPLETION_COPY.title(45, 'unhurried') === '45 unhurried minutes.');
+  check('ambient sound: off, rain, wind, water, nature; off unless chosen', F.SOUNDS.map(x => x.id).join() === 'off,rain,wind,water,nature' && freshPathState(null, T).sound === 'off');
+}
+
+// No narration of any kind: nothing in Paths speaks or plays a recording.
+{
+  const files = [...readdirSync(join(root, 'src/components/paths')).map(f => `src/components/paths/${f}`), 'src/utils/ambientSound.js', 'src/utils/pathSession.js'];
+  const voice = files.filter(f => /speechSynthesis|SpeechSynthesisUtterance|new Audio\(|<audio|\.(mp3|m4a|wav|ogg|aac)\b/.test(read(f)));
+  check('no narration: no speech synthesis, no recordings, no audio files', voice.length === 0, voice.join());
+  check('ambient sound is made on the phone, from a tap, and fails quietly', /unlockAudio/.test(read('src/utils/ambientSound.js')) && /catch/.test(read('src/utils/ambientSound.js')));
+}
+
 const rate = read('src/utils/forgeDailyRate.js');
 check('the Forge Daily rate helper only reads', !/set[A-Z]\w*\(|saveLS|localStorage/.test(rate));
 

@@ -83,6 +83,7 @@ const PRACTICES = [
     id: 'breath_focus', kind: 'guided', name: 'Breath Focus', scene: 'lake',
     tag: 'Sitting · 3 to 20 minutes · the core practice',
     ways: ['sitting'], minutes: [3, 5, 10, 15, 20], defaultMinutes: 5,
+    builds: ['settle', 'come_back'],
     inApp: 'Rest your attention on your breathing. When it wanders, come back.',
     goodFor: 'settling down, training attention, and a simple daily anchor.',
     steps: [
@@ -95,10 +96,10 @@ const PRACTICES = [
     ],
     returnCue: 4,
     variations: [
-      { name: 'Counting', text: 'count each breath out from one to ten, then start again. If you lose count, start at one.' },
-      { name: 'Longer breath out', text: 'for the first few minutes, breathe in for about four and out for about six.' },
-      { name: 'Eyes open', text: 'a soft gaze at the floor. This helps if closing your eyes feels uneasy or sleepy.' },
-      { name: 'Noting', text: 'when you drift, give it a quiet one-word label, such as "thinking", "planning" or "hearing", then return.' },
+      { name: 'Counting', builds: ['come_back'], text: 'count each breath out from one to ten, then start again. If you lose count, start at one.' },
+      { name: 'Longer breath out', builds: ['settle'], orb: { in: 4, out: 6 }, orbFor: 180, text: 'for the first few minutes, breathe in for about four and out for about six.' },
+      { name: 'Eyes open', builds: ['stay_with'], text: 'a soft gaze at the floor. This helps if closing your eyes feels uneasy or sleepy.' },
+      { name: 'Noting', builds: ['name_feeling'], text: 'when you drift, give it a quiet one-word label, such as "thinking", "planning" or "hearing", then return.' },
     ],
     deeper: [
       'Notice the small pause at the end of each breath out.',
@@ -114,6 +115,8 @@ const PRACTICES = [
     id: 'body_scan', kind: 'guided', name: 'Body Scan', scene: 'pool',
     tag: 'Sitting or lying down · 5 to 20 minutes',
     ways: ['sitting'], minutes: [5, 10, 15, 20], defaultMinutes: 10,
+    visual: 'scan',
+    builds: ['notice_early', 'slow_down'],
     inApp: "Move your attention slowly through your body and notice what's there.",
     goodFor: 'winding down, noticing tension, bedtime routines, and learning your early signs of stress.',
     steps: [
@@ -126,9 +129,9 @@ const PRACTICES = [
     ],
     returnCue: 3,
     variations: [
-      { name: 'Quick scan, 3 minutes', text: 'feet, belly, shoulders, face.', minutes: 3 },
-      { name: 'Bedtime scan', text: 'in bed, with no closing cue. The screen dims and the session simply ends.' },
-      { name: 'Tension check', text: 'only the places you usually hold tension, such as the jaw, shoulders, hands and stomach.' },
+      { name: 'Quick scan, 3 minutes', builds: ['notice_early'], text: 'feet, belly, shoulders, face.', minutes: 3 },
+      { name: 'Bedtime scan', builds: ['settle'], dims: true, text: 'in bed, with no closing cue. The screen dims and the session simply ends.' },
+      { name: 'Tension check', builds: ['notice_early'], text: 'only the places you usually hold tension, such as the jaw, shoulders, hands and stomach.' },
     ],
     deeper: [
       'Go slower. Notice finer detail, finger by finger.',
@@ -142,6 +145,7 @@ const PRACTICES = [
     id: 'listening', kind: 'guided', name: 'Listening', scene: 'sky',
     tag: 'Sitting, or outside · 3 to 15 minutes',
     ways: ['sitting', 'outside'], minutes: [3, 5, 10, 15], defaultMinutes: 5,
+    builds: ['come_back', 'stay_with'],
     inApp: 'Let sounds come to you: near and far, starting and stopping.',
     goodFor: 'anyone who finds watching the breath uncomfortable, noisy places, and feeling present.',
     steps: [
@@ -153,9 +157,9 @@ const PRACTICES = [
     ],
     returnCue: 4,
     variations: [
-      { name: 'Outdoors', text: 'birds, wind, traffic, voices.' },
-      { name: 'One piece of music', text: 'listen to a whole track, start to finish, doing nothing else.' },
-      { name: 'Sound and silence', text: 'notice the quiet between sounds.' },
+      { name: 'Outdoors', builds: ['stay_with'], text: 'birds, wind, traffic, voices.' },
+      { name: 'One piece of music', builds: ['stay_with'], text: 'listen to a whole track, start to finish, doing nothing else.' },
+      { name: 'Sound and silence', builds: ['come_back'], text: 'notice the quiet between sounds.' },
     ],
     deeper: [
       'Widen your attention to everything at once: sounds, body sensations and thoughts, coming and going. This open awareness is the widest form of the practice.',
@@ -167,6 +171,7 @@ const PRACTICES = [
     id: 'composure', kind: 'guided', name: 'Composure Rehearsal', scene: 'peak',
     tag: "Sitting · 5 to 10 minutes · Forge's Inner Vision, applied to real life",
     ways: ['sitting'], minutes: [2, 5, 10], defaultMinutes: 5,
+    builds: ['pause', 'notice_early'],
     inApp: 'Rehearse a hard moment calmly, including how you recover if it goes wrong.',
     goodFor: 'preparing for a difficult conversation, a presentation, a competition or an appointment you dread.',
     steps: [
@@ -179,9 +184,9 @@ const PRACTICES = [
     ],
     returnCue: null,
     variations: [
-      { name: 'Two-minute version', text: 'just before you walk in.', minutes: 2 },
-      { name: 'Looking back', text: 'replay a moment that went badly and rehearse a better response for next time, without criticizing yourself.' },
-      { name: 'Training and sport', text: 'rehearse the hardest rep, the final stretch or the pressure point.' },
+      { name: 'Two-minute version', builds: ['pause'], text: 'just before you walk in.', minutes: 2 },
+      { name: 'Looking back', builds: ['pause'], text: 'replay a moment that went badly and rehearse a better response for next time, without criticizing yourself.' },
+      { name: 'Training and sport', builds: ['settle'], text: 'rehearse the hardest rep, the final stretch or the pressure point.' },
     ],
     deeper: [
       'Include the physical feelings of stress in the scene, and rehearse breathing through them.',
@@ -194,6 +199,7 @@ const PRACTICES = [
     id: 'moving_stillness', kind: 'guided', name: 'Moving Stillness', scene: 'bamboo',
     tag: "Moving · 5 to 20 minutes · Forge's existing practice",
     ways: ['moving'], minutes: [3, 5, 10, 15, 20], defaultMinutes: 5,
+    builds: ['settle', 'notice_early'],
     inApp: 'Slow, deliberate stretching with your full attention on breath and body.',
     goodFor: 'restless days, stiff bodies, and anyone who dislikes sitting still.',
     steps: [
@@ -207,10 +213,10 @@ const PRACTICES = [
     deviceFree: true,
     returnCue: 4,
     variations: [
-      { name: 'At your desk, 3 minutes', text: 'seated stretches for the neck, shoulders, back and wrists.', minutes: 3 },
-      { name: 'Morning flow', text: 'a little brisker, to wake up.' },
-      { name: 'Evening wind-down', text: 'slower, with longer holds.' },
-      { name: 'Slow flowing movement', text: 'in the style of tai chi.' },
+      { name: 'At your desk, 3 minutes', builds: ['slow_down'], text: 'seated stretches for the neck, shoulders, back and wrists.', minutes: 3 },
+      { name: 'Morning flow', builds: ['notice_early'], text: 'a little brisker, to wake up.' },
+      { name: 'Evening wind-down', builds: ['slow_down'], text: 'slower, with longer holds.' },
+      { name: 'Slow flowing movement', builds: ['stay_with'], text: 'in the style of tai chi.' },
     ],
     deeper: [
       'Move more slowly than seems necessary.',
@@ -225,6 +231,7 @@ const PRACTICES = [
     id: 'walking', kind: 'guided', name: 'Walking with Attention', scene: 'sky',
     tag: "Moving or outside · 5 to 30 minutes · includes Forge's Open Sky",
     ways: ['moving', 'outside'], minutes: [5, 10, 15, 20, 30], defaultMinutes: 10,
+    builds: ['come_back', 'stay_with'],
     inApp: 'Walk a little slower than usual and pay attention to walking.',
     goodFor: "people who can't sit still, getting outside, and turning a walk you already take into practice.",
     steps: [
@@ -238,9 +245,9 @@ const PRACTICES = [
     deviceFree: true,
     returnCue: 4,
     variations: [
-      { name: 'Indoors', text: 'walk 10 to 15 steps, turn slowly, and walk back.' },
-      { name: 'Open Sky', text: 'outdoors, find five things you can see, four you can hear and three you can feel.' },
-      { name: 'On your commute', text: 'one stretch of a walk you already make.' },
+      { name: 'Indoors', builds: ['come_back'], text: 'walk 10 to 15 steps, turn slowly, and walk back.' },
+      { name: 'Open Sky', builds: ['stay_with'], text: 'outdoors, find five things you can see, four you can hear and three you can feel.' },
+      { name: 'On your commute', builds: ['on_your_own'], text: 'one stretch of a walk you already make.' },
     ],
     deeper: [
       'Try very slow steps, one breath per step.',
@@ -255,6 +262,7 @@ const PRACTICES = [
     id: 'prayerful_stillness', kind: 'guided', name: 'Prayerful Stillness', scene: 'lantern',
     tag: 'Sitting · 5 to 20 minutes',
     ways: ['prayer'], minutes: [5, 10, 15, 20], defaultMinutes: 5, faithOnly: true,
+    builds: ['settle', 'stay_with'],
     inApp: 'Rest in silence with a word or a short verse from your faith.',
     goodFor: 'people who want stillness to be part of their prayer life.',
     steps: [
@@ -266,9 +274,9 @@ const PRACTICES = [
     ],
     returnCue: 3,
     variations: [
-      { name: 'Slow reading', text: 'read a short passage slowly, twice. Sit with the word or phrase that stands out, then close in prayer.' },
-      { name: 'Breath prayer', text: 'a short phrase, half on the breath in and half on the breath out.' },
-      { name: 'Thanks in silence', text: 'sit quietly with one thing you\'re grateful for.' },
+      { name: 'Slow reading', builds: ['stay_with'], text: 'read a short passage slowly, twice. Sit with the word or phrase that stands out, then close in prayer.' },
+      { name: 'Breath prayer', builds: ['settle'], text: 'a short phrase, half on the breath in and half on the breath out.' },
+      { name: 'Thanks in silence', builds: ['stay_with'], text: 'sit quietly with one thing you\'re grateful for.' },
     ],
     deeper: ['Longer silences between returns to your word, and fewer words over time.'],
     ifNot: null,
@@ -652,6 +660,9 @@ export default {
   accent: '#6FD3BE',
   accentStrong: '#3FB79F',
   scene: 'lake',
+  // How the Path is drawn: its abilities are stars in a night sky.
+  look: 'stars',
+  completionWord: 'quiet',
   time: 'A few short sessions a week',
   contentStatus: 'approved',
   sourcesVerified: true,

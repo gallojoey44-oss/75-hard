@@ -91,6 +91,15 @@ export function freshPathState(wayId, today) {
     stage: null,
     stageMoves: [],
     stageOfferDeclined: null,
+    // The ability the person chose to work toward: { id, on }, or null for
+    // Forge's suggestion. Changing it costs nothing and gates nothing.
+    toward: null,
+    // A bedtime practice keeps its question for the morning: { sessionId, on }.
+    pendingReflection: null,
+    // Refinements for someone who stays with it, marked as tried: { key: date }.
+    experiences: {},
+    // Ambient sound during sessions, for this Path. Off unless chosen.
+    sound: 'off',
   };
 }
 
@@ -108,12 +117,17 @@ export function pathState(paths, id) {
   const base = freshPathState(s.way, s.startedOn || null);
   const arr = (v) => (Array.isArray(v) ? v : []);
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const rec = (v) => (v && typeof v === 'object' && !Array.isArray(v) && v.id ? v : null);
   return {
     ...base, ...s,
     sessions: arr(s.sessions), tools: arr(s.tools), moments: arr(s.moments),
     reflections: arr(s.reflections), abilityAsks: arr(s.abilityAsks), reasons: arr(s.reasons),
     abilities: obj(s.abilities), notesSeen: obj(s.notesSeen), passagesRead: obj(s.passagesRead),
     stageMoves: arr(s.stageMoves),
+    toward: rec(s.toward),
+    pendingReflection: s.pendingReflection && typeof s.pendingReflection === 'object' && s.pendingReflection.sessionId ? s.pendingReflection : null,
+    experiences: obj(s.experiences),
+    sound: typeof s.sound === 'string' ? s.sound : 'off',
   };
 }
 
@@ -178,7 +192,7 @@ const newId = (prefix) => `${prefix}_${Date.now().toString(36)}${(seq++).toStrin
  * One practice, as recorded. `seconds` is what the timer actually ran;
  * nothing judges it. `completed` only says whether a chosen length was reached.
  */
-export function sessionRecord({ practiceId, kind = 'guided', way = null, minutes = 0, seconds = 0, completed = false, first = false, offApp = false, stayedPast = false, passageId = null, today, id = null }) {
+export function sessionRecord({ practiceId, kind = 'guided', way = null, minutes = 0, seconds = 0, completed = false, first = false, offApp = false, stayedPast = false, passageId = null, variationId = null, today, id = null }) {
   return {
     id: id || newId('ses'),
     date: today,
@@ -192,6 +206,8 @@ export function sessionRecord({ practiceId, kind = 'guided', way = null, minutes
     offApp: !!offApp,
     stayedPast: !!stayedPast,
     passageId: passageId || null,
+    // The technique (a variation of the practice) chosen, if any.
+    variationId: variationId || null,
     liked: false,
     feeling: null,
     asked: false,
@@ -257,7 +273,10 @@ export function setAbility(spec, state, abilityId, status, today) {
   const abilities = { ...state.abilities };
   if (status === null) delete abilities[abilityId];
   else abilities[abilityId] = { status, on: today };
-  return { ...state, abilities };
+  // An ability the person was working toward, now theirs: the suggestion
+  // moves on to the next one, and they can still choose any other.
+  const toward = status === 'yes' && state.toward?.id === abilityId ? null : (state.toward ?? null);
+  return { ...state, abilities, toward };
 }
 
 export function markAbilityAsked(state, abilityId, today) {
@@ -581,4 +600,192 @@ export function firstSessionFor(spec, wayId) {
 /** The verb a plan uses, from the way someone practises: "sit", "wind down", "read". */
 export function planVerb(spec, wayId) {
   return getWay(spec, wayId)?.verb || spec?.planVerb || 'practice';
+}
+
+// ── Abilities, practices and techniques ─────────────────────────────────────
+// A practice declares the abilities it builds (`builds`), and so may each of
+// its variations: the techniques. The links describe; they never gate. Every
+// practice stays open, every technique can be tried at any time, and an
+// ability becomes the person's only when they recognize it in their own life.
+
+const DAY_HOURS = [5, 17];   // a way marked `when: 'day'` suits 5am–5pm; 'evening' the rest
+
+/** A technique's stable id within its practice: its name, as a slug. */
+export function variationKey(v) {
+  return v?.id || String(v?.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+export function getVariation(practice, key) {
+  if (!practice || !key) return null;
+  return (practice.variations || []).find(v => variationKey(v) === key) || null;
+}
+
+/** The abilities a practice builds, with a technique's own added. */
+export function buildsOf(spec, practiceId, variationId = null) {
+  const p = getPractice(spec, practiceId);
+  if (!p) return [];
+  const v = getVariation(p, variationId);
+  return [...new Set([...(p.builds || []), ...(v?.builds || [])])].filter(id => getAbility(spec, id));
+}
+
+/** Everything that builds an ability: practices, their techniques, and tools. */
+export function abilityBuilders(spec, abilityId, faithOn = false) {
+  const practices = [];
+  for (const p of visiblePractices(spec, faithOn)) {
+    if ((p.builds || []).includes(abilityId)) practices.push({ practice: p, variation: null });
+    for (const v of p.variations || []) {
+      if ((v.builds || []).includes(abilityId)) practices.push({ practice: p, variation: v });
+    }
+  }
+  const tools = (spec?.tools || []).filter(t => (t.builds || []).includes(abilityId));
+  return { practices, tools };
+}
+
+/** Techniques the person has tried, as `practiceId:variationId`. */
+export function triedTechniques(state) {
+  return new Set((state?.sessions || []).filter(s => s.variationId).map(s => `${s.practiceId}:${s.variationId}`));
+}
+
+/**
+ * Abilities the person has practiced toward: built by any practice,
+ * technique or tool they have used. Descriptive only; recognizing an ability
+ * never depends on it.
+ */
+export function practicedAbilities(spec, state) {
+  const out = new Set();
+  for (const s of state?.sessions || []) buildsOf(spec, s.practiceId, s.variationId).forEach(id => out.add(id));
+  for (const t of state?.tools || []) (getTool(spec, t.toolId)?.builds || []).forEach(id => out.add(id));
+  return out;
+}
+
+const stageIndex = (id) => STAGES.findIndex(s => s.id === id);
+
+/**
+ * The ability Forge suggests working toward: one the person hasn't
+ * recognized, from the stage they chose (then later stages, then earlier
+ * ones), preferring what their usual practice builds. A suggestion only:
+ * nothing is required before a first practice, and the person may choose any
+ * other at any time (`setToward`).
+ */
+export function recommendedAbility(spec, state, faithOn = false) {
+  const recognized = new Set(recognizedAbilities(spec, state));
+  const open = (spec?.abilities || []).filter(a => !recognized.has(a.id));
+  if (!open.length) return null;
+  // Not started yet: what the first practice it would begin with builds.
+  const way = state ? null : defaultWay(spec, faithOn);
+  const practice = state ? preferredPractice(spec, state, faithOn) : getPractice(spec, getFirstSession(spec, way?.first)?.practiceId);
+  const built = new Set(practice?.builds || []);
+  const here = stageIndex(stageOf(spec, state).id);
+  const order = (spec.abilities || []).map(a => a.id);
+  return [...open].sort((a, b) => {
+    const sa = stageIndex(a.stage); const sb = stageIndex(b.stage);
+    return ((sa < here) - (sb < here)) || (sa - sb) || (built.has(b.id) - built.has(a.id)) || (order.indexOf(a.id) - order.indexOf(b.id));
+  })[0];
+}
+
+/** What the person is working toward: { ability, chosen }, or null when every ability is theirs. */
+export function towardAbility(spec, state, faithOn = false) {
+  const chosen = state?.toward?.id ? getAbility(spec, state.toward.id) : null;
+  if (chosen && state.abilities?.[chosen.id]?.status !== 'yes') return { ability: chosen, chosen: true };
+  const rec = recommendedAbility(spec, state, faithOn);
+  return rec ? { ability: rec, chosen: false } : null;
+}
+
+/** Choose what to work toward, or `null` to follow Forge's suggestion again. */
+export function setToward(spec, state, abilityId, today) {
+  if (!state) return state;
+  if (abilityId === null) return { ...state, toward: null };
+  if (!getAbility(spec, abilityId)) return state;
+  return { ...state, toward: { id: abilityId, on: today } };
+}
+
+/**
+ * The technique to suggest with a practice: one that builds the ability being
+ * worked toward. None while "Keep it simple" or your own practice is on, and
+ * none when the practice itself already builds that ability.
+ */
+export function suggestedTechnique(spec, state, practice, abilityId) {
+  if (!practice || !abilityId || state?.keepSimple || state?.ownPractice) return null;
+  if ((practice.builds || []).includes(abilityId)) return null;
+  return (practice.variations || []).find(v => (v.builds || []).includes(abilityId)) || null;
+}
+
+/**
+ * Where an ability stands for this person: 'recognized' (theirs), 'toward'
+ * (what they're working toward), 'practicing' (something they've done builds
+ * it) or 'ahead'.
+ */
+export function abilityStatus(spec, state, abilityId, { toward = null, practiced = null } = {}) {
+  if (state?.abilities?.[abilityId]?.status === 'yes') return 'recognized';
+  if (toward && toward === abilityId) return 'toward';
+  const done = practiced || practicedAbilities(spec, state);
+  return done.has(abilityId) ? 'practicing' : 'ahead';
+}
+
+/** A refinement ("for someone who stays with it") as a stable key. */
+export const experienceKey = (practiceId, index) => `${practiceId}:${index}`;
+
+/** Mark a refinement tried, or not. Nothing depends on it. */
+export function markExperience(state, key, today, tried = true) {
+  const experiences = { ...(state?.experiences || {}) };
+  if (tried) experiences[key] = experiences[key] || today;
+  else delete experiences[key];
+  return { ...state, experiences };
+}
+
+// ── When a way suits, and bedtime ───────────────────────────────────────────
+
+/** Whether a way suits this hour: `when: 'day'` or `'evening'`, or any time. */
+export function waySuits(way, hour) {
+  if (!way?.when || !Number.isFinite(hour)) return true;
+  const day = hour >= DAY_HOURS[0] && hour < DAY_HOURS[1];
+  return way.when === 'day' ? day : way.when === 'evening' ? !day : true;
+}
+
+/**
+ * The way a first practice starts with, from the library's Begin: the first
+ * way (in the Path's own order) with a first experience that suits the hour.
+ */
+export function defaultWay(spec, faithOn = false, hour = new Date().getHours()) {
+  const ways = visibleWays(spec, faithOn).filter(w => w.first && getFirstSession(spec, w.first));
+  return ways.find(w => waySuits(w, hour)) || ways[0] || null;
+}
+
+/**
+ * A practice done at bedtime: one that belongs only to ways marked `bedtime`
+ * (or is started from one), done in the evening or the night. Its screen can
+ * dim, and its question waits for the morning.
+ */
+export function isBedtime(spec, practiceId, wayId = null, hour = new Date().getHours()) {
+  if (waySuits({ when: 'day' }, hour)) return false;
+  const holders = (spec?.ways || []).filter(w => (w.practices || []).includes(practiceId));
+  const way = getWay(spec, wayId);
+  if (way && holders.includes(way)) return !!way.bedtime;
+  return holders.length > 0 && holders.every(w => w.bedtime);
+}
+
+export const PENDING_REFLECTION_DAYS = 3;
+
+/**
+ * Keep a bedtime practice's questions for the morning. `ask`: whether "How
+ * was that?" was due, so the morning asks it no more often than usual.
+ */
+export function setPendingReflection(state, sessionId, today, ask = false) {
+  return { ...state, pendingReflection: { sessionId, on: today, ask: !!ask } };
+}
+
+export function clearPendingReflection(state) {
+  return state?.pendingReflection ? { ...state, pendingReflection: null } : state;
+}
+
+/**
+ * The bedtime practice to ask about now, or null: from a previous night,
+ * within a few days. One left longer is simply let go; nothing is owed.
+ */
+export function pendingReflectionDue(state, today) {
+  const pr = state?.pendingReflection;
+  if (!pr?.sessionId) return null;
+  const gap = daysBetween(pr.on, today);
+  if (!(gap >= 1) || gap > PENDING_REFLECTION_DAYS) return null;
+  return (state.sessions || []).find(s => s.id === pr.sessionId) || null;
 }
