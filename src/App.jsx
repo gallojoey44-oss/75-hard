@@ -407,8 +407,8 @@ function AppContent() {
   }
 
   // Paths open as a space of their own, like Letters: no new tab. `entry`
-  // may ask to start a practice straight away ({ start, minutes }) or to open
-  // a screen ({ screen }).
+  // may open one Path's tree ({ pathId }) or the library ({ library: true });
+  // by default the space opens on the Path Home shows.
   function openPaths(entry = null) {
     setSpace({ from: view === 'futureself' || view === 'paths' ? space.from : view, tab: null, paths: entry, opened: Date.now() });
     setView('paths');
@@ -425,7 +425,7 @@ function AppContent() {
             onReadPastSelf={() => setReveal({ profile: activeProfile, date: null, msg: null })}
           />
         )}
-        {view === 'today' && <DailyView editDayNum={null} setView={navigate} onOpenPaths={openPaths} />}
+        {view === 'today' && <DailyView editDayNum={null} setView={navigate} />}
         {view === 'insights'   && <InsightsView />}
         {view === 'challenges' && <ChallengesView setView={navigate} />}
         {view === 'settings'   && <SettingsView setView={navigate} onOpenFutureSelf={openFutureSelf} />}
@@ -442,7 +442,6 @@ function AppContent() {
             key={`${activeProfile}:${space.opened || 0}`}
             entry={space.paths}
             onBack={() => setView(space.from || 'home')}
-            onNavigate={(v) => navigate(v)}
             onChooseEveryday={() => startEveryday()}
           />
         )}

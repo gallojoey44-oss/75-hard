@@ -1,59 +1,54 @@
-# Paths of Growth
+# Paths of Growth: content
 
-Every Path is content in one shared format. The screens, the engine and the
-progression are the same for every Path; nothing in them names a Path.
+Each Path is one module here, in one shared shape, checked by
+`src/utils/pathSpec.js`. Adding a Path is writing a module and listing it in
+`index.js`; the screens need no new code.
 
-| File | What it holds |
-| --- | --- |
-| `framework.js` | What every Path shares: the four stages, the areas of life, practice and tool kinds, rhythm, the plan sentence, the journey, and the lines the framework speaks. Imports nothing. |
-| `calmMind.js`, `recovery.js`, `wisdom.js` | One Path each, as a default export in the shared format. Import nothing. |
-| `index.js` | The library: every Path, ordered by area of life. No Path is default or featured. |
-| `../../utils/pathSpec.js` | The format, checked: `validatePathSpec(spec)` returns a list of problems. |
-| `../../utils/paths.js` | The engine: state, focus, stages, milestones, when Forge asks. Reads content from the Path passed in. |
+## A Path is a skill tree
 
-## Adding a Path
+- **One root** (`kind: 'root'`, tier 0): finding a way into the practice that
+  the person enjoys.
+- **Three branches** (`branches`, names shown on the tree), each with four
+  skills at tiers 1 to 4. Tier 1 is a technique: something to do, so every
+  branch starts concrete.
+- **One mastery skill** (`kind: 'mastery'`, tier 5) that builds on the top
+  skill of all three branches.
+- `requires` lists the skills a skill builds on: the skill below it in its own
+  branch, and sometimes a skill from a neighbouring branch one tier down.
 
-1. Write a module beside these, in the same shape (the Recovery and Wisdom
-   modules are the most complete examples). Set `contentStatus: 'draft'` and
-   `sourcesVerified: false` until the content is approved and its sources are
-   checked.
-2. Add it to `index.js`.
-3. Run `node tests/run.mjs paths-unit`. The format check runs on every Path in
-   the library; an empty list of problems means the Path needs no new code.
+A skill opens once every skill it builds on is recognized. People recognize
+skills themselves ("That's me now"), when they are true in their own life:
+nothing opens with time, sessions, minutes or counts, and there is no XP, no
+streak and nothing to lose. Every skill can be read at any time, and nothing on
+the tree is needed to practice or to read the guide.
 
-## Sources and passages
+## Every skill says four things
 
-- Every Understanding note shows its evidence line and full sources in the
-  app. Once `sourcesVerified` is true, the format check refuses a note that
-  makes a research claim without a source; a note that makes none says so with
-  `research: false`.
-- A passage is either quoted or retold. A quotation is public domain in the US
-  and wherever protection lasts 70 years after the translator's death, and,
-  once `passagesVerified` is true, names what its wording was checked against
-  in `checked`. Where the wording can't be checked, or the translation is
-  still protected somewhere, the passage is retold in our own words with
-  `retold: true`, and the app says "retold in our words".
-- Scripture is quoted from the American Standard Version (1901). The King
-  James Version carries Crown rights in the UK.
+| Field      | Heading                | What it holds                                    |
+| ---------- | ---------------------- | ------------------------------------------------ |
+| `meaning`  | What it means          | the skill, in a sentence                         |
+| `develop`  | How to develop it      | one concrete thing to try in real life           |
+| `enjoy`    | Make it enjoyable      | a specific way to make practicing it a pleasure  |
+| `progress` | Signs of real progress | what improving looks like, and when it's yours   |
 
-A Path whose practices use a kind with no runner yet (`workout`, for Develop a
-Strong Body) passes the check as an outline (`validatePathSpec(spec, {
-runnable: false })`) but cannot be made available until that runner exists.
-`tests/fixtures/paths/strongBody.js` is such an outline, kept for the tests.
+`enjoy` is never a slogan: it names something to do (a setting, a pairing, a
+game, a way of noticing) that makes this practice more enjoyable. Optional:
+`label` (a shorter name for the tree), `faithDevelop` (shown only when faith
+is on), `note` (mastery: that practicing never waits for it), `passages`
+(the skill shows the Path's passages, one at a time).
 
-## What every Path must keep
+## The rest of a Path
 
-- Enjoyment first; choice, never a schedule; one practice can be enough.
-- Nothing is unlocked, scored or lost: no XP, no streaks, no counts that gate.
-  A stage changes only when the person chooses to move, forward or back.
-  The abilities they recognize in themselves can prompt an offer, which
-  "Not now" puts away; Forge never moves a stage itself. Milestones follow
-  what the person recognizes and chooses, never a count of sessions.
-- No answer is ever required. An ability question left unanswered counts
-  as asked, so it waits its week rather than returning after every practice.
-- Honest claims, with the strength of the evidence named.
-- Everything optional; notes and moments stay on the phone.
-- A crisis line in "Is this for you?", and safety that says when to stop.
+- `guide`: five short sections (ids `start`, `enjoy`, `better`, `progress`,
+  `everyday`), always open.
+- `safety`, `sources`, `honest`, `passages`: carried word for word from 4.4.0
+  in `verified.js`, where they were checked. Change a claim only with its
+  source.
 
-The format check refuses the worst breaches of these (promised benefits, XP or
-streak language, a Path marked default or featured).
+## Stored progress
+
+Recognized skills live in `profile.paths[pathId].abilities` as
+`{ status: 'yes', on: 'YYYY-MM-DD' }`, the same field 4.4.0 used, so the ten
+abilities of each 4.4.0 Path keep their ids and stay recognized. Techniques
+are new ids in the same map; 4.4.0 reads only its own ids, so the map stays
+readable by older versions and backups. Nothing else is written.

@@ -293,8 +293,7 @@ await seed({ me: segment(FD_META, 4), allDays: { me: fdDays(), girlfriend: {} } 
 const g0 = await lifetime();
 await tap('[data-testid="home-path-open"]');
 await tap('[data-testid="library-wisdom"]');
-await tap('[data-testid="try-reading"]');
-check('G: before a first practice on Forge Daily, the note offers Everyday beside Keep Forge Daily', (await count('[data-testid="fd-disclosure"]')) === 1
+check('G: opening a Path on Forge Daily, the note offers Everyday beside Keep Forge Daily', (await count('[data-testid="fd-disclosure"]')) === 1
   && /Forge Daily is separate/.test(await text('[data-testid="fd-disclosure"]')) && /Everyday keeps Today, the Daily Log and your Paths/.test(await text('[data-testid="everyday-offer"]'))
   && (await count('[data-testid="fd-keep"]')) === 1 && (await count('[data-testid="fd-switch-everyday"]')) === 1);
 check('G (decision 2): each choice says what it means — Keep: XP earned and what it can cost; Switch: nothing gained or lost, the streak ends',
@@ -306,7 +305,7 @@ check('G (decision 2): Switch to Everyday stays the highlighted choice',
   /highlighted/.test(await page.getAttribute('[data-testid="switch-means"]', 'class')) && /primary/.test(await page.getAttribute('[data-testid="fd-switch-everyday"]', 'class'))
   && /ghost/.test(await page.getAttribute('[data-testid="fd-keep"]', 'class')));
 await tap('[data-testid="fd-switch-everyday"]');
-check('G: Switch to Everyday goes straight on to the practice', (await count('[data-testid="path-session"]')) === 1);
+check('G: Switch to Everyday goes straight on to the Path', (await count('[data-testid="path-tree"]')) === 1 && (await count('[data-testid="fd-disclosure"]')) === 0);
 P = await prof();
 check('G: …and the profile is in Everyday, with today\'s log carried', P.activeChallenge?.templateId === 'forge_everyday' && (await store('allDays')).me[1]?.mood === 4);
 await page.locator('[aria-label="Close Paths"]').click().catch(() => {}); await page.waitForTimeout(300);
@@ -315,28 +314,25 @@ check('G: Lifetime XP unchanged', (await lifetime()) === g0, `${await lifetime()
 await seed({ me: segment(FD_META, 4), allDays: { me: fdDays(), girlfriend: {} } });
 await tap('[data-testid="home-path-open"]');
 await tap('[data-testid="library-wisdom"]');
-await tap('[data-testid="try-reading"]');
 await tap('[data-testid="fd-keep"]');
-check('G: Keep Forge Daily keeps it, and goes on to the practice', (await prof()).activeChallenge?.templateId === 'forge_daily' && (await count('[data-testid="path-session"]')) === 1
+check('G: Keep Forge Daily keeps it, and goes on to the Path', (await prof()).activeChallenge?.templateId === 'forge_daily' && (await count('[data-testid="path-tree"]')) === 1
   && (await prof()).paths?.disclosureSeenFor === d(-4));
 await page.locator('[aria-label="Close Paths"]').click().catch(() => {}); await page.waitForTimeout(300);
 await tap('[data-testid="home-path-open"]');
-const startBtn = page.locator('[data-testid="home-start"]');
-if (await startBtn.count()) { await startBtn.click(); await page.waitForTimeout(300); }
-check('G: the note is not repeated in the same Forge Daily period', (await count('[data-testid="fd-disclosure"]')) === 0);
+await tap('[data-testid="library-wisdom"]');
+check('G: the note is not repeated in the same Forge Daily period', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-tree"]')) === 1);
 // A new Forge Daily period brings it back once
 await page.evaluate((s) => { const p = JSON.parse(localStorage.getItem('profiles')); p.me.challengeStart = s; localStorage.setItem('profiles', JSON.stringify(p)); }, d(-1));
 await page.reload(); await page.waitForSelector('.dashboard', { timeout: 10000 }); await page.waitForTimeout(500);
 await tap('[data-testid="home-path-open"]');
-if (await page.locator('[data-testid="home-start"]').count()) { await tap('[data-testid="home-start"]'); }
+await tap('[data-testid="library-wisdom"]');
 check('G: a new Forge Daily period shows the note once more', (await count('[data-testid="fd-disclosure"]')) === 1);
 await page.locator('[aria-label="Close Paths"]').click().catch(() => {}); await page.waitForTimeout(300);
 // In Everyday there is nothing to disclose
 await seed({ me: segment(ED_META, 3, { tasks: FD_TASKS.map(t => ({ ...t, xp: 0, keystone: 0 })) }) });
 await tap('[data-testid="home-path-open"]');
 await tap('[data-testid="library-wisdom"]');
-await tap('[data-testid="try-reading"]');
-check('G: in Everyday, a first practice opens with no note at all', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-session"]')) === 1);
+check('G: in Everyday, a Path opens with no note at all', (await count('[data-testid="fd-disclosure"]')) === 0 && (await count('[data-testid="path-tree"]')) === 1);
 await page.locator('[aria-label="Close Paths"]').click().catch(() => {}); await page.waitForTimeout(300);
 
 // ══ H. Both profiles, a backup, 320px ═══════════════════════════════════════

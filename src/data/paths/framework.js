@@ -1,38 +1,32 @@
 /**
  * Paths of Growth — what every Path shares.
  *
- * A Path is content (see the Path modules beside this file). Everything here
- * is the framework's own: the four stages, guidance levels, the questions it
- * asks after a practice, rhythms, the areas the library is ordered by, and the
- * few lines the framework itself speaks. No Path is special in this file, and
- * nothing here earns or costs XP. It imports nothing.
+ * A Path is content: one skill tree (see the Path modules beside this file).
+ * Everything here is the framework's own: the shape every tree has, the areas
+ * the library is ordered by, the guide's five sections, and the few lines the
+ * framework itself speaks. No Path is special in this file, and nothing here
+ * earns or costs XP. It imports nothing.
  */
 
-// ── Progression ─────────────────────────────────────────────────────────────
-// Every Path has the same four stages. A person moves between them only by
-// choosing to: the abilities they recognize in themselves can prompt an offer,
-// never a move. Never from time, sessions or minutes, and never as a gate.
+// ── The shape of a tree ─────────────────────────────────────────────────────
+// Every Path grows the same way: one root skill (tier 0), three branches of
+// four skills each (tiers 1 to 4), and one mastery skill (tier 5) that builds
+// on the top skill of all three branches. A branch can lean on a neighbour:
+// a skill may also build on a skill from another branch, one tier down.
+//
+// A skill opens once every skill it builds on is recognized, and the person
+// recognizes skills themselves, when they are true in their own life. Nothing
+// opens with time, sessions, minutes or counts. Every skill can be read, and
+// tried in real life, at any time; nothing on the tree is needed to practice,
+// or to read the guide.
 
-export const STAGES = [
-  { id: 'discover', name: 'Discover', line: 'Finding a way to practice that you enjoy.' },
-  { id: 'establish', name: 'Establish', line: 'Making it part of ordinary days.' },
-  { id: 'deepen', name: 'Deepen', line: 'Bringing it into the moments that matter.' },
-  { id: 'embrace', name: 'Embrace', line: 'Your own practice, with Forge in the background.' },
-];
-export const STAGE_IDS = STAGES.map(s => s.id);
-export const STAGE_NOTE = "Nothing unlocks and nothing is required. It's simply where you are.";
-
-/** Moving between stages: the person's choice, offered and never made for them. */
-export const STAGE_COPY = {
-  title: 'Your stage',
-  lead: 'Stages describe where you are, not what you have earned. You choose when to move, forward or back. The abilities you recognize can suggest a move.',
-  here: 'Where you are now',
-  move: (s) => `Move to ${s.name}`,
-  open: 'Change your stage',
-  offerTitle: (s) => `Ready for ${s.name}?`,
-  offerWhy: 'The abilities you have recognized point here. Move when it feels true for you.',
-  offerOwn: 'You chose your own practice. Embrace is here when it feels true for you.',
-  notNow: 'Not now',
+export const TIERS = 6;
+export const BRANCHES = 3;
+export const SKILL_KINDS = {
+  root: 'Where it starts',
+  technique: 'Technique',
+  ability: 'Ability',
+  mastery: 'Mastery',
 };
 
 // ── The library ─────────────────────────────────────────────────────────────
@@ -51,167 +45,107 @@ export const AREAS = [
 
 export const LIBRARY = {
   title: 'Paths of Growth',
-  lead: 'Challenges test. Paths cultivate. A Path is a set of practices to make your own, at your own pace, with no XP, no streaks and nothing to lose.',
+  lead: 'Challenges test. Paths cultivate. Each Path is a tree of real skills to grow at your own pace and learn to enjoy, with no XP, no streaks and nothing to lose.',
   growQuestion: 'What would you like to grow?',
-  all: 'All',
+  meta: 'No XP · nothing to lose',
+  kept: 'Your Paths are kept exactly as you left them.',
+  explore: 'Explore Paths',
+  yourPath: 'Your Path',
+  begin: 'Begin at the root',
+  progress: (done, total, open) => `${done} of ${total} skills${open ? `, ${open} open to you` : ''}`,
 };
 
-// ── Practice kinds ──────────────────────────────────────────────────────────
-// Every practice declares a kind, and each kind has its own runner. The format
-// knows all four; this build runs the first three. A Path whose practices need
-// a kind without a runner cannot be made available.
+// ── A Path's tree ───────────────────────────────────────────────────────────
 
-export const PRACTICE_KINDS = ['guided', 'reflection', 'activity', 'workout'];
-export const RUNNABLE_KINDS = ['guided', 'reflection', 'activity'];
-export const TOOL_KINDS = ['sigh', 'pace', 'steps', 'name', 'checkin', 'routine', 'prompt'];
+export const TREE_COPY = {
+  startHere: 'Start here',
+  firstHint: 'Tap the glowing skill to begin.',
+  openCount: (n) => `${n} skill${n === 1 ? '' : 's'}`,
+  openTail: ' open to you',
+  mastered: 'Every skill on this tree is yours.',
+  count: (done, total) => `${done} of ${total} skills`,
+  guide: 'Guide',
+  guideAndNotes: 'Guide and notes',
+};
 
-export const GUIDANCE = [
-  { id: 'full', name: 'Full', hint: 'a cue every minute or so' },
-  { id: 'light', name: 'Light', hint: 'cues at the start, middle and end' },
-  { id: 'bells', name: 'Bells only', hint: 'a bell to start and finish' },
+// ── A skill ─────────────────────────────────────────────────────────────────
+// Every skill says the same four things, in the same order.
+
+export const SKILL_COPY = {
+  meaning: 'What it means',
+  develop: 'How to develop it',
+  enjoy: 'Make it enjoyable',
+  progress: 'Signs of real progress',
+  withFaith: 'Within your faith',
+  mark: "That's me now",
+  markNote: "Mark it when it's true in your own life, not after a number of sessions. You can undo it any time.",
+  recognized: (when) => `You recognized this ${when}`,
+  undo: 'Undo',
+  stays: 'Skills built on this one are recognized, so it stays yours.',
+  implied: (names) => `Counts as yours: you recognized ${names}, which builds on it.`,
+  nowOpen: 'Now open to you',
+  opensWhen: 'Opens when you can',
+  opensNote: 'You can read and try it any time. It opens for marking once the skills it builds on are yours.',
+  leadsTo: 'Leads to',
+  state: { done: 'recognized', open: 'open now', locked: 'not yet' },
+};
+
+// ── The guide ───────────────────────────────────────────────────────────────
+// Five short sections, always open, wherever someone is on the tree.
+
+export const GUIDE_SECTIONS = [
+  { id: 'start', title: 'Getting started' },
+  { id: 'enjoy', title: 'Enjoying it' },
+  { id: 'better', title: 'Getting better' },
+  { id: 'progress', title: 'Noticing progress' },
+  { id: 'everyday', title: 'In everyday life' },
 ];
 
-/** The closing line of a session, unless a practice has its own. */
-export const SESSION_END = "Notice how you feel now. Whatever it is, that's fine.";
-
-// ── After a practice ────────────────────────────────────────────────────────
-
-export const FEELING_QUESTION = 'How was that?';
-export const LIKED_LABEL = 'I liked this';
-export const ABILITY_CHECK = {
-  question: 'Has this changed for you?',
-  yes: 'Yes, I can do this now',
-  notYet: 'Not yet',
-  footnote: 'Not yet is a fine answer. Nothing resets.',
-};
-export const KEEP_SIMPLE = {
-  label: 'Keep it simple',
-  hint: 'No suggestions of new practices. Your practice stays exactly as you set it, and refinements appear only if you ask.',
+export const GUIDE_COPY = {
+  title: (shortName) => `${shortName} guide`,
+  kicker: 'Always open, wherever you are on the tree',
+  safety: 'Safety',
+  sources: 'Where this comes from',
+  sourcesLead: 'The guidance on this Path keeps to what these sources show.',
 };
 
-// ── Rhythm ──────────────────────────────────────────────────────────────────
-// How often, and optionally which days and what time of day. A rhythm only
-// shapes how Forge speaks on a given day; nothing is ever marked missed.
+// ── Passages ────────────────────────────────────────────────────────────────
 
-export const DEFAULT_RHYTHM = {
-  question: 'How often feels sustainable?',
-  hint: 'Start smaller than you think. You can change it any time.',
-  options: [
-    { id: 'most', label: 'Most days' },
-    { id: 'few', label: 'A few times a week' },
-    { id: 'weekly', label: 'Once a week' },
-    { id: 'flex', label: 'Whenever it suits me' },
-  ],
-};
-export const DAYS = [
-  { id: 1, label: 'Mon' }, { id: 2, label: 'Tue' }, { id: 3, label: 'Wed' }, { id: 4, label: 'Thu' },
-  { id: 5, label: 'Fri' }, { id: 6, label: 'Sat' }, { id: 0, label: 'Sun' },
-];
-export const TIMES = [
-  { id: 'morning', label: 'Morning' },
-  { id: 'midday', label: 'Midday' },
-  { id: 'evening', label: 'Evening' },
-  { id: 'any', label: 'Any time' },
-];
-export const RHYTHM_COPY = {
-  daysQuestion: 'Any particular days? (optional)',
-  timeQuestion: 'What time of day suits you? (optional)',
-  rhythmDay: 'Part of your rhythm today.',
-  anyDay: 'Whenever suits you today.',
-  practisedToday: 'Practiced today. Again whenever you like.',
+export const PASSAGE_COPY = {
+  title: "Today's passage",
+  another: 'Another passage',
+  carry: 'A question to carry',
+  retold: 'retold in our words',
 };
 
-export const MAKE_IT_YOURS = {
-  title: 'Make it yours',
-  reasonsQ: (p) => `What would you like more ${p.reasonsWord || 'of this'} for?`,
-  planQ: 'Your plan',
-  reminder: 'Reminder: Off.',
-  reminderHint: 'Optional. Your plan usually does the reminding.',
+// ── Notes from earlier versions ─────────────────────────────────────────────
+// Paths no longer ask for notes, but the ones people wrote stay theirs: shown
+// read-only, and deleted only after a confirmation.
+
+export const NOTES_COPY = {
+  title: 'Your notes',
+  lead: 'Notes you wrote in an earlier version of Paths.',
+  delete: 'Delete',
+  confirm: "Delete this note? It can't be undone.",
+  confirmYes: 'Delete note',
+  keep: 'Keep it',
 };
 
-/**
- * "After morning coffee, at the kitchen table, I'll sit for 5 minutes." A
- * place carries its own preposition ("in the bedroom", "outside"); one typed
- * without one reads "at …". A way with no set length (`untimed`, such as a
- * conversation) leaves the minutes out: "After dinner, at the kitchen table,
- * I'll ask one good question."
- */
-export const PLACE_PREPOSITION = /^(at|in|on|by|near|under|outside|outdoors|inside|indoors|anywhere|wherever|around|from)\b/i;
-export function planSentence(plan) {
-  if (!plan) return null;
-  const anchor = String(plan.anchor || '').trim();
-  const place = String(plan.place || '').trim();
-  const verb = plan.verb || 'practice';
-  const parts = [];
-  if (anchor) parts.push(`After ${anchor}`);
-  if (place) parts.push(PLACE_PREPOSITION.test(place) ? place : `at ${place}`);
-  const lead = parts.length ? `${parts.join(', ')}, I'll` : "I'll";
-  if (plan.untimed) return `${lead} ${verb}.`;
-  const mins = Number(plan.minutes) || 5;
-  return `${lead} ${verb} for ${mins} minute${mins === 1 ? '' : 's'}.`;
-}
-
-// ── Coming back, and when it isn't working ──────────────────────────────────
-// A Path may override any of these with its own words.
-
-export const WELCOME_BACK = {
-  title: 'Welcome back.',
-  body: "Your practice is right where you left it. There's nothing to catch up on.",
-  main: 'Start with two minutes',
-  mainTo: 'preferred:2',
-  options: [
-    { id: 'lighter', label: 'Make it lighter for a while' },
-    { id: 'time', label: 'Practice at a different time' },
-    { id: 'another_way', label: 'Try another way to practice' },
-    { id: 'pause', label: 'Pause this Path' },
-  ],
-  onYourOwn: "Been practicing on your own? That's the goal. You can switch to your own practice whenever you like.",
-};
-
-export const STUCK = {
-  question: "What's getting in the way?",
-  answers: [
-    { id: 'bored', label: "I'm bored", reply: 'Want to try a variation, or a different way to practice?' },
-    { id: 'time', label: "I don't have time", reply: 'Two minutes counts. Want a shorter default?' },
-    { id: 'nothing', label: "I'm not feeling anything", reply: "That's common. Your reasons and your moments are here if they help. Or try another way." },
-    { id: 'heavy', label: 'Life is heavy right now', reply: 'Thank you for saying so. Gentle practice or a pause are both fine.', crisis: true },
-    { id: 'else', label: "I'd rather do something else", reply: (p) => `Explore another Path. ${p.shortName} will be here, exactly as you left it.` },
-  ],
-};
-
-export const ownPracticeBody = (p) =>
-  `You know how to do this. ${p.shortName} is part of your life now. Forge will step back, and stay here whenever you want it.`;
-
-// ── Journey: milestones and reflections ─────────────────────────────────────
-// Milestones mark what a person recognizes and chooses (an ability, a stage,
-// coming back, their own practice), never a count of sessions. Each can carry
-// an optional reflection, kept on the phone.
-
-export const MILESTONE_PROMPTS = {
-  started: 'What drew you to this Path?',
-  first: 'How did your first practice feel?',
-  ability: 'What made you notice this?',
-  stage: "What's different now from when you started?",
-  returned: 'What brought you back?',
-  own: 'How do you want your practice to look from here?',
-};
-export const LOOK_BACK_PROMPTS = [
-  'What do you enjoy most about your practice right now?',
-  'Where has it shown up in an ordinary day lately?',
-  'What would you tell yourself on the day you started?',
-  'What would make it a little more yours?',
-];
-
-// ── Safety, privacy, XP ─────────────────────────────────────────────────────
+// ── Safety and privacy ──────────────────────────────────────────────────────
 
 export const CRISIS_LINE = "If you're in crisis or thinking about harming yourself, contact emergency services or a crisis line now. In the US, call or text 988.";
-export const PRIVACY = "Your moments, notes and answers stay on this phone. Paths never send them anywhere, and they're included in Forge's backups.";
+export const PRIVACY = "Your notes stay on this phone. Paths never send them anywhere, and they're included in Forge's backups.";
 
-/**
- * The Forge Daily note. Paths never earn or cost XP; Forge Daily is a separate
- * thing that may be running beside a Path, and with XP Penalties on its missed
- * days cost XP. Said once, plainly, before a first practice.
- */
+// ── Forge Daily ─────────────────────────────────────────────────────────────
+// The note shown once per Forge Daily period, when Forge Daily runs with XP
+// Penalties on, as someone opens a Path: Paths never earn or cost XP, but
+// Forge Daily's missed days do, so the note offers Everyday beside it.
+
+export const DISCLOSURE_COPY = {
+  kicker: 'Before you start',
+  title: (shortName) => `${shortName} and Forge Daily`,
+};
+
 export const forgeDailyDisclosure = (rate) =>
   `Your Path never earns or costs XP. Forge Daily is separate: it's running, and with XP Penalties on, a missed day there costs ${Number(rate).toLocaleString()} XP. Practicing a Path doesn't log a day or tick a habit there.`;
 
@@ -237,82 +171,4 @@ export const EVERYDAY_OFFER = {
   ],
   support: (name) => `Everyday opens once ${name || 'your support challenge'} ends. Its habits are scored with Forge Daily until then.`,
   ok: 'Continue',
-};
-
-/** Switching focus between Paths: nothing is lost, nothing is penalized. */
-export const focusSwitchCopy = (next, current) => ({
-  title: `Make ${next.shortName} your focus?`,
-  body: `${current.shortName} keeps everything, exactly as it is, and you can come back to it any time. Your focus is the Path Home and Today show.`,
-  confirm: `Focus on ${next.shortName}`,
-  cancel: 'Not now',
-  keep: `Keep ${current.shortName} as my focus`,
-});
-
-// ── Lines the screens share ─────────────────────────────────────────────────
-
-export const PATH_STATUS = {
-  focus: 'Your focus',
-  kept: 'Started · kept as you left it',
-  paused: 'Paused · kept as you left it',
-};
-export const notFocusLine = (p) => `${p.shortName} isn't your focus right now. Everything here still works, and all of it is kept.`;
-
-export const JOURNEY = {
-  title: 'Your journey',
-  lead: 'What you have done and noticed, newest first. Nothing here is a score, and nothing is taken away.',
-  milestones: 'Milestones',
-  notes: 'Your notes',
-  moments: 'Moments',
-  lookBack: 'Look back',
-  addReflection: 'Add a reflection',
-  write: 'Write',
-  emptyNotes: 'Notes you write after a practice, or on a milestone, gather here.',
-};
-
-/** A milestone in words, from the Path and what it refers to. */
-export function milestoneLabel(m, { spec, refName = null, stageName = null }) {
-  switch (m.kind) {
-    case 'started': return `Started ${spec.shortName}`;
-    case 'first': return `First practice: ${refName || 'a practice'}`;
-    case 'ability': return refName || 'An ability';
-    case 'stage': return `Reached ${stageName || 'a new stage'}`;
-    case 'returned': return 'Came back after a break';
-    case 'own': return 'Chose your own practice';
-    default: return '';
-  }
-}
-
-export const ON_YOUR_OWN = {
-  row: 'I practiced on my own',
-  title: 'Practiced on your own?',
-  lead: "That's the goal. Note it here if you like. It isn't counted toward anything.",
-  pick: 'What did you practice?',
-};
-
-export const ACTIVITY_COPY = {
-  start: 'Start',
-  did: 'I did it',
-  already: 'I already did it',
-  away: "Enjoy it. Forge keeps time by the clock, so you can lock your phone. Come back when you're done.",
-  back: "I'm back",
-  carry: 'Your question',
-};
-
-export const REFLECTION_COPY = {
-  passageHint: 'Read it twice, slowly.',
-  questionOf: (i, n) => `Question ${i} of ${n}`,
-  next: 'Next question',
-  previous: 'Previous',
-  choose: 'Choose a question',
-  own: 'Or your own',
-  allDone: "That's all of them. Stay with whatever stayed with you.",
-  chooseAnother: 'Choose another passage',
-  retold: 'retold in our words',
-};
-
-/** How an Understanding note shows its evidence and sources. */
-export const NOTE_COPY = {
-  evidence: 'How strong is the evidence?',
-  sources: 'Sources',
-  noClaim: 'Not a research claim',
 };
