@@ -39,7 +39,7 @@ const SKILLS = [
     id: 'wind_down', name: 'Wind down on purpose', kind: 'ability', branch: 0, tier: 2, requires: ['wind_down_routine'], icon: 'bed',
     meaning: 'You can shift from busy to settled in the evening when you decide to.',
     develop: "On a busy night, write tomorrow's tasks on paper, as specifically as you can, then close the notebook. It will be there in the morning.",
-    enjoy: 'Save one small pleasure for after you have wound down, such as a chapter of a book you love, so the evening has something to look forward to.',
+    enjoy: 'Enjoy the moment you close the notebook: tomorrow is on paper now, so your head can let go of it. Let that relief be where your evening begins.',
     progress: "Evenings feel less wired. It's yours when switching off comes a little easier and your routine works as a signal.",
   },
   {
@@ -53,7 +53,7 @@ const SKILLS = [
     id: 'body_clock', name: 'Work with your body clock', label: 'Use your body clock', kind: 'ability', branch: 0, tier: 4, requires: ['sleep_window'], icon: 'sun',
     meaning: 'You time light, caffeine and rest in ways that help your sleep.',
     develop: 'Get outside light within an hour of waking, finish your last coffee about nine hours before bed, and keep lights lower as bedtime gets closer.',
-    enjoy: 'Pair the morning light with something you already enjoy: your coffee on the step, a short walk, a call with a friend.',
+    enjoy: 'Make evenings cozy: after dinner, swap ceiling lights for a lamp or two, and let the room grow dimmer as bedtime nears. Dim, warm light is a simple comfort.',
     progress: "Mornings feel brighter, and afternoons need less rescuing. It's yours when you time light and caffeine without having to think about it.",
   },
 
@@ -83,7 +83,7 @@ const SKILLS = [
     id: 'choose_recovery', name: 'Choose what recovery needs', label: 'Choose your recovery', kind: 'ability', branch: 1, tier: 4, requires: ['rest_short', 'easy_day'], icon: 'signpost',
     meaning: 'You can tell what today calls for: your usual routine, a nap, a walk, an early night, or simply carrying on.',
     develop: 'Before tonight, ask “What would help me recover today?” and do that.',
-    enjoy: "Ask it the way a good friend would: what would actually feel good tonight? Picking what you're really in the mood for, a nap, a walk, an early night, is part of the pleasure.",
+    enjoy: "Ask it the way a good friend would: what would actually feel good tonight? Choosing what you're really in the mood for is part of the pleasure.",
     progress: "Your choices fit the day better: a nap after a short night, an early night after a hard week. It's yours when you adjust without needing a suggestion.",
   },
 
@@ -99,7 +99,7 @@ const SKILLS = [
     id: 'after_effort', name: 'Recover after hard effort', kind: 'ability', branch: 2, tier: 2, requires: ['cool_down'], icon: 'heart-pulse',
     meaning: 'After training or a demanding day, you know what helps you: easy movement, food, water, sleep.',
     develop: 'After your next hard session, do a cool-down and choose one recovery step for the evening.',
-    enjoy: 'Make recovery a reward you look forward to: a favorite meal, a long shower, an early night with a good book.',
+    enjoy: "Give hard sessions a good ending: decide before you start what's waiting afterwards, such as a favorite meal or an easy evening. Effort is easier to love when it ends well.",
     progress: "You plan recovery before you need it. It's yours when recovery is part of the hard work, not an afterthought.",
   },
   {
@@ -123,19 +123,19 @@ const SKILLS = [
     meaning: 'Rest is part of how you live: you keep your own rhythm because you value it, and adjust it as life changes.',
     note: 'You can rest your own way from day one. Mastery is where you recognize that it has become yours, across all three branches.',
     develop: 'Do your wind-down once this week without opening the app.',
-    enjoy: 'Keep what you love about your routines and drop what you do not. Your rhythm, your rules.',
-    progress: "Forge's guidance feels optional. It's yours when you wind down and rest well without opening the app.",
+    enjoy: "If your rhythm starts to feel like a chore, refresh it: keep what you love, drop what doesn't fit, and try one new kind of rest, such as a midday nap or a slow afternoon outdoors.",
+    progress: "You wind down, catch tiredness early and recover well after hard effort. It's yours when you rest well in your own way, without opening the app, and it feels like a pleasure, not a duty.",
   },
 ];
 
 const GUIDE = [
   { id: 'start', points: [
     'Pick the kind of rest you need most: winding down at night, short rests by day, or easing off after hard effort.',
-    'Start with fifteen minutes before bed: lights lower, phone out of reach, something calm.',
+    'Start with one thing this week: a fifteen-minute wind-down, an afternoon energy check, or a few easy minutes after hard effort.',
     'A few minutes is enough to start. Rest you enjoy beats rest you put up with.',
   ] },
   { id: 'enjoy', points: [
-    'Build rest from things you like: a book, a bath, an easy walk, a call with a friend.',
+    'Notice which kinds of rest leave you refreshed and which only pass the time, and choose more of the first.',
     'If a routine feels like a chore, make it shorter or change the order.',
     "If you can't switch off, make the wind-down longer and calmer rather than going to bed earlier.",
   ] },
@@ -167,7 +167,7 @@ export default {
   accent: '#A5B4FC',
   accentStrong: '#818CF8',
   available: true,
-  contentStatus: 'draft',
+  contentStatus: 'approved',
   sourcesVerified: true,
   branches: ['Sleep', 'Energy', 'After effort'],
   skills: SKILLS,

@@ -39,7 +39,7 @@ const SKILLS = [
     id: 'settle', name: 'Settle on purpose', kind: 'ability', branch: 0, tier: 2, requires: ['settling_breath'], icon: 'waves',
     meaning: 'You can calm your body down when you decide to, including after something stressful.',
     develop: "When you notice you're keyed up, take three settling breaths, or breathe in for about four and out for about six for a minute. Notice what, if anything, changes.",
-    enjoy: 'Run it as a small experiment: rate how wound up you are from 1 to 10, before and after. Watching the number move, even by one, is its own small reward.',
+    enjoy: 'Run it as an experiment: rate how wound up you are from 1 to 10, before and after. Watching the number drop, even by one, is its own reward.',
     progress: "Slow breaths change how you feel more often, and sooner. It's yours when you reach for them on your own, without being reminded.",
   },
   {
@@ -62,7 +62,7 @@ const SKILLS = [
     id: 'check_in', name: 'Check-in', kind: 'technique', branch: 1, tier: 1, requires: ['find_practice'], icon: 'compass',
     meaning: "A thirty-second scan: How's my breathing? Where am I holding tension? Am I rushing? Then make one adjustment.",
     develop: 'Check in at natural transitions: arriving at work, after lunch, before you walk in the door at home.',
-    enjoy: "Ask with curiosity, the way you'd check the weather; there's no wrong answer. The one adjustment afterwards, a softer jaw or lower shoulders, is the reward.",
+    enjoy: "Ask with curiosity; there's no wrong answer. The one adjustment afterwards, a softer jaw or lower shoulders, is the reward.",
     progress: "Your answers get more precise: not just “stressed” but “tight jaw, fast breathing”. It's yours when you check in a few times a day without a reminder.",
   },
   {
@@ -82,7 +82,7 @@ const SKILLS = [
   {
     id: 'pause', name: 'Pause before responding', kind: 'ability', branch: 1, tier: 4, requires: ['name_feeling'], icon: 'pause',
     meaning: 'In a charged moment, you take a breath and choose your response.',
-    develop: 'Before you reply to one tense message this week, notice your body, take one slow breath, then choose your words. Messages give you time; conversations come later.',
+    develop: 'Before you reply to one tense message this week, notice your body, take one slow breath, then choose your words. Start with messages, which give you time; live conversations come later.',
     enjoy: "Make the pause pleasant as well as physical: lean back, take a sip of water, look out of a window. Afterwards, enjoy having sent a reply you're glad you sent.",
     progress: "The gap between what happens and what you do grows a little wider. It's yours when you notice that gap in real moments and use it.",
   },
@@ -93,7 +93,7 @@ const SKILLS = [
     meaning: 'The core practice: rest your attention on your breathing, and when it wanders, come back.',
     develop: 'Sit comfortably for three to five minutes. Take three slow breaths with a longer breath out, then follow your breathing where you feel it most clearly.',
     enjoy: "Keep it short enough that you'd happily do it again tomorrow. If it feels dull, count breaths out from one to ten and start again, or rest your eyes on one spot.",
-    progress: "A few minutes of sitting feels familiar rather than strange, and you notice more about each breath. It's yours when you can settle into it without a guide.",
+    progress: "A few minutes of sitting feels familiar rather than strange, and you notice more about each breath. It's yours when you can sit down and settle into it on your own.",
   },
   {
     id: 'come_back', name: 'Come back', kind: 'ability', branch: 2, tier: 2, requires: ['breath_focus'], icon: 'rotate-ccw',
@@ -114,7 +114,7 @@ const SKILLS = [
     meaning: 'You can keep your attention on one thing when it matters: a conversation, a task, a moment.',
     develop: "In one conversation today, keep your attention on the other person's words. Or work on one task for 20 minutes with your phone in another room.",
     enjoy: 'Start with people and work you care about, and set a clear finish line, such as one 20-minute stretch, so it feels like a challenge you can win.',
-    progress: "Focused stretches get longer and drifts shorter. It's yours when you really listened, or finished a focused stretch without drifting far.",
+    progress: "Focused stretches get longer and drifts shorter. It's yours when you really listen to someone, or finish a focused stretch without drifting far.",
   },
 
   // ── Mastery ───────────────────────────────────────────────────────────────
@@ -123,8 +123,8 @@ const SKILLS = [
     meaning: 'Calm is part of how you live: you practice because you value it, and you adjust it as life changes.',
     note: 'You can practice on your own from day one. Mastery is where you recognize that it has become yours, across all three branches.',
     develop: 'Practice once this week without opening the app, in your own way and at your own time.',
-    enjoy: 'Make it a ritual of your own: your spot, your length, your version. Change it whenever it stops fitting your life.',
-    progress: "Forge's guidance feels optional. It's yours when you practice without opening the app, and you would keep going without it.",
+    enjoy: 'If you like, share it: show a friend the settling breath, or practice together on a walk. Explaining what works for you shows how much has become yours.',
+    progress: "You can settle, notice and focus when it counts. It's yours when you practice in your own way, without opening the app, simply because you enjoy it.",
   },
 ];
 
@@ -167,7 +167,7 @@ export default {
   accent: '#6FD3BE',
   accentStrong: '#3FB79F',
   available: true,
-  contentStatus: 'draft',
+  contentStatus: 'approved',
   sourcesVerified: true,
   branches: ['Settle', 'Notice', 'Focus'],
   skills: SKILLS,

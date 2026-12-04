@@ -326,7 +326,7 @@ console.log('\n── I. Passages and faith');
 await openPath('wisdom');
 await openSkill('slow_reading');
 const first = await page.locator('[data-testid="passage"]').getAttribute('data-passage');
-check('I: Slow reading carries one passage, attributed, with a question to carry', (await count('[data-testid="passage"]')) === 1 && /A question to carry/.test(await text('[data-testid="passage"]'))
+check('I: Read it twice carries one passage, attributed, with a question to carry', (await count('[data-testid="passage"]')) === 1 && /A question to carry/.test(await text('[data-testid="passage"]'))
   && (await text('.pth-passage-source')).length > 5);
 const seen = new Set([first]);
 for (let i = 0; i < 20; i++) { await tap('[data-testid="passage-next"]'); seen.add(await page.locator('[data-testid="passage"]').getAttribute('data-passage')); }

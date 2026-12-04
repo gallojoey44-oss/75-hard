@@ -104,8 +104,12 @@ for (const s of THREE) {
   check(`${s.shortName}: sources verified, and listed`, s.sourcesVerified === true && s.sources.length >= 10);
   check(`${s.shortName}: safety says what to do when to stop`, !!(s.safety.practice && s.safety.support && s.safety.stop));
   check(`${s.shortName}: an honest line about what it can and can't do`, typeof s.honest === 'string' && s.honest.length > 40);
+  check(`${s.shortName}: approved content`, s.contentStatus === 'approved');
+  const mastery = s.skills.find(k => k.kind === 'mastery');
+  check(`${s.shortName}: mastery is recognized by competence, enjoyment and independence; its suggestion stays optional`,
+    /without opening the app/.test(mastery.progress) && /enjoy|pleasure/.test(mastery.progress) && !/share|reread|refresh/i.test(mastery.progress) && /^If /.test(mastery.enjoy));
 }
-check('Wisdom: the 21 checked passages, 4 for faith, 3 retold, on the slow reading skill',
+check('Wisdom: the 21 checked passages, 4 for faith, 3 retold, on Read it twice',
   wisdom.passages.length === 21 && wisdom.passages.filter(p => p.faith).length === 4 && wisdom.passages.filter(p => p.retold).length === 3
   && wisdom.skills.filter(k => k.passages).map(k => k.id).join() === 'slow_reading');
 check('Wisdom: every quotation names what its wording was checked against', wisdom.passages.filter(p => !p.retold).every(p => p.checked && p.publicDomain));

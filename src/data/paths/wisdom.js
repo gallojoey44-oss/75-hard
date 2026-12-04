@@ -8,7 +8,7 @@
  * recognize real progress, and the person marks it when it's true in their
  * own life.
  *
- * Slow reading carries the 21 checked passages, one at a time. The ten
+ * Read it twice carries the 21 checked passages, one at a time. The ten
  * abilities of 4.4.0 keep their ids, so anything someone recognized then is
  * still recognized here. The skill and guide text keeps to the claims checked
  * in 4.4.0 (sources in verified.js).
@@ -25,16 +25,16 @@ const SKILLS = [
     meaning: 'A way of thinking things through that you look forward to: reading, writing, talking or walking.',
     develop: 'This week, try two ways, such as reading one short passage slowly and writing a short evening review. Which would you choose again?',
     faithDevelop: 'You can also read a short passage of Scripture slowly, twice, and listen for what it asks of you today.',
-    enjoy: "Follow your curiosity: pick the books and questions you'd think about even if no one asked you to, and give them a place you like: a favorite chair, a good pen, a quiet table.",
+    enjoy: "Follow your curiosity: pick the books and questions you'd think about even if no one asked you to. Give them a place you like, such as a favorite chair or a quiet table.",
     progress: "Reflection stops feeling like homework. It's yours when you come back to it without a reminder and would miss it if you stopped.",
   },
 
   // ── Read ──────────────────────────────────────────────────────────────────
   {
-    id: 'slow_reading', name: 'Slow reading', kind: 'technique', branch: 0, tier: 1, requires: ['find_reflection'], icon: 'book-open', passages: true,
+    id: 'slow_reading', name: 'Read it twice', kind: 'technique', branch: 0, tier: 1, requires: ['find_reflection'], icon: 'book-open', passages: true,
     meaning: 'Reading one short passage twice, slowly, and letting one line stay with you.',
     develop: 'Read the passage below once through, then again slowly. Choose one line to carry with you for the day.',
-    enjoy: 'Read it aloud in a comfortable spot, with something warm to drink. If the old language gets in the way, slow down further or choose another passage.',
+    enjoy: 'Read it aloud in a comfortable spot, with something warm to drink. If the old language gets in the way, choose another passage; some make sense only later.',
     progress: "You find the line that matters sooner, and it comes back to you later in the day. It's yours when reading slowly feels restful rather than slow.",
   },
   {
@@ -55,7 +55,7 @@ const SKILLS = [
     id: 'choose_inputs', name: 'Choose what you think about', label: 'Choose your reading', kind: 'ability', branch: 0, tier: 4, requires: ['hold_question'], icon: 'library',
     meaning: 'You choose your own reading and questions, and notice what feeds your thinking and what drains it.',
     develop: "Choose next week's reading or question yourself. Notice which things leave you clearer and which leave you scattered.",
-    enjoy: "Follow your real interests, even odd ones. A reading list you chose is one you'll actually read.",
+    enjoy: 'Let one thing lead to the next: when something grabs you, read what it mentions or quotes. A trail you follow yourself is more fun than any set list.',
     progress: "Your reading list starts to feel like your own. It's yours when you know why each thing is on it.",
   },
 
@@ -94,7 +94,7 @@ const SKILLS = [
     id: 'might_be_wrong', name: 'I might be wrong', kind: 'technique', branch: 2, tier: 1, requires: ['find_reflection'], icon: 'circle-help',
     meaning: 'When you feel completely sure, saying quietly, “I might be wrong about this,” and naming one thing that would change your mind.',
     develop: 'Use it once this week, the next time you feel certain. Then ask a question instead of making a point.',
-    enjoy: "Treat it as curiosity, not defeat: being wrong means you've just learned something. Ask the other person what they know that you don't.",
+    enjoy: "Say it lightly, even with a smile. There's real relief in not having to be right, and people often tell you more once you stop defending a position.",
     progress: "Saying it gets easier, and you mean it more. It's yours when you can say it in a real disagreement without it stinging.",
   },
   {
@@ -125,20 +125,20 @@ const SKILLS = [
     meaning: 'Reflection is part of how you live: you keep reading, questioning and reviewing because you value it, and adapt how as life changes.',
     note: 'You can reflect your own way from day one. Mastery is where you recognize that it has become yours, across all three branches.',
     develop: 'Do one review or reading this week without opening the app.',
-    enjoy: "Make it a ritual you'd keep anyway: your chair, your notebook, your questions.",
-    progress: "Forge's guidance feels optional. It's yours when you reflect without opening the app.",
+    enjoy: 'If you keep notes, reread them now and then: seeing how your thinking has grown is one of the quiet pleasures of reflecting over time.',
+    progress: "You read closely, learn from your days and see past your own certainty. It's yours when you reflect in your own way, without opening the app, for the pleasure of thinking things through.",
   },
 ];
 
 const GUIDE = [
   { id: 'start', points: [
     'Pick a way that suits how you think: reading, writing, conversation or quiet reflection.',
-    'Start small: read one short passage twice, slowly, and carry one line with you.',
+    'Start small: one short passage read twice, or three lines of evening review.',
     'A few unhurried minutes a few times a week is plenty.',
   ] },
   { id: 'enjoy', points: [
-    'Make reading a small pleasure: a favorite chair, something warm to drink, one short passage read aloud. Choose what genuinely interests you.',
-    'If old language gets in the way, read it aloud slowly, or choose another passage. Some passages make sense only later.',
+    "Stop while it's still interesting: one passage, one question or three lines is enough, and leaves you wanting to come back.",
+    'Talk it over: a good conversation about an idea or your day is reflection too, and often the most enjoyable kind.',
     'If the page stays blank, answer out loud on a walk instead.',
   ] },
   { id: 'better', points: [
@@ -147,7 +147,7 @@ const GUIDE = [
     'Before a decision, name the value it calls for.',
   ] },
   { id: 'progress', points: [
-    'Look for wisdom in moments, not totals.',
+    "Look for wisdom in moments, not in how much you've read or written.",
     'A line comes back at the right time. You catch yourself thinking “next time I will…”. An argument becomes a conversation.',
     'When you see a skill in yourself, mark it on your tree. Nothing is lost if you take a break.',
   ] },
@@ -169,7 +169,7 @@ export default {
   accent: '#F2C879',
   accentStrong: '#E0A53E',
   available: true,
-  contentStatus: 'draft',
+  contentStatus: 'approved',
   sourcesVerified: true,
   passagesVerified: true,
   branches: ['Read', 'Reflect', 'Understand'],
