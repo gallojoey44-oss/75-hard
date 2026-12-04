@@ -1,6 +1,6 @@
-export const BUILD_VERSION   = 'v4.4.0';
+export const BUILD_VERSION   = 'v4.5.0';
 export const BUILD_LABEL     = 'LIVE BUILD TEST';
-export const BUILD_DATE      = '2026-12-02';
+export const BUILD_DATE      = '2026-12-04';
 export const PRODUCTION_URL  = 'https://75-hard-v2.vercel.app';
 
 export default function BuildBanner() {
