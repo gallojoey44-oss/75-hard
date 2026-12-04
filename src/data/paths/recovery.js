@@ -50,7 +50,7 @@ const SKILLS = [
     progress: "Getting up at your time gets easier. It's yours when a late night is a choice you make deliberately, not something that happens to you.",
   },
   {
-    id: 'body_clock', name: 'Work with your body clock', kind: 'ability', branch: 0, tier: 4, requires: ['sleep_window'], icon: 'sun',
+    id: 'body_clock', name: 'Work with your body clock', label: 'Use your body clock', kind: 'ability', branch: 0, tier: 4, requires: ['sleep_window'], icon: 'sun',
     meaning: 'You time light, caffeine and rest in ways that help your sleep.',
     develop: 'Get outside light within an hour of waking, finish your last coffee about nine hours before bed, and keep lights lower as bedtime gets closer.',
     enjoy: 'Pair the morning light with something you already enjoy: your coffee on the step, a short walk, a call with a friend.',
@@ -80,7 +80,7 @@ const SKILLS = [
     progress: "Afternoons feel steadier, with fewer crashes. It's yours when you reset before the next thing without being reminded.",
   },
   {
-    id: 'choose_recovery', name: 'Choose what recovery needs', kind: 'ability', branch: 1, tier: 4, requires: ['rest_short', 'easy_day'], icon: 'signpost',
+    id: 'choose_recovery', name: 'Choose what recovery needs', label: 'Choose your recovery', kind: 'ability', branch: 1, tier: 4, requires: ['rest_short', 'easy_day'], icon: 'signpost',
     meaning: 'You can tell what today calls for: your usual routine, a nap, a walk, an early night, or simply carrying on.',
     develop: 'Before tonight, ask “What would help me recover today?” and do that.',
     enjoy: "Ask it the way a good friend would: what would actually feel good tonight? Picking what you're really in the mood for, a nap, a walk, an early night, is part of the pleasure.",

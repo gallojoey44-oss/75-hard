@@ -9289,6 +9289,7 @@ button.f4-lane-link:focus-visible { outline: 2px solid var(--accent); outline-of
 }
 .pth-req.ok { color: var(--pth-accent); }
 .pth-req-st { margin-left: auto; font-size: 12.5px; color: var(--text3); white-space: nowrap; }
+.pth-req.open svg, .pth-req.open .pth-req-st { color: var(--pth-accent); }
 .pth-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .pth-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 999px;

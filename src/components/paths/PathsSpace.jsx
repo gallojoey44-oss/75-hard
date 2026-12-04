@@ -305,12 +305,14 @@ function SkillSheet({ spec, skill, statuses, opened, faithOn, today, state, onMa
           <div className="pth-reqs">
             {skill.requires.map(id => {
               const s = getSkill(spec, id);
-              const ok = statuses[id] === 'done';
+              // Yours: a check. Open to you now: its own icon. Not yet: a lock.
+              const state = statuses[id] === 'done' ? 'done' : statuses[id] === 'open' ? 'open' : 'locked';
+              const icon = state === 'done' ? 'check' : state === 'open' ? s.icon : 'lock';
               return (
-                <button key={id} type="button" className={`pth-req${ok ? ' ok' : ''}`} onClick={() => onGo(id)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><SkillIcon name={ok ? 'check' : 'lock'} /></svg>
+                <button key={id} type="button" className={`pth-req${state === 'done' ? ' ok' : state === 'open' ? ' open' : ''}`} onClick={() => onGo(id)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" data-icon={icon}><SkillIcon name={icon} /></svg>
                   <span>{s.name}</span>
-                  <span className="pth-req-st">{ok ? SKILL_COPY.state.done : statuses[id] === 'open' ? SKILL_COPY.state.open : SKILL_COPY.state.locked}</span>
+                  <span className="pth-req-st">{SKILL_COPY.state[state]}</span>
                 </button>
               );
             })}

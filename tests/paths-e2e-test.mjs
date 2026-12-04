@@ -219,9 +219,20 @@ await closeSheet();
 
 // ══ E. Growing a tree to mastery ════════════════════════════════════════════
 console.log('\n── E. Growing a tree to mastery');
+let reqSeen = false;
 for (let i = 0; i < 20; i++) {
   const next = await page.locator('.pth-node[data-status="open"]').first().getAttribute('data-testid', { timeout: 1000 }).catch(() => null);
   if (!next) break;
+  if (!reqSeen && ['skill-choose_help', 'skill-pause', 'skill-stay_with'].includes(next)) {
+    reqSeen = true;
+    await openSkill('on_your_own');
+    const reqs = '[data-testid="skill-opens-when"] .pth-req';
+    check('E: on the way, a skill mastery needs that is open now shows its own icon and "open now", never a lock',
+      (await count(`${reqs}.open`)) >= 1 && (await count(`${reqs}.open svg[data-icon="lock"]`)) === 0
+      && (await count(`${reqs}:not(.open):not(.ok) svg[data-icon="lock"]`)) >= 1
+      && /open now/.test(await page.locator(`${reqs}.open`).first().innerText()));
+    await closeSheet();
+  }
   await tap(`[data-testid="${next}"]`);
   await tap('[data-testid="skill-recognize"]');
   await closeSheet();
@@ -420,6 +431,38 @@ const dz = await page.evaluate(() => document.querySelector('#root').textContent
 check('L: Delete All Data says it removes Paths', /experiments and Paths for this profile/.test(dz));
 
 const overflow = () => page.evaluate(() => { const el = document.querySelector('[data-testid="paths-space"]'); return el ? el.scrollWidth - el.clientWidth : 0; });
+// Every name on the open tree: at most the two lines a tier has room for, and
+// clear of every skill, branch and other name.
+const treeClashes = () => page.evaluate(() => {
+  const box = (el) => el.getBoundingClientRect();
+  const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const labels = [...document.querySelectorAll('.pth-label')].map(g => ({ text: [...g.querySelectorAll('text')].map(t => t.textContent).join(' '), lines: g.querySelectorAll('text').length, b: box(g.querySelector('.pth-plate')) }));
+  const shapes = [...document.querySelectorAll('.pth-node')].map(g => box(g.querySelector(g.dataset.status === 'open' ? '.pth-ring' : '.pth-body')));
+  const pills = [...document.querySelectorAll('.pth-pill rect')].map(box);
+  const out = [];
+  labels.forEach((l, i) => {
+    if (l.lines > 2) out.push(`"${l.text}" takes ${l.lines} lines`);
+    if (shapes.some(s => hit(l.b, s))) out.push(`"${l.text}" touches a skill`);
+    if (pills.some(p => hit(l.b, p))) out.push(`"${l.text}" touches a branch`);
+    labels.slice(i + 1).forEach(m => { if (hit(l.b, m.b)) out.push(`"${l.text}" touches "${m.text}"`); });
+  });
+  return out;
+});
+for (const w of [320, 390, 430]) {
+  await page.setViewportSize({ width: w, height: 844 });
+  const clashes = [];
+  for (const id of ['calm_mind', 'recovery', 'wisdom']) {
+    await openPath(id);
+    clashes.push(...(await treeClashes()).map(c => `${id}: ${c}`));
+  }
+  check(`L: ${w}px — on all three trees every name takes at most two lines and touches no skill, branch or other name`, clashes.length === 0, clashes.join('; '));
+  if (w === 320) {
+    check('L: …a long name the tree shortens keeps its full name for screen readers and on its sheet', /Step back when it matters/.test(await page.locator('[data-testid="skill-perspective"]').getAttribute('aria-label'))
+      && /Step back/.test(await page.evaluate(() => [...document.querySelectorAll('.pth-label')].map(g => g.textContent).join('|')))
+      && await (async () => { await openSkill('perspective'); const n = await text('.pth-sk-name'); await closeSheet(); return /Step back when it matters/.test(n); })());
+  }
+  await closeSpace();
+}
 for (const w of [320, 390, 430]) {
   await page.setViewportSize({ width: w, height: 844 });
   await openPath('calm_mind');

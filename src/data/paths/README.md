@@ -33,7 +33,8 @@ the tree is needed to practice or to read the guide.
 
 `enjoy` is never a slogan: it names something to do (a setting, a pairing, a
 game, a way of noticing) that makes this practice more enjoyable. Optional:
-`label` (a shorter name for the tree), `faithDevelop` (shown only when faith
+`label` (a shorter name the tree shows when the full name would take more than
+two lines, as on a 320px phone; the sheet always shows the name), `faithDevelop` (shown only when faith
 is on), `note` (mastery: that practicing never waits for it), `passages`
 (the skill shows the Path's passages, one at a time).
 

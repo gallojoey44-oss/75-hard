@@ -133,7 +133,11 @@ export default function SkillTree({ spec, statuses, onSelect }) {
     const labels = skills.map(s => {
       const { x, y } = pos(s, W);
       const r = RAD[s.kind];
-      const lines = wrap(s.label || s.name, s.kind === 'mastery' ? Math.min(220, W - 40) : labelMax);
+      // The full name, unless it would take more than the two lines a tier has
+      // room for; then the skill's shorter label. The sheet always shows the name.
+      const max = s.kind === 'mastery' ? Math.min(220, W - 40) : labelMax;
+      const full = wrap(s.name, max);
+      const lines = s.label && full.length > 2 ? wrap(s.label, max) : full;
       const lh = 15.5;
       const first = s.kind === 'mastery' ? y - r - 14 - (lines.length - 1) * lh : y + r + 18;
       const w = Math.max(...lines.map(textWidth)) + 10;

@@ -52,7 +52,7 @@ const SKILLS = [
     progress: "You get more comfortable not knowing for a while. It's yours when you let a decision wait a day when it needs to, and the answer gets clearer.",
   },
   {
-    id: 'choose_inputs', name: 'Choose what you think about', kind: 'ability', branch: 0, tier: 4, requires: ['hold_question'], icon: 'library',
+    id: 'choose_inputs', name: 'Choose what you think about', label: 'Choose your reading', kind: 'ability', branch: 0, tier: 4, requires: ['hold_question'], icon: 'library',
     meaning: 'You choose your own reading and questions, and notice what feeds your thinking and what drains it.',
     develop: "Choose next week's reading or question yourself. Notice which things leave you clearer and which leave you scattered.",
     enjoy: "Follow your real interests, even odd ones. A reading list you chose is one you'll actually read.",
@@ -112,7 +112,7 @@ const SKILLS = [
     progress: "Disagreements turn into conversations more often than arguments. It's yours when people tell you that you got their view right.",
   },
   {
-    id: 'perspective', name: 'Step back when it matters', kind: 'ability', branch: 2, tier: 4, requires: ['other_side', 'name_the_value'], icon: 'telescope',
+    id: 'perspective', name: 'Step back when it matters', label: 'Step back', kind: 'ability', branch: 2, tier: 4, requires: ['other_side', 'name_the_value'], icon: 'telescope',
     meaning: 'When feelings run high, you can look at a situation from a distance before you act.',
     develop: 'Next time something upsets you, ask how it will matter in a week, a year and ten years. Then choose a response of the right size.',
     enjoy: 'Make it a small ritual: step outside or look at the sky before you answer, and ask what a wise friend beside you would say. Watching a problem shrink to its real size is a relief.',
